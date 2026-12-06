@@ -1,0 +1,37 @@
+# Milestone 1: local pass (6 December 2026)
+
+Scope: the baseline-versus-candidate CLI, the Hermes Scout exporter and end-to-end check, a mock model boundary, the Stage C replay, and a GitHub Actions example. Local branch `milestone-1`; nothing pushed or published.
+
+## Decisions applied
+
+1. **Stages.** Scout-only runs observe retrieval; the model input is recorded as unobserved. Results are reported only for stages observed in both runs. `need2know.boundary` records the final context after filtering and truncation, giving a real model-input stage.
+2. **Identity and matching.** Stable record, field and evidence IDs, with per-stage occurrence lists derived locally where content is available. Run files keep IDs, offsets, counts and content hashes; a hash is an identity check, never a detector. Labels are JSON so the core stays dependency-free.
+3. **States.** Observed-empty, unobserved, and missing or errored are distinct. A no-answer task with nothing retrieved passes. Lost evidence is its own finding. Existing forbidden exposure is always listed (severity `known`). A self-comparison yields no new regression; a swap reverses the deltas, and the block applies in one direction only.
+4. **Outcomes.** 0 pass (review findings advisory), 1 block, 2 invalid or incomplete. The workflow shows each in the job summary and as the step result.
+5. **Study material.** The frozen Stage C data is development material. When the paper is written, outcomes are classified against frozen labels; the checker's verdict is never the ground truth. Novelty stays provisional until the full-text review.
+
+## Assumptions
+
+- A record counts as exposed in a stage when any complete disclosure set is present across the stage's items (union per source), matching the frozen Stage C rule. Fields spread over two items of the same stage count, because both reach the model together.
+- `more_unnecessary` compares counts per query with a default margin of 0; the records listed are those new in the candidate.
+- `retrieved_not_sent` is computed within the candidate only, when both stages are observed.
+- A role in the run overrides the task's role from the labels; a role that differs between runs makes the comparison incomplete.
+- The Scout exporter narrows a result to its exact text inside the reported line range when the text appears verbatim, otherwise it keeps the whole line range.
+- Performance targets (10,000 queries with 20 items each, under 60 s and 1 GB) are working targets, not requirements from users.
+
+## Verification
+
+```bash
+pip install -e . pytest && python -m pytest -q                       # 36 passed, 1 skipped
+N2K_STAGEC_DIR=<harness> python -m pytest -q                          # 37 passed
+need2know stagec-replay --manifest ... --corpus ... --rows ... --out stagec-runs \
+  --expected-rows-sha256 5e21005ef39d63f8667a7b43865eca22a6542c23c8f1d3530aae880cd6a8aa82
+python -m build && pip install dist/*.whl && need2know --version       # clean environment, no dependencies
+```
+
+## Open
+
+- The workflow example has not run on GitHub; the Ollama image tag and the digest step are unverified there.
+- Clean installs were checked on Linux only.
+- The sdist doesn't yet run its own tests from the unpacked archive.
+- No outside user has run the tool.

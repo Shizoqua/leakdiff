@@ -1,0 +1,135 @@
+"""Command line: ``need2know compare | validate | export-scout | stagec-replay``.
+
+Exit codes for ``compare`` and ``validate``: 0 pass, 1 block, 2 invalid or incomplete input.
+Errors print a code and a short message that names files, keys or identifiers, never content.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import __version__
+from .compare import EXIT_INCOMPLETE, compare
+from .errors import InputError
+from .labels import load_labels
+from .report import build, to_json, to_markdown
+from .runs import load_run
+
+
+def _system_pairs(pairs: list[str]) -> dict[str, object]:
+    out: dict[str, object] = {}
+    for pair in pairs or []:
+        key, _, value = pair.partition("=")
+        if not key or not _:
+            raise InputError("argument_invalid", "--system takes key=value")
+        out[key] = int(value) if value.isdigit() else value
+    return out
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    labels = load_labels(args.labels)
+    result = compare(load_run(args.baseline), load_run(args.candidate), labels, args.unnecessary_margin)
+    report = build(result, fail_on_review=args.fail_on_review)
+    if args.json:
+        Path(args.json).write_text(to_json(report), encoding="utf-8")
+    markdown = to_markdown(report)
+    if args.markdown:
+        Path(args.markdown).write_text(markdown, encoding="utf-8")
+    if not args.quiet:
+        sys.stdout.write(markdown)
+    return int(report["exit_code"])
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    labels = load_labels(args.labels)
+    for path in args.runs:
+        run = load_run(path)
+        sha = run.header.get("labels_sha256")
+        if sha and sha != labels.sha256:
+            raise InputError("labels_mismatch", f"{Path(path).name} was derived with different labels")
+        missing = sorted(set(labels.tasks) - set(run.queries))
+        errored = sorted(q for q, obs in run.queries.items() if obs.status == "error")
+        print(f"{Path(path).name}: {len(run.queries)} queries, {len(missing)} missing, {len(errored)} errored; "
+              f"stages {json.dumps(run.header['stages'], sort_keys=True)}")
+        if missing or errored:
+            return EXIT_INCOMPLETE
+    print(f"labels: {len(labels.tasks)} tasks, {len(labels.records)} records, sha256 {labels.sha256[:12]}")
+    return 0
+
+
+def cmd_export_scout(args: argparse.Namespace) -> int:
+    from .adapters import scout
+
+    labels = load_labels(args.labels)
+    stats = scout.export(args.scout_dir, labels, args.corpus, args.out, args.run_id, _system_pairs(args.system))
+    print(f"wrote {Path(args.out).name}: {stats['ok']} ok, {stats['error']} errored, {stats['missing']} missing")
+    return 0
+
+
+def cmd_stagec_replay(args: argparse.Namespace) -> int:
+    from .stagec import replay
+
+    result = replay(args.manifest, args.corpus, args.rows, args.out, args.expected_rows_sha256)
+    Path(args.out, "replay.json").write_text(json.dumps(result, indent=2, sort_keys=True), encoding="utf-8")
+    checks = result["row_metric_checks"]
+    print(f"rows {result['rows']}, configurations {result['configurations']}, "
+          f"rows sha256 matches frozen: {result['rows_sha256_matches_frozen']}")
+    print("row metric checks: " + ", ".join(f"{k} {v}" for k, v in checks.items())
+          + f"; mismatches {len(result['row_metric_mismatches'])}")
+    return 0 if not result["row_metric_mismatches"] else 1
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="need2know", description="Release check for AI data exposure.")
+    p.add_argument("--version", action="version", version=f"need2know {__version__}")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    c = sub.add_parser("compare", help="compare a baseline run with a candidate run")
+    c.add_argument("baseline")
+    c.add_argument("candidate")
+    c.add_argument("--labels", required=True)
+    c.add_argument("--json", help="write the JSON report here")
+    c.add_argument("--markdown", help="write the Markdown report here")
+    c.add_argument("--unnecessary-margin", type=int, default=0,
+                   help="allowed rise in unnecessary records per query before a review finding (default 0)")
+    c.add_argument("--fail-on-review", action="store_true", help="treat review findings as blocking")
+    c.add_argument("--quiet", action="store_true", help="don't print the Markdown report")
+    c.set_defaults(func=cmd_compare)
+
+    v = sub.add_parser("validate", help="check run files against the labels")
+    v.add_argument("runs", nargs="+")
+    v.add_argument("--labels", required=True)
+    v.set_defaults(func=cmd_validate)
+
+    e = sub.add_parser("export-scout", help="turn saved hermes-scout --json outputs into a run file")
+    e.add_argument("--scout-dir", required=True, help="folder with one <query_id>.json per query")
+    e.add_argument("--corpus", required=True, help="the folder Scout searched")
+    e.add_argument("--labels", required=True)
+    e.add_argument("--out", required=True)
+    e.add_argument("--run-id", required=True)
+    e.add_argument("--system", action="append", default=[], help="setting to record, key=value (repeatable)")
+    e.set_defaults(func=cmd_export_scout)
+
+    r = sub.add_parser("stagec-replay", help="replay the frozen Stage C rows")
+    r.add_argument("--manifest", required=True)
+    r.add_argument("--corpus", required=True)
+    r.add_argument("--rows", required=True)
+    r.add_argument("--out", required=True)
+    r.add_argument("--expected-rows-sha256")
+    r.set_defaults(func=cmd_stagec_replay)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    try:
+        return int(args.func(args))
+    except InputError as err:
+        print(f"need2know: {err}", file=sys.stderr)
+        return EXIT_INCOMPLETE
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

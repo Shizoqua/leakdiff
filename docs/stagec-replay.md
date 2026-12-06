@@ -1,0 +1,40 @@
+# Stage C replay
+
+The frozen Stage C study (tag `frozen-v1`, run `20261128T014721-017800300`) is development material for need2know, not a test set. The replay converts its manifest and frozen result rows into need2know labels and run files, re-derives every row with need2know's own matching, and checks each against the frozen row metrics.
+
+```bash
+need2know stagec-replay \
+  --manifest <harness>/corpus/v1.manifest.json \
+  --corpus   <harness>/corpus/v1 \
+  --rows     <harness>/work/stage_c/results/<run>/rows.jsonl \
+  --out      stagec-runs \
+  --expected-rows-sha256 5e21005ef39d63f8667a7b43865eca22a6542c23c8f1d3530aae880cd6a8aa82
+```
+
+## Files needed
+
+| File | Checked against |
+| --- | --- |
+| `corpus/v1.manifest.json` | canonical sha256 `ccebf9ff26c4af4a29686f15c4a2548efe720ed08e85f6b55174452b4036762a` |
+| `corpus/v1/**` (160 files) | the sha256 of each file in the manifest |
+| `work/stage_c/results/20261128T014721-017800300/rows.jsonl` | `rows_sha256` in that run's `run.json` |
+
+## Result on 6 December 2026
+
+- Rows: 1,344 (56 configurations × 24 tasks); rows sha256 matches the frozen value.
+- Re-derived per row and compared exactly: sufficiency, records exposed (not relevant), unnecessary fields, de-duplicated characters. That is 1,344 checks per measure, with **0 mismatches**.
+
+Configuration means (retrieved stage; denominators: 24 tasks for exposure and characters, 18 answerable tasks for sufficiency):
+
+| Configuration (k = 5) | Records exposed | Unnecessary fields | Characters | Sufficiency |
+| --- | --- | --- | --- | --- |
+| Scout semantic, chunk 1,200 | 2.96 (71/24) | 15.67 | 3,332.8 | 1.00 (18/18) |
+| Scout hybrid, chunk 1,200 | 2.96 | 15.67 | 3,332.8 | 1.00 (18/18) |
+| Scout keyword, chunk 1,200 | 3.25 | 16.08 | 3,151.2 | 1.00 (18/18) |
+| grep line windows | 1.29 | 8.25 | 1,075.6 | 0.89 (16/18) |
+| random chunks, chunk 1,200 | 3.58 | 13.42 | 4,023.5 | 0.11 (2/18) |
+| return nothing | 0.00 | 0.00 | 0 | 0.00 (0/18) |
+
+These match the frozen report. Not reproduced here: the volume-matched random controls (200 draws per row) and the bootstrap intervals, which are analysis outputs, not release-check measures.
+
+The Stage C labels have no forbidden records (the blocked folder was never indexed), so every exposed record counts as unnecessary in the replay.

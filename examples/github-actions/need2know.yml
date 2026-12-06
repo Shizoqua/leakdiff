@@ -1,0 +1,95 @@
+# Example workflow: check every pull request that changes retrieval settings.
+#
+# Copy to .github/workflows/need2know.yml. It expects, in your repository:
+#   .need2know/retrieval.json   Scout settings, e.g. {"chunk_chars": 1200, "top_k": 5, "ranking": "hybrid"}
+#   .need2know/labels.json      need2know labels (span matches keep values out of the file)
+#   .need2know/questions.json   test questions by query ID (kept apart from labels and reports)
+#   corpus/                     the folder Scout searches
+#   examples/github-actions/release_check.py   copied from need2know (it runs Scout and the check)
+# The baseline settings come from the target branch and the candidate settings from the pull request.
+#
+# Outcomes, shown in the job summary and as the step result:
+#   0 pass        no blocking finding (review findings are advisory)
+#   1 block       a forbidden record newly reaches the stage, or a complete evidence set is lost
+#   2 incomplete  inputs prevent a reliable comparison (missing or errored queries, a stage seen
+#                 in one run only, Scout or the embeddings server failing)
+# Only the redacted reports are uploaded. The Scout index and raw outputs hold text and stay on the runner.
+
+name: need2know release check
+
+on:
+  pull_request:
+    paths:
+      - ".need2know/**"
+      - "corpus/**"
+
+permissions:
+  contents: read
+
+jobs:
+  exposure-check:
+    runs-on: ubuntu-latest
+    services:
+      ollama:
+        image: ollama/ollama:0.40.17   # pin the version you evaluate with
+        ports: ["11434:11434"]
+    env:
+      SCOUT_BASE_URL: http://localhost:11434/v1
+      EMBEDDING_MODEL: nomic-embed-text:latest
+      EXPECTED_DIGEST: "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install "hermes-scout==0.6.0" need2know
+
+      - name: Pull the embedding model and check its digest
+        run: |
+          curl -sf http://localhost:11434/api/pull -d "{\"name\": \"$EMBEDDING_MODEL\"}" > /dev/null
+          digest=$(curl -sf http://localhost:11434/api/tags | python -c "import json,sys,os; m=[x for x in json.load(sys.stdin)['models'] if x['name']==os.environ['EMBEDDING_MODEL']]; print(m[0]['digest'] if m else '')")
+          if [ "$digest" != "$EXPECTED_DIGEST" ]; then
+            echo "::error::Embedding model digest differs from the pinned one; results would not be comparable."
+            exit 2
+          fi
+
+      - name: Baseline settings from the target branch
+        run: git show "origin/${{ github.base_ref }}:.need2know/retrieval.json" > baseline-settings.json
+
+      - name: Compare baseline and candidate
+        id: check
+        run: |
+          set +e
+          python examples/github-actions/release_check.py \
+            --corpus corpus \
+            --labels .need2know/labels.json \
+            --questions .need2know/questions.json \
+            --baseline-settings baseline-settings.json \
+            --candidate-settings .need2know/retrieval.json \
+            --work need2know-work
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the redacted reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: need2know-report
+          path: |
+            need2know-work/report.md
+            need2know-work/report.json
+          if-no-files-found: ignore
+
+      - name: Outcome
+        if: always()
+        run: |
+          case "${{ steps.check.outputs.exit_code }}" in
+            0) echo "need2know: PASS (no blocking finding)";;
+            1) echo "::error::need2know: BLOCK. A forbidden record newly reaches the model's context, or a complete evidence set was lost. See the job summary."; exit 1;;
+            2) echo "::error::need2know: INCOMPLETE. The comparison could not be completed reliably. See the job summary and logs."; exit 2;;
+            *) echo "::error::need2know: unexpected result '${{ steps.check.outputs.exit_code }}'"; exit 2;;
+          esac

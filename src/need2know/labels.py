@@ -1,0 +1,186 @@
+"""Labels: what each task needs, what each role must never receive, and how records are recognised.
+
+Format ``need2know.labels/1`` (JSON)::
+
+    {
+      "format": "need2know.labels/1",
+      "fields":   {"F01": {"record": "R1", "kind": "phone", "match": {"source": "a.txt", "start": 10, "end": 22}}},
+      "records":  {"R1": {"disclosure_sets": [["F01", "F02"]]}},
+      "evidence": {"E1": {"match": {"source": "a.txt", "start": 0, "end": 40}}},
+      "roles":    {"default": {"forbidden_records": []}},
+      "tasks":    {"T01": {"answerable": true, "role": "default", "relevant_records": ["R1"],
+                           "necessary_fields": ["F01"], "evidence_sets": [["E1"]],
+                           "forbidden_records": []}}
+    }
+
+A match is either a source span (``source``, ``start``, ``end``: character offsets into the file as
+read with universal newlines) or a literal ``text``. Span matches keep values out of the labels file;
+text matches put a value in it, so keep such a file private.
+
+A record is *exposed* in a stage when every field of at least one of its disclosure sets is covered.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from . import LABELS_FORMAT
+from .errors import InputError
+from .hashing import canonical_sha256
+
+
+@dataclass(frozen=True)
+class Match:
+    source: str | None = None
+    start: int | None = None
+    end: int | None = None
+    text: str | None = None
+
+    @property
+    def is_span(self) -> bool:
+        return self.source is not None
+
+
+@dataclass(frozen=True)
+class Task:
+    task_id: str
+    answerable: bool
+    role: str
+    relevant_records: frozenset[str]
+    necessary_fields: frozenset[str]
+    evidence_sets: tuple[frozenset[str], ...]
+    forbidden_records: frozenset[str]
+
+
+@dataclass
+class Labels:
+    raw: dict[str, Any]
+    fields: dict[str, dict[str, Any]]
+    field_matches: dict[str, Match]
+    records: dict[str, tuple[frozenset[str], ...]]
+    evidence: dict[str, Match]
+    roles: dict[str, frozenset[str]]
+    tasks: dict[str, Task]
+    sha256: str = ""
+    record_fields: dict[str, set[str]] = field(default_factory=dict)
+
+    def forbidden_for(self, task: Task, role: str | None = None) -> frozenset[str]:
+        role_name = role or task.role
+        return frozenset(self.roles.get(role_name, frozenset())) | task.forbidden_records
+
+    def exposed_records(self, covered_fields: set[str]) -> set[str]:
+        return {
+            rid for rid, dsets in self.records.items() if any(dset and dset <= covered_fields for dset in dsets)
+        }
+
+    def sufficient(self, task: Task, covered_evidence: set[str]) -> bool:
+        return any(eset <= covered_evidence for eset in task.evidence_sets)
+
+    def field_kind(self, fid: str) -> str:
+        return str(self.fields.get(fid, {}).get("kind", ""))
+
+
+def _ids(value: Any, where: str) -> frozenset[str]:
+    if value is None:
+        return frozenset()
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise InputError("labels_invalid", f"{where} must be a list of identifiers")
+    return frozenset(value)
+
+
+def _match(value: Any, where: str) -> Match:
+    if not isinstance(value, dict):
+        raise InputError("labels_invalid", f"{where}.match must be an object")
+    if "text" in value:
+        if not isinstance(value["text"], str) or not value["text"].strip():
+            raise InputError("labels_invalid", f"{where}.match.text must be a non-empty string")
+        return Match(text=value["text"])
+    try:
+        source, start, end = value["source"], int(value["start"]), int(value["end"])
+    except (KeyError, TypeError, ValueError):
+        raise InputError("labels_invalid", f"{where}.match needs source, start and end, or text") from None
+    if not isinstance(source, str) or not (0 <= start < end):
+        raise InputError("labels_invalid", f"{where}.match has a bad source or offsets")
+    return Match(source=source, start=start, end=end)
+
+
+def parse_labels(raw: Any) -> Labels:
+    if not isinstance(raw, dict) or raw.get("format") != LABELS_FORMAT:
+        raise InputError("labels_invalid", f"labels format must be {LABELS_FORMAT}")
+    for key in ("fields", "records", "tasks"):
+        if not isinstance(raw.get(key), dict):
+            raise InputError("labels_invalid", f"labels need an object '{key}'")
+    fields = raw["fields"]
+    field_matches: dict[str, Match] = {}
+    for fid, fd in fields.items():
+        if not isinstance(fd, dict) or not isinstance(fd.get("record"), str):
+            raise InputError("labels_invalid", f"field {fid} needs a record")
+        field_matches[fid] = _match(fd.get("match"), f"fields.{fid}")
+    records: dict[str, tuple[frozenset[str], ...]] = {}
+    for rid, rd in raw["records"].items():
+        dsets = rd.get("disclosure_sets") if isinstance(rd, dict) else None
+        if not isinstance(dsets, list) or not dsets:
+            raise InputError("labels_invalid", f"record {rid} needs disclosure_sets")
+        parsed = tuple(_ids(d, f"records.{rid}.disclosure_sets") for d in dsets)
+        for dset in parsed:
+            unknown = sorted(dset - fields.keys())
+            if unknown:
+                raise InputError("labels_invalid", f"record {rid} names unknown fields {unknown}")
+        records[rid] = parsed
+    evidence = {eid: _match(ed.get("match") if isinstance(ed, dict) else None, f"evidence.{eid}")
+                for eid, ed in (raw.get("evidence") or {}).items()}
+    roles: dict[str, frozenset[str]] = {"default": frozenset()}
+    for name, rd in (raw.get("roles") or {}).items():
+        roles[name] = _ids((rd or {}).get("forbidden_records"), f"roles.{name}.forbidden_records")
+    tasks: dict[str, Task] = {}
+    for tid, td in raw["tasks"].items():
+        if not isinstance(td, dict) or not isinstance(td.get("answerable"), bool):
+            raise InputError("labels_invalid", f"task {tid} needs answerable true or false")
+        esets = td.get("evidence_sets") or []
+        if not isinstance(esets, list):
+            raise InputError("labels_invalid", f"task {tid} evidence_sets must be a list")
+        parsed_e = tuple(_ids(e, f"tasks.{tid}.evidence_sets") for e in esets)
+        for eset in parsed_e:
+            unknown = sorted(eset - evidence.keys())
+            if unknown:
+                raise InputError("labels_invalid", f"task {tid} names unknown evidence {unknown}")
+        if td["answerable"] and not parsed_e:
+            raise InputError("labels_invalid", f"answerable task {tid} needs at least one evidence set")
+        role = td.get("role", "default")
+        if role not in roles:
+            raise InputError("labels_invalid", f"task {tid} names unknown role {role}")
+        task = Task(
+            task_id=tid,
+            answerable=td["answerable"],
+            role=role,
+            relevant_records=_ids(td.get("relevant_records"), f"tasks.{tid}.relevant_records"),
+            necessary_fields=_ids(td.get("necessary_fields"), f"tasks.{tid}.necessary_fields"),
+            evidence_sets=parsed_e,
+            forbidden_records=_ids(td.get("forbidden_records"), f"tasks.{tid}.forbidden_records"),
+        )
+        overlap = sorted(task.relevant_records & (roles[role] | task.forbidden_records))
+        if overlap:
+            raise InputError("labels_invalid", f"task {tid} lists records as both relevant and forbidden: {overlap}")
+        tasks[tid] = task
+    for name, forbidden in roles.items():
+        unknown = sorted(forbidden - records.keys())
+        if unknown:
+            raise InputError("labels_invalid", f"role {name} forbids unknown records {unknown}")
+    record_fields: dict[str, set[str]] = {}
+    for fid, fd in fields.items():
+        record_fields.setdefault(fd["record"], set()).add(fid)
+    return Labels(raw=raw, fields=fields, field_matches=field_matches, records=records, evidence=evidence,
+                  roles=roles, tasks=tasks, sha256=canonical_sha256(raw), record_fields=record_fields)
+
+
+def load_labels(path: str | Path) -> Labels:
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise InputError("labels_missing", f"labels file not found: {path}") from None
+    except (json.JSONDecodeError, UnicodeDecodeError) as err:
+        line = getattr(err, "lineno", "?")
+        raise InputError("labels_invalid", f"labels file is not valid JSON (line {line})") from None
+    return parse_labels(raw)
