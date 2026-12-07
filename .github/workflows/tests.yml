@@ -18,12 +18,12 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-latest, python: "3.10" }
-          - { os: ubuntu-latest, python: "3.14", scout: true }
+          - { os: ubuntu-latest, python: "3.14" }
           - { os: windows-latest, python: "3.10" }
-          - { os: windows-latest, python: "3.14", scout: true }
+          - { os: windows-latest, python: "3.14" }
           # Python 3.10 runs on an Intel Mac: the Apple silicon queue is often full.
           - { os: macos-15-intel, python: "3.10" }
-          - { os: macos-latest, python: "3.14", scout: true }
+          - { os: macos-latest, python: "3.14" }
     defaults:
       run:
         shell: bash
@@ -41,12 +41,12 @@ jobs:
 
       # Hermes Scout needs Python 3.11 or newer, so the release check runs end to end on the 3.14 jobs.
       - name: Install Hermes Scout
-        if: matrix.scout
+        if: matrix.python != '3.10'
         run: python -m pip install hermes-scout==0.6.0
 
       - name: Check that the release check test will run
         # tests/test_release_check.py is skipped without hermes-scout; on these jobs it must run.
-        if: matrix.scout
+        if: matrix.python != '3.10'
         run: python -c "import shutil, sys; sys.exit(shutil.which('hermes-scout') is None)"
 
       - name: Lint
