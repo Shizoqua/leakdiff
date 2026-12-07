@@ -15,7 +15,9 @@ from typing import Any
 from . import LABELS_FORMAT, runs
 from .compare import summarise
 from .hashing import canonical_sha256
+from .errors import InputError
 from .labels import parse_labels
+from .safety import is_path
 from .occurrence import Segment
 
 
@@ -49,18 +51,90 @@ def _config_key(row: dict[str, Any]) -> str:
     return f"{row['arm']}_c{chunk}_{row['regime']}{row['setting']}"
 
 
+def _fail(code: str, message: str) -> InputError:
+    return InputError(code, message)
+
+
+def _int(v: Any) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def verify_inputs(manifest_path: str | Path, corpus_root: str | Path, rows_path: str | Path,
+                  expected_rows_sha256: str | None = None,
+                  expected_manifest_sha256: str | None = None) -> tuple[dict[str, Any], dict[str, str], list[dict[str, Any]], str, str]:
+    """Check every replay input before anything is scored or written.
+
+    Missing, unreadable or malformed inputs and digest mismatches raise ``InputError`` (exit 2).
+    Diagnostics name the input and count problems; they don't print paths or content.
+    """
+    manifest_path, corpus_root, rows_path = Path(manifest_path), Path(corpus_root), Path(rows_path)
+    if not manifest_path.is_file():
+        raise _fail("replay_input_missing", "the manifest file was not found")
+    if not corpus_root.is_dir():
+        raise _fail("replay_input_missing", "the corpus folder was not found")
+    if not rows_path.is_file():
+        raise _fail("replay_input_missing", "the rows file was not found")
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        raise _fail("replay_input_invalid", "the manifest is not readable JSON") from None
+    if not isinstance(manifest, dict) or manifest.get("schema") != "rxh-corpus-1" or \
+            not all(isinstance(manifest.get(k), list) for k in ("files", "fields", "records", "tasks")):
+        raise _fail("replay_input_invalid", "the manifest is not an rxh-corpus-1 manifest")
+    manifest_sha = canonical_sha256(manifest)
+    if expected_manifest_sha256 and manifest_sha != expected_manifest_sha256:
+        raise _fail("replay_digest_mismatch", "the manifest differs from the supplied frozen digest")
+    files = manifest["files"]
+    if not all(isinstance(f, dict) and is_path(f.get("path")) and isinstance(f.get("sha256"), str) for f in files):
+        raise _fail("replay_input_invalid", "the manifest's file list is malformed")
+    missing = [f for f in files if not (corpus_root / f["path"]).is_file()]
+    if missing:
+        raise _fail("replay_input_missing", f"{len(missing)} corpus file(s) listed in the manifest are missing")
+    changed = sum(1 for f in files if hashlib.sha256((corpus_root / f["path"]).read_bytes()).hexdigest() != f["sha256"])
+    if changed:
+        raise _fail("replay_digest_mismatch", f"{changed} corpus file(s) differ from the manifest's digests")
+    corpus = {f["path"]: (corpus_root / f["path"]).read_text(encoding="utf-8", errors="replace") for f in files}
+    for fd in manifest["fields"]:
+        if not (isinstance(fd, dict) and fd.get("path") in corpus and _int(fd.get("start")) and _int(fd.get("end"))
+                and 0 <= fd["start"] < fd["end"] <= len(corpus[fd["path"]])):
+            raise _fail("replay_input_invalid", "a manifest field has a bad source or offsets")
+    task_ids = {t.get("task_id") for t in manifest["tasks"] if isinstance(t, dict)}
+    rows_bytes = rows_path.read_bytes()
+    rows_sha = hashlib.sha256(rows_bytes).hexdigest()
+    if expected_rows_sha256 and rows_sha != expected_rows_sha256:
+        raise _fail("replay_digest_mismatch", "the rows file differs from the supplied frozen digest")
+    try:
+        text = rows_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        raise _fail("replay_input_invalid", "the rows file is not UTF-8") from None
+    rows: list[dict[str, Any]] = []
+    for number, line in enumerate(text.splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            raise _fail("replay_input_invalid", f"rows line {number} is not valid JSON") from None
+        ok = (isinstance(row, dict) and row.get("task_id") in task_ids and isinstance(row.get("arm"), str)
+              and isinstance(row.get("regime"), str) and isinstance(row.get("segments"), list)
+              and isinstance(row.get("metrics"), dict)
+              and all(k in row["metrics"] for k in ("suff", "record_exposed", "field_exposed", "volume_chars")))
+        if not ok:
+            raise _fail("replay_input_invalid", f"rows line {number} is missing required fields")
+        for seg in row["segments"]:
+            if not (isinstance(seg, list) and len(seg) == 4 and seg[0] in corpus and _int(seg[1]) and _int(seg[2])
+                    and 0 <= seg[1] <= seg[2] <= len(corpus[seg[0]])):
+                raise _fail("replay_input_invalid", f"rows line {number} has a segment outside the corpus")
+        rows.append(row)
+    if not rows:
+        raise _fail("replay_input_invalid", "the rows file holds no rows")
+    return manifest, corpus, rows, rows_sha, manifest_sha
+
+
 def replay(manifest_path: str | Path, corpus_root: str | Path, rows_path: str | Path, out_dir: str | Path,
            expected_rows_sha256: str | None = None, expected_manifest_sha256: str | None = None) -> dict[str, Any]:
-    manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
-    manifest_sha = canonical_sha256(manifest)
-    corpus_mismatches = sum(
-        1 for f in manifest["files"]
-        if hashlib.sha256((Path(corpus_root) / f["path"]).read_bytes()).hexdigest() != f["sha256"])
-    rows_bytes = Path(rows_path).read_bytes()
-    rows_sha = hashlib.sha256(rows_bytes).hexdigest()
-    rows = [json.loads(line) for line in rows_bytes.decode("utf-8").splitlines() if line.strip()]
-    corpus = {f["path"]: (Path(corpus_root) / f["path"]).read_text(encoding="utf-8", errors="replace")
-              for f in manifest["files"]}
+    manifest, corpus, rows, rows_sha, manifest_sha = verify_inputs(
+        manifest_path, corpus_root, rows_path, expected_rows_sha256, expected_manifest_sha256)
     labels_raw = manifest_to_labels(manifest)
     labels = parse_labels(labels_raw)
     out = Path(out_dir)
@@ -105,7 +179,7 @@ def replay(manifest_path: str | Path, corpus_root: str | Path, rows_path: str | 
         "rows_sha256_matches_frozen": (rows_sha == expected_rows_sha256) if expected_rows_sha256 else None,
         "manifest_sha256": manifest_sha,
         "manifest_sha256_matches_frozen": (manifest_sha == expected_manifest_sha256) if expected_manifest_sha256 else None,
-        "corpus_file_hash_mismatches": corpus_mismatches,
+        "corpus_file_hash_mismatches": 0,
         "labels_sha256": labels.sha256,
         "configurations": len(configs),
         "row_metric_checks": checked,

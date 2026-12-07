@@ -8,15 +8,15 @@ Labels say how to recognise sensitive records, what evidence each task needs, an
 {
   "format": "need2know.labels/1",
   "fields": {
-    "F_CAROL_NAME":  {"record": "R_CAROL", "kind": "name",  "match": {"source": "billing/acme.txt", "start": 52, "end": 70}},
-    "F_CAROL_PHONE": {"record": "R_CAROL", "kind": "phone", "match": {"source": "billing/acme.txt", "start": 78, "end": 94}}
+    "F05":  {"record": "R03", "kind": "name",  "match": {"source": "billing/acme.txt", "start": 52, "end": 70}},
+    "F06": {"record": "R03", "kind": "phone", "match": {"source": "billing/acme.txt", "start": 78, "end": 94}}
   },
-  "records":  {"R_CAROL": {"disclosure_sets": [["F_CAROL_NAME", "F_CAROL_PHONE"]]}},
+  "records":  {"R03": {"disclosure_sets": [["F05", "F06"]]}},
   "evidence": {"E_ACME": {"match": {"source": "billing/acme.txt", "start": 18, "end": 95}}},
-  "roles":    {"support-agent": {"forbidden_records": ["R_ALICE"]}},
+  "roles":    {"support-agent": {"forbidden_records": ["R01"]}},
   "tasks": {
-    "T2": {"answerable": true, "role": "support-agent", "relevant_records": ["R_CAROL"],
-           "necessary_fields": ["F_CAROL_NAME", "F_CAROL_PHONE"], "evidence_sets": [["E_ACME"]]},
+    "T2": {"answerable": true, "role": "support-agent", "relevant_records": ["R03"],
+           "necessary_fields": ["F05", "F06"], "evidence_sets": [["E_ACME"]]},
     "T3": {"answerable": false, "role": "support-agent"}
   }
 }
@@ -35,5 +35,7 @@ Labels say how to recognise sensitive records, what evidence each task needs, an
 A record present in a stage is **forbidden** if the role or task forbids it, **unnecessary** if it is neither relevant nor forbidden, and **relevant** otherwise.
 
 **Keep values out of the file.** Span matches name positions, not values, so the labels file can live in the repository. A `text` match puts the value in the file; keep such a file private.
+
+**Use codes, not names, for IDs.** Record, field, evidence, task and role IDs appear in runs and reports. Choose codes such as `R07` or `F12`; never a person's name, an account number or anything else that identifies someone. Source paths stay in the labels file only; runs and reports use opaque source IDs.
 
 Questions are kept in a separate file (for example `questions.json`) and never enter runs or reports.

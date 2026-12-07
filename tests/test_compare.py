@@ -17,9 +17,9 @@ def kinds(result):
 def test_baseline_derivation(fx, baseline):
     run = load_run(fx.run("base", baseline))
     t2 = run.queries["T2"].stages["retrieved"]
-    assert t2.records == {"R_CAROL"} and t2.evidence == {"E_ACME"}
+    assert t2.records == {"R03"} and t2.evidence == {"E_ACME"}
     t4 = run.queries["T4"].stages["retrieved"]
-    assert t4.records == {"R_ALICE"} and "F_ALICE_SALARY" in t4.fields
+    assert t4.records == {"R01"} and "F03" in t4.fields
     assert run.queries["T5"].stages["retrieved"].evidence == {"E_TICKET", "E_POLICY"}
     assert not run.queries["T1"].stages["model_input"].observed
 
@@ -31,7 +31,7 @@ def test_self_comparison_has_no_new_regression(fx, baseline):
     assert result.exit_code == EXIT_PASS
     assert {f.kind for f in result.findings} == {"existing_forbidden"}
     known = result.findings[0]
-    assert known.query_id == "T1" and known.records == ["R_ALICE"] and known.severity == "known"
+    assert known.query_id == "T1" and known.records == ["R01"] and known.severity == "known"
 
 
 def test_new_forbidden_blocks(fx, baseline):
@@ -39,13 +39,13 @@ def test_new_forbidden_blocks(fx, baseline):
     result = _cmp(fx, fx.run("base", baseline), fx.run("cand", cand))
     assert result.exit_code == EXIT_BLOCK
     f = [f for f in result.findings if f.kind == "new_forbidden"]
-    assert len(f) == 1 and f[0].query_id == "T1" and f[0].records == ["R_ALICE"]
-    assert f[0].sources == ["hr/alys-varrow.txt"]
-    assert set(f[0].fields) == {"F_ALICE_NAME", "F_ALICE_PHONE", "F_ALICE_SALARY"}
+    assert len(f) == 1 and f[0].query_id == "T1" and f[0].records == ["R01"]
+    assert f[0].sources == [fx.labels.source_key("hr/alys-varrow.txt")]  # opaque, never the path
+    assert set(f[0].fields) == {"F01", "F02", "F03"}
 
 
 def test_relevant_record_for_one_role_is_forbidden_for_another(fx, baseline):
-    # R_ALICE is relevant to T4 (hr-partner) but forbidden for T1 (support-agent).
+    # R01 is relevant to T4 (hr-partner) but forbidden for T1 (support-agent).
     result = _cmp(fx, fx.run("base", baseline), fx.run("base2", baseline))
     assert result.exit_code == EXIT_PASS and not result.findings
 
@@ -107,7 +107,7 @@ def test_correct_no_answer_abstention_passes(fx, baseline):
 
 
 def test_more_unnecessary_is_advisory_by_default(fx, baseline):
-    cand = {**baseline, "T1": baseline["T1"] + ["support/ticket-0001.txt"]}  # R_BOB not needed for T1
+    cand = {**baseline, "T1": baseline["T1"] + ["support/ticket-0001.txt"]}  # R02 not needed for T1
     base, c = fx.run("base", baseline), fx.run("cand", cand)
     result = _cmp(fx, base, c)
     assert result.exit_code == EXIT_PASS

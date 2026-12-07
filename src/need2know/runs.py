@@ -36,7 +36,7 @@ from .errors import InputError
 from .hashing import text_sha256
 from .labels import Labels
 from .occurrence import Segment, derive
-from .safety import check_settings, is_id, require_id, require_path_id
+from .safety import check_settings, export_settings, is_id, is_item_id, is_source_id, item_id, require_id
 
 OBSERVED, UNOBSERVED = "observed", "unobserved"
 
@@ -88,11 +88,11 @@ def stage_record(segments: list[Segment] | None, labels: Labels, corpus: dict[st
         return {"observed": False}
     items = []
     for i, seg in enumerate(segments, start=1):
-        item_id = seg.item_id or f"{seg.source}#{i}"
-        require_path_id(seg.source, "identifier_invalid", f"source of item {i}")
-        require_path_id(item_id, "identifier_invalid", f"item {i}")
-        item: dict[str, Any] = {"item_id": item_id, "source_id": seg.source,
-                                "rank": seg.rank if seg.rank is not None else i}
+        # Sources and items are stored under opaque IDs: a file name never reaches a run or report.
+        src = labels.source_key(seg.source)
+        rank = seg.rank if seg.rank is not None else i
+        suffix = seg.item_id.split("#", 1)[1] if "#" in (seg.item_id or "") else None
+        item: dict[str, Any] = {"item_id": item_id(src, suffix, rank), "source_id": src, "rank": rank}
         if seg.has_span:
             item["start"], item["end"] = seg.start, seg.end
             item["chars"] = seg.end - seg.start  # type: ignore[operator]
@@ -111,7 +111,7 @@ def header(run_id: str, labels: Labels, stages: dict[str, str], system: dict[str
         if stages.get(stage) not in (OBSERVED, UNOBSERVED):
             raise ValueError(f"stage {stage} must be declared observed or unobserved")
     require_id(run_id, "argument_invalid", "the run ID")
-    settings = check_settings(system or {}, "setting_invalid", "the run settings")
+    settings = export_settings(system or {}, "setting_invalid", "the run settings")
     return {"kind": "header", "format": RUN_FORMAT, "run_id": run_id, "system": settings,
             "labels_sha256": labels.sha256, "stages": dict(stages)}
 
@@ -151,8 +151,10 @@ def _ids(value: Any, where: str) -> frozenset[str]:
 def _item(value: Any, where: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise InputError("run_invalid", f"{where} must be an object")
-    require_path_id(value.get("item_id"), "run_invalid", f"{where}.item_id")
-    require_path_id(value.get("source_id"), "run_invalid", f"{where}.source_id")
+    if not is_item_id(value.get("item_id")) or not is_source_id(value.get("source_id")):
+        raise InputError("run_invalid", f"{where} needs an opaque item_id and source_id")
+    if not value["item_id"].startswith(value["source_id"] + "#"):
+        raise InputError("run_invalid", f"{where} item_id doesn't belong to its source_id")
     for key in ("rank", "start", "end", "chars"):
         if key in value and (not isinstance(value[key], int) or isinstance(value[key], bool) or value[key] < 0):
             raise InputError("run_invalid", f"{where}.{key} must be a non-negative integer")
@@ -184,10 +186,14 @@ def _stage(value: Any, where: str) -> StageObs:
     chars = value["chars"]
     if not isinstance(chars, int) or isinstance(chars, bool) or chars < 0:
         raise InputError("run_invalid", f"{where}.chars must be a non-negative integer")
-    return StageObs(observed=True, items=[_item(it, f"{where} item {i}") for i, it in enumerate(items, start=1)],
-                    fields=_ids(value["fields"], f"{where}.fields"),
-                    records=_ids(value["records"], f"{where}.records"),
-                    evidence=_ids(value["evidence"], f"{where}.evidence"), chars=chars)
+    obs = StageObs(observed=True, items=[_item(it, f"{where} item {i}") for i, it in enumerate(items, start=1)],
+                   fields=_ids(value["fields"], f"{where}.fields"),
+                   records=_ids(value["records"], f"{where}.records"),
+                   evidence=_ids(value["evidence"], f"{where}.evidence"), chars=chars)
+    if not obs.items and (obs.fields or obs.records or obs.evidence or obs.chars):
+        # An observed-empty stage held nothing, so it can't hold fields, records, evidence or text.
+        raise InputError("run_invalid", f"{where} is observed-empty but claims fields, records, evidence or characters")
+    return obs
 
 
 def _header(obj: dict[str, Any], name: str) -> dict[str, Any]:

@@ -16,7 +16,7 @@ from typing import Any
 from .. import runs
 from ..labels import Labels
 from ..occurrence import Segment
-from ..safety import is_path_id, is_setting_value
+from ..safety import SETTINGS, fingerprint
 
 _LINES = re.compile(r"^(\d+)-(\d+)$")
 
@@ -42,33 +42,40 @@ def _line_offsets(text: str) -> list[int]:
     return offsets
 
 
-def _nonspace(text: str, lo: int, hi: int) -> tuple[str, list[int]]:
-    chars, positions = [], []
-    for i in range(lo, hi):
-        if not text[i].isspace():
-            chars.append(text[i])
-            positions.append(i)
-    return "".join(chars), positions
+_TOKEN = re.compile(r"\S+")
 
 
 def verify_span(source_text: str, lo: int, hi: int, captured: str) -> tuple[int, int] | None:
     """Exact offsets of ``captured`` inside ``source_text[lo:hi]``, or ``None`` if it isn't there.
 
-    Verbatim first; then ignoring whitespace only (Scout normalises line endings and can drop spaces
-    where it cuts a long line). Any other difference means the text doesn't come from this source as
-    it stands, and nothing is credited from its position.
+    Verbatim first. Otherwise the passage must have the same tokens (runs of non-whitespace) in the
+    same order: line endings and the amount or kind of whitespace may differ, token boundaries may
+    not, so "a refund" never matches "arefund". Only the first and last tokens may be partial, where
+    a chunk boundary cut through a word. Anything else gets no span and no span-based credit.
     """
     if not captured.strip():
         return None
     found = source_text.find(captured, lo, hi)
     if found >= 0:
         return found, found + len(captured)
-    region, positions = _nonspace(source_text, lo, hi)
-    needle = "".join(ch for ch in captured if not ch.isspace())
-    at = region.find(needle)
-    if at < 0:
-        return None
-    return positions[at], positions[at + len(needle) - 1] + 1
+    needle = captured.split()
+    tokens = [(m.group(), m.start() + lo, m.end() + lo) for m in _TOKEN.finditer(source_text[lo:hi])]
+    n = len(needle)
+    for i in range(len(tokens) - n + 1):
+        window = tokens[i:i + n]
+        if n == 1:
+            text, s, _ = window[0]
+            at = text.find(needle[0])
+            if at >= 0:
+                return s + at, s + at + len(needle[0])
+            continue
+        first, last = window[0], window[-1]
+        if not first[0].endswith(needle[0]) or not last[0].startswith(needle[-1]):
+            continue
+        if any(window[j][0] != needle[j] for j in range(1, n - 1)):
+            continue
+        return first[2] - len(needle[0]), last[1] + len(needle[-1])
+    return None
 
 
 def result_segments(payload: dict[str, Any], corpus: dict[str, str]) -> list[Segment]:
@@ -116,15 +123,15 @@ def export(scout_dir: str | Path, labels: Labels, corpus_root: str | Path, out: 
             lines.append(runs.query_line(tid, {}, status="error", error_code="scout_output_invalid"))
             stats["error"] += 1
             continue
-        for key in ("model", "index_id", "ranking"):
-            # Only plain values are recorded; anything else from Scout's output is left out.
-            if key in payload and key not in scout_meta and is_setting_value(payload[key]):
-                scout_meta[key] = payload[key]
+        # Scout's own metadata, mapped onto the allowlisted settings. Names become fingerprints;
+        # a ranking outside the known values is left out.
+        if isinstance(payload.get("model"), str):
+            scout_meta.setdefault("embedding_model", fingerprint(payload["model"]))
+        if isinstance(payload.get("index_id"), str):
+            scout_meta.setdefault("index", fingerprint(payload["index_id"]))
+        if payload.get("ranking") in SETTINGS["ranking"][1]:
+            scout_meta.setdefault("ranking", payload["ranking"])
         segments = result_segments(payload, corpus)
-        if not all(is_path_id(seg.source) for seg in segments):
-            lines.append(runs.query_line(tid, {}, status="error", error_code="scout_path_invalid"))
-            stats["error"] += 1
-            continue
         stages = {"retrieved": runs.stage_record(segments, labels, corpus),
                   "model_input": runs.stage_record(None, labels, corpus)}
         lines.append(runs.query_line(tid, stages))

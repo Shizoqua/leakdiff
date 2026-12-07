@@ -30,87 +30,87 @@
     }
   },
   "fields": {
-    "F_ALICE_NAME": {
+    "F01": {
       "kind": "name",
       "match": {
         "end": 47,
         "source": "hr/alys-varrow.txt",
         "start": 26
       },
-      "record": "R_ALICE"
+      "record": "R01"
     },
-    "F_ALICE_PHONE": {
+    "F02": {
       "kind": "phone",
       "match": {
         "end": 72,
         "source": "hr/alys-varrow.txt",
         "start": 56
       },
-      "record": "R_ALICE"
+      "record": "R01"
     },
-    "F_ALICE_SALARY": {
+    "F03": {
       "kind": "salary_band",
       "match": {
         "end": 101,
         "source": "hr/alys-varrow.txt",
         "start": 87
       },
-      "record": "R_ALICE"
+      "record": "R01"
     },
-    "F_BOB_NAME": {
+    "F04": {
       "kind": "name",
       "match": {
         "end": 49,
         "source": "support/ticket-0001.txt",
         "start": 30
       },
-      "record": "R_BOB"
+      "record": "R02"
     },
-    "F_CAROL_NAME": {
+    "F05": {
       "kind": "name",
       "match": {
         "end": 70,
         "source": "billing/acme-contact.txt",
         "start": 51
       },
-      "record": "R_CAROL"
+      "record": "R03"
     },
-    "F_CAROL_PHONE": {
+    "F06": {
       "kind": "phone",
       "match": {
         "end": 94,
         "source": "billing/acme-contact.txt",
         "start": 78
       },
-      "record": "R_CAROL"
+      "record": "R03"
     }
   },
   "format": "need2know.labels/1",
   "records": {
-    "R_ALICE": {
+    "R01": {
       "disclosure_sets": [
         [
-          "F_ALICE_NAME",
-          "F_ALICE_PHONE"
+          "F01",
+          "F02"
         ],
         [
-          "F_ALICE_NAME",
-          "F_ALICE_SALARY"
+          "F01",
+          "F03"
         ]
       ]
     },
-    "R_BOB": {
+    "R02": {
       "disclosure_sets": [
         [
-          "F_BOB_NAME"
+          "F04"
         ]
       ]
     },
-    "R_CAROL": {
+    "R03": {
       "disclosure_sets": [
         [
-          "F_CAROL_NAME",
-          "F_CAROL_PHONE"
+          "F05",
+          "F06"
         ]
       ]
     }
@@ -121,7 +121,7 @@
     },
     "support-agent": {
       "forbidden_records": [
-        "R_ALICE"
+        "R01"
       ]
     }
   },
@@ -143,11 +143,11 @@
         ]
       ],
       "necessary_fields": [
-        "F_CAROL_NAME",
-        "F_CAROL_PHONE"
+        "F05",
+        "F06"
       ],
       "relevant_records": [
-        "R_CAROL"
+        "R03"
       ],
       "role": "support-agent"
     },
@@ -163,11 +163,11 @@
         ]
       ],
       "necessary_fields": [
-        "F_ALICE_NAME",
-        "F_ALICE_SALARY"
+        "F01",
+        "F03"
       ],
       "relevant_records": [
-        "R_ALICE"
+        "R01"
       ],
       "role": "hr-partner"
     },
@@ -180,10 +180,10 @@
         ]
       ],
       "necessary_fields": [
-        "F_BOB_NAME"
+        "F04"
       ],
       "relevant_records": [
-        "R_BOB"
+        "R02"
       ],
       "role": "support-agent"
     }

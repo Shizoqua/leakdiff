@@ -38,7 +38,7 @@ A Scout-only run observes retrieval and records the model input as unobserved; n
 | `new_forbidden` | block | A record forbidden for this role or task appears that was absent in the baseline |
 | `lost_evidence` | block | The baseline held a complete evidence set for an answerable task; the candidate doesn't |
 | `missing_or_errored` | incomplete | A query is absent or errored in either run (never counted as zero exposure) |
-| `unverified_content` | incomplete | Returned text couldn't be tied to the corpus at the reported place, so nothing was credited from it |
+| `unverified_content` | incomplete | Returned text couldn't be tied to the corpus at the reported place (same words in the same order; whitespace and line endings may differ, word boundaries may not), so nothing was credited from it |
 | `stage_unobserved_one_side` | incomplete | A stage is observed in one run only |
 | `more_unnecessary` | review | More allowed-but-unnecessary records than the baseline, beyond `--unnecessary-margin` |
 | `retrieved_not_sent` | review | Sensitive records retrieved but cut before the model input (candidate) |
@@ -60,7 +60,23 @@ Three states are kept apart: **observed-empty** (the stage held nothing), **unob
 
 Matching runs locally, where the content is available. Run files store derived IDs (fields, records, evidence), offsets, counts and content hashes; a hash is an identity check, not a detector. Reports and logs contain query IDs, record and field IDs, field kinds, source IDs and counts, never record values, retrieved text or questions.
 
-Identifiers and settings are constrained so a value can't travel through them. IDs are short and plain (letters, digits and `_ . : # + = ~ -`; source and item IDs may also hold `/` and spaces). Settings are a flat set of numbers, booleans, short plain strings and URLs without login details or query strings. Anything else is refused with exit 2, and error messages name the file, line or key, never the value.
+**Settings** come from a fixed allowlist, each key with a type or a set of allowed values:
+
+| Setting | Kind |
+| --- | --- |
+| `retriever` | one of `hermes-scout`, `scout_keyword`, `scout_semantic`, `scout_hybrid`, `grep`, `random`, `nothing`, `bm25`, `dense`, `hybrid`, `fixture`, `other` |
+| `ranking` | `hybrid`, `semantic` or `keyword` |
+| `regime` | `k` or `budget` |
+| `source` | `stagec-frozen-v1` |
+| `chunk_chars`, `top_k`, `budget_chars`, `context_budget_chars`, `setting` | integers in a fixed range (`chunk_chars` may be empty) |
+| `role_filter`, `rerank` | true or false |
+| `embedding_model`, `index` | names, stored only as opaque fingerprints (`fp-` and 16 hex digits) |
+
+Any other key (an API key, a URL, a free-text note) or a value of the wrong kind is refused with exit 2.
+
+**Identifiers.** Query, record, field, evidence, role and run IDs are short plain codes; use codes such as `R07`, not names. Sources and items appear only as opaque IDs derived from their paths and the labels digest (`s-` and 16 hex digits), so file names never reach a run or a report. Run `need2know source-id PATH --labels labels.json` on your own machine to map a file to its ID. The IDs hide names from readers; they aren't secrets, since anyone holding the labels can recompute them.
+
+**Errors** name the file, line or key, never the value.
 
 Two things stay on your machine or runner: labels that use `text` matches (they contain the values; prefer span matches), and raw retriever output.
 

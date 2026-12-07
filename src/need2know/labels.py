@@ -29,7 +29,7 @@ from typing import Any
 from . import LABELS_FORMAT
 from .errors import InputError
 from .hashing import canonical_sha256
-from .safety import is_id, is_path_id
+from .safety import is_id, is_path, source_id
 
 
 @dataclass(frozen=True)
@@ -84,6 +84,10 @@ class Labels:
     def sufficient(self, task: Task, covered_evidence: set[str]) -> bool:
         return any(eset <= covered_evidence for eset in task.evidence_sets)
 
+    def source_key(self, path: str) -> str:
+        """The opaque ID under which a source path appears in runs and reports."""
+        return source_id(path, self.sha256)
+
     def field_kind(self, fid: str) -> str:
         return str(self.fields.get(fid, {}).get("kind", ""))
 
@@ -113,7 +117,7 @@ def _match(value: Any, where: str) -> Match:
         source, start, end = value["source"], int(value["start"]), int(value["end"])
     except (KeyError, TypeError, ValueError):
         raise InputError("labels_invalid", f"{where}.match needs source, start and end, or text") from None
-    if not is_path_id(source) or not (0 <= start < end):
+    if not is_path(source) or not (0 <= start < end):
         raise InputError("labels_invalid", f"{where}.match has a bad source or offsets")
     return Match(source=source, start=start, end=end)
 

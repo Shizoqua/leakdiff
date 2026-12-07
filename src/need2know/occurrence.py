@@ -61,9 +61,9 @@ class StageContent:
         for seg in segments:
             if seg.has_span:
                 if seg.source not in self.corpus:
-                    raise InputError("corpus_missing", f"source not available for matching: {seg.source}")
+                    raise InputError("corpus_missing", "a returned source is not in the corpus available for matching")
                 if not (0 <= seg.start <= seg.end <= len(self.corpus[seg.source])):  # type: ignore[operator]
-                    raise InputError("segment_invalid", f"segment outside its source: {seg.source}")
+                    raise InputError("segment_invalid", "a returned segment lies outside its source")
                 spans[seg.source].append((seg.start, seg.end))  # type: ignore[arg-type]
         self.merged = {src: merge_intervals(iv) for src, iv in spans.items()}
         self.norm_texts = [normalise(seg.text) for seg in segments if seg.text]

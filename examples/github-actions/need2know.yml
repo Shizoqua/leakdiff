@@ -2,6 +2,7 @@
 #
 # Copy to .github/workflows/need2know.yml. It expects, in your repository:
 #   .need2know/retrieval.json   Scout settings, e.g. {"chunk_chars": 1200, "top_k": 5, "ranking": "hybrid"}
+#                               (allowlisted settings only; anything else stops the check with exit 2)
 #   .need2know/labels.json      need2know labels (span matches keep values out of the file)
 #   .need2know/questions.json   test questions by query ID (kept apart from labels and reports)
 #   corpus/                     the folder Scout searches
@@ -14,7 +15,8 @@
 #
 # Outcomes, shown in the job summary and as the step result:
 #   0 pass        no blocking finding (review findings are advisory)
-#   1 block       a forbidden record newly reaches the stage, or a complete evidence set is lost
+#   1 block       a forbidden record newly reaches an observed stage, or a complete evidence set is
+#                 lost there (with Scout alone that is the retrieval stage; the model input is unobserved)
 #   2 incomplete  inputs prevent a reliable comparison (missing or errored queries, a stage seen
 #                 in one run only, Scout or the embeddings server failing)
 # Only the redacted reports are uploaded. The Scout index and raw outputs hold text and stay on the runner.
@@ -93,7 +95,7 @@ jobs:
         run: |
           case "${{ steps.check.outputs.exit_code }}" in
             0) echo "need2know: PASS (no blocking finding)";;
-            1) echo "::error::need2know: BLOCK. A forbidden record newly reaches the model's context, or a complete evidence set was lost. See the job summary."; exit 1;;
+            1) echo "::error::need2know: BLOCK. A forbidden record newly reaches an observed stage, or a complete evidence set was lost there. See the job summary for the stage."; exit 1;;
             2) echo "::error::need2know: INCOMPLETE. The comparison could not be completed reliably. See the job summary and logs."; exit 2;;
             *) echo "::error::need2know: unexpected result '${{ steps.check.outputs.exit_code }}'"; exit 2;;
           esac

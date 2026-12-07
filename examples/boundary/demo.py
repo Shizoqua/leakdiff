@@ -45,7 +45,7 @@ def write_run(path: Path, run_id: str, labels, corpus, role_filter: bool) -> Non
             "model_input": runs.stage_record(recorder.received[tid], labels, corpus),
         }))
     head = runs.header(run_id, labels, {"retrieved": runs.OBSERVED, "model_input": runs.OBSERVED},
-                       {"context_builder": "role-filter-on" if role_filter else "role-filter-off"})
+                       {"role_filter": role_filter})
     runs.write_run(path, head, lines)
 
 

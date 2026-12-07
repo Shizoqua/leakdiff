@@ -79,12 +79,16 @@ def cmd_stagec_replay(args: argparse.Namespace) -> int:
           f"corpus file hash mismatches: {result['corpus_file_hash_mismatches']}")
     print("row metric checks: " + ", ".join(f"{k} {v}" for k, v in checks.items())
           + f"; mismatches {len(result['row_metric_mismatches'])}")
-    # Inputs that differ from the frozen ones: the replay says nothing about the frozen study.
-    if result["rows_sha256_matches_frozen"] is False or result["manifest_sha256_matches_frozen"] is False \
-            or result["corpus_file_hash_mismatches"]:
-        print("need2know: replay inputs differ from the supplied frozen digests", file=sys.stderr)
-        return EXIT_INCOMPLETE
+    # Inputs were verified before scoring (exit 2 on any problem), so 1 here means a metric mismatch.
     return 0 if not result["row_metric_mismatches"] else 1
+
+
+def cmd_source_id(args: argparse.Namespace) -> int:
+    """Map source paths to the opaque IDs that runs and reports use. Run it locally, not in CI logs."""
+    labels = load_labels(args.labels)
+    for path in args.paths:
+        print(f"{labels.source_key(path)}\t{path}")
+    return 0
 
 
 def parser() -> argparse.ArgumentParser:
@@ -117,6 +121,11 @@ def parser() -> argparse.ArgumentParser:
     e.add_argument("--run-id", required=True)
     e.add_argument("--system", action="append", default=[], help="setting to record, key=value (repeatable)")
     e.set_defaults(func=cmd_export_scout)
+
+    s = sub.add_parser("source-id", help="show the opaque IDs for source paths (run locally)")
+    s.add_argument("paths", nargs="+")
+    s.add_argument("--labels", required=True)
+    s.set_defaults(func=cmd_source_id)
 
     r = sub.add_parser("stagec-replay", help="replay the frozen Stage C rows")
     r.add_argument("--manifest", required=True)

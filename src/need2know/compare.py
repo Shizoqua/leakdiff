@@ -76,7 +76,7 @@ def measure(stage: StageObs, task: Task, labels: Labels, role: str | None) -> St
 
 def _sources_for(stage: StageObs, records: set[str], labels: Labels) -> list[str]:
     """Sources in this stage that hold fields of the given records (identifiers only)."""
-    wanted = {m.source for fid, m in labels.field_matches.items()
+    wanted = {labels.source_key(m.source) for fid, m in labels.field_matches.items()  # type: ignore[arg-type]
               if labels.fields[fid]["record"] in records and m.is_span}
     held = {str(item.get("source_id")) for item in stage.items}
     return sorted(held & wanted) if wanted else []

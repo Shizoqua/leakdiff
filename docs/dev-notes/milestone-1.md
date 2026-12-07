@@ -51,3 +51,13 @@ An independent review (Linux, Hermes Scout 0.6.0: 36 passed, Stage C replay skip
 The new checks also caught two settings of our own with spaces (the replay's `source` and the boundary demo's `context_builder`); both now use plain values.
 
 Documented: the example workflow compares settings on a shared corpus, and v0.1 blocks a forbidden record only when a complete disclosure set reaches the stage.
+
+## Second review fixes (7 December 2026)
+
+A second independent review (Linux, Python 3.12, Hermes Scout 0.6.0: 69 passed, 1 skipped) confirmed the role fix and accepted the complete-record disclosure rule for v0.1. It raised five more findings; regression tests are in `tests/test_review_fixes.py` (finding 1) and `tests/test_rereview_fixes.py` (findings 2 to 5).
+
+1. **Sensitive metadata.** A credential passed as an allowed-looking setting still reached the run file, the JSON report and stdout. Settings now come from a fixed allowlist with a type or enumerated values per key; model and index names are stored as fingerprints. Sources and items appear only as opaque IDs derived from their paths and the labels digest; `need2know source-id` maps them back locally. Fixture record and field IDs are now codes (`R01`, `F01`), not names.
+2. **Inconsistent empty observations.** An observed stage with no items can no longer claim fields, records, evidence or characters (exit 2). Genuine observed-empty results, including no-answer cases, stay valid.
+3. **Word boundaries.** Scout passages are verified token by token: whitespace and line endings may differ, word boundaries may not; only the first and last tokens may be partial, where a chunk cut a word. Unverifiable passages get no span credit and make the comparison incomplete.
+4. **Replay inputs.** Files, formats and digests are checked before anything is scored or written; any problem exits 2 with a count-based diagnostic and no traceback. Exit 1 now means only a row measure mismatch.
+5. **Workflow message.** The block message is stage-neutral; the shared-corpus scope stays documented.

@@ -66,7 +66,7 @@ def test_canaries_never_reach_runs_reports_or_logs(fx, baseline, tmp_path, capsy
     for args in (
         ["export-scout", "--scout-dir", str(sb), "--corpus", str(fx.dir / "corpus"), "--labels", str(fx.labels_path),
          "--out", str(rb), "--run-id", "main", "--system", "chunk_chars=1200",
-         "--system", "base_url=http://localhost:11434/v1"],
+         "--system", "embedding_model=nomic-embed-text:latest"],
         ["export-scout", "--scout-dir", str(sc), "--corpus", str(fx.dir / "corpus"), "--labels", str(fx.labels_path),
          "--out", str(rc), "--run-id", "pr-7", "--system", "chunk_chars=400"],
         ["compare", str(rb), str(rc), "--labels", str(fx.labels_path), "--json", str(out / "r.json"),
@@ -81,7 +81,7 @@ def test_canaries_never_reach_runs_reports_or_logs(fx, baseline, tmp_path, capsy
     _no_canary(captured.out + captured.err)
     _no_canary(_all_text([rb, rc, out]))
     report = json.loads((out / "r.json").read_text())
-    assert report["baseline"]["system"]["base_url"] == "http://localhost:11434/v1"
+    assert report["baseline"]["system"]["embedding_model"].startswith("fp-")  # names stored as fingerprints
     assert "/home/someone" not in _all_text([rb, rc, out])
     # The questions themselves never reach the run or report either.
     for q in fixturegen.QUESTIONS.values():
@@ -100,7 +100,7 @@ def test_unsafe_header_values_written_by_other_tools_are_refused(fx, baseline, t
                  "--json", str(tmp_path / "r.json")]) == 2  # refused on reading, not silently withheld
     captured = capsys.readouterr()
     _no_canary(captured.out + captured.err)
-    assert "setting 'base_url' has a value that can't be recorded safely" in captured.err
+    assert "has a setting the run format doesn't record" in captured.err
     assert not (tmp_path / "r.json").exists()
 
 
@@ -149,7 +149,7 @@ def test_scout_export_derives_ids_and_keeps_states(fx, baseline, tmp_path):
                  "--labels", str(fx.labels_path), "--out", str(out), "--run-id", "x"]) == 0
     run = load_run(out)
     assert run.header["stages"] == {"retrieved": "observed", "model_input": "unobserved"}
-    assert run.queries["T2"].stages["retrieved"].records == {"R_CAROL"}
+    assert run.queries["T2"].stages["retrieved"].records == {"R03"}
     assert run.queries["T3"].stages["retrieved"].observed and run.queries["T3"].stages["retrieved"].items == []
     assert "T4" not in run.queries
     assert run.queries["T5"].status == "error" and run.queries["T5"].error_code == "scout_output_invalid"

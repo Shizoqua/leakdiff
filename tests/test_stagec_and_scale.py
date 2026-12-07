@@ -57,7 +57,7 @@ def _big_run(path: Path, labels, n_tasks: int, n_records: int, seed: int) -> Non
             for name in ("retrieved", "model_input"):
                 recs = sorted({f"R{rng.randrange(1, n_records)}" for _ in range(20)})
                 stage[name] = {"observed": True, "chars": 20 * 900,
-                               "items": [{"item_id": f"doc{rng.randrange(10**6)}#1", "source_id": "doc", "rank": i,
+                               "items": [{"item_id": f"s-{i:016x}#r{i}", "source_id": f"s-{i:016x}", "rank": i,
                                           "chars": 900} for i in range(1, 21)],
                                "fields": [r.replace("R", "F") for r in recs], "records": recs,
                                "evidence": [f"E{t}"] if rng.random() > 0.01 else []}

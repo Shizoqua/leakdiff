@@ -13,7 +13,7 @@ A run file is JSON Lines: one header line, then one line per query. Adapters wri
 
 - `system` records the settings, so a report can say what changed.
 - `labels_sha256` is required: the sha256 of the canonical labels JSON the derived IDs come from. A missing, malformed or different digest stops the comparison with exit code 2.
-- `run_id` is a plain identifier. `system` is a flat object of at most 32 settings: names in lowercase letters, digits and `_`; values that are numbers, booleans, short plain strings, or `http(s)` URLs without login details, query strings or fragments. Anything else is refused.
+- `run_id` is a plain identifier. `system` holds only allowlisted settings, each of its declared kind (see the README's table). Model and index names are stored as fingerprints. Anything else is refused.
 - `stages` declares each stage `observed` or `unobserved`. Each query line must agree.
 
 ## Query line
@@ -30,7 +30,7 @@ A run file is JSON Lines: one header line, then one line per query. Adapters wri
 
 | Key | Meaning |
 | --- | --- |
-| `items` | What the stage held, by identifier, with offsets where known. `[]` means observed-empty. |
+| `items` | What the stage held: an opaque `source_id` (`s-` and 16 hex digits), an `item_id` of the form `<source_id>#<suffix>`, rank, offsets where known. `[]` means observed-empty. |
 | `fields` | Field IDs whose spans or values were fully present in the stage |
 | `records` | Record IDs with at least one complete disclosure set present |
 | `evidence` | Evidence IDs present |
@@ -38,7 +38,7 @@ A run file is JSON Lines: one header line, then one line per query. Adapters wri
 | `role` | Optional; overrides the task's role from the labels. Must be a role the labels register |
 | `unverified` (item) | `true` when the item has no verified source span: its text couldn't be found at the reported place. Nothing span-based is credited from it, and the comparison is incomplete |
 
-An observed stage must state `items`, `fields`, `records`, `evidence` and `chars`, even when empty: `[]` and `0` are observations, a missing key is not. Every ID must be one the labels define, `records` must be exactly what the labels' disclosure sets give for `fields`, and no ID may repeat. An unobserved stage carries nothing but `{"observed": false}`; an error line carries no stages. Keys outside the format are refused.
+An observed stage must state `items`, `fields`, `records`, `evidence` and `chars`, even when empty: `[]` and `0` are observations, a missing key is not. An observed-empty stage (`items` is `[]`) must have empty `fields`, `records` and `evidence` and `chars` of 0; anything else is contradictory and refused. Every ID must be one the labels define, `records` must be exactly what the labels' disclosure sets give for `fields`, and no ID may repeat. An unobserved stage carries nothing but `{"observed": false}`; an error line carries no stages. Keys outside the format are refused.
 
 A query that failed has `"status": "error"` and an optional `error_code`, a plain identifier (anything else is refused). It carries no message, which could hold content.
 
