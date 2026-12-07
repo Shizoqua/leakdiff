@@ -92,7 +92,7 @@ def to_markdown(report: dict[str, Any]) -> str:
     out.append("")
     if report["settings_changed"]:
         out.append("**Settings changed:** " + "; ".join(
-            f"`{k}` {_fmt(v[0])} → {_fmt(v[1])}" for k, v in report["settings_changed"].items()))
+            f"`{k}` {_fmt(v[0])} -> {_fmt(v[1])}" for k, v in report["settings_changed"].items()))
         out.append("")
     out.append("**Stages:** " + "; ".join(f"{s}: {n}" for s, n in report["stage_notes"].items()))
     out.append("")

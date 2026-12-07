@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import os
-import resource
+import sys
 import time
 from pathlib import Path
 
@@ -13,6 +13,21 @@ from leakdiff import runs
 from leakdiff.compare import EXIT_PASS, compare
 from leakdiff.labels import parse_labels
 from leakdiff.stagec import replay
+
+try:
+    import resource
+except ImportError:  # Windows has no resource module
+    resource = None
+
+
+def peak_rss_mb() -> float | None:
+    """Peak resident memory of this process in MB, or None where the platform can't report it."""
+    if resource is None:
+        return None
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # Linux reports kilobytes, macOS reports bytes.
+    return peak / (1024 * 1024) if sys.platform == "darwin" else peak / 1024
+
 
 STAGEC = os.environ.get("LEAKDIFF_STAGEC_DIR")
 FROZEN_ROWS_SHA256 = "5e21005ef39d63f8667a7b43865eca22a6542c23c8f1d3530aae880cd6a8aa82"
@@ -76,9 +91,10 @@ def test_ten_thousand_queries_twenty_items_each(tmp_path):
     result = compare(runs.load_run(a), runs.load_run(b), labels)
     report = result.to_dict()
     elapsed = time.perf_counter() - start
-    peak_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    peak_mb = peak_rss_mb()
     (tmp_path / "timing.json").write_text(json.dumps({"seconds": elapsed, "peak_mb": peak_mb}))
-    print(f"\n10,000 x 20 compare: {elapsed:.1f} s, peak RSS {peak_mb:.0f} MB, "
-          f"{len(report['findings'])} findings")
-    assert elapsed < 60 and peak_mb < 1024
+    memory = "not measured on this platform" if peak_mb is None else f"{peak_mb:.0f} MB"
+    print(f"\n10,000 x 20 compare: {elapsed:.1f} s, peak RSS {memory}, {len(report['findings'])} findings")
+    assert elapsed < 60
+    assert peak_mb is None or peak_mb < 1024
     assert result.exit_code != EXIT_PASS or report["findings"] == []

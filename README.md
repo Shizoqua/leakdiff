@@ -33,7 +33,7 @@ The demo is a support assistant that answers three questions from three made-up 
 ## LeakDiff: BLOCK: a policy or evidence regression
 
 Exit code 1 · baseline top-k-2 · candidate top-k-3
-Settings changed: top_k 2 → 3
+Settings changed: top_k 2 -> 3
 
 | Severity | Query | Stage       | Finding                                   | Records |
 | block    | Q1    | model_input | Forbidden record newly reaches this stage | R02     |
