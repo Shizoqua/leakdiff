@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess
 import sys
+import sysconfig
 import threading
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -37,10 +38,12 @@ def server():
 def _env(tmp: Path, base_url: str) -> dict[str, str]:
     """A small environment for the release check that works on Linux, macOS and Windows.
 
-    Only this Python's scripts folder and the system folders are on PATH, and home and cache folders
+    Only this Python's own and scripts folders and the system folders are on PATH, and home and cache folders
     point into the test's temporary folder. Windows also needs SYSTEMROOT to open network connections.
     """
-    folders = [str(Path(sys.executable).parent)]
+    # Installed commands such as hermes-scout live in the scripts folder. In a virtual environment
+    # that is the interpreter's own folder; in a plain Windows install it is a Scripts folder beside it.
+    folders = list(dict.fromkeys([sysconfig.get_path("scripts"), str(Path(sys.executable).parent)]))
     env = {"SCOUT_BASE_URL": base_url, "HOME": str(tmp), "USERPROFILE": str(tmp),
            "XDG_CACHE_HOME": str(tmp / "cache")}
     if os.name == "nt":

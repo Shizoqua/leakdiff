@@ -56,7 +56,7 @@ leakdiff compare baseline.jsonl candidate.jsonl --labels labels.json \
 
 For Hermes Scout users, `leakdiff export-scout` turns saved `hermes-scout search --json` outputs into a run file. Each result is tied to the corpus before anything is credited: its text must appear inside the reported line range, either verbatim or as the same words in the same order (whitespace and line endings may differ, word boundaries may not; only the first and last words may be cut short by a chunk edge). A result that can't be tied this way is stored as `unverified`, earns no credit and makes the comparison incomplete.
 
-`examples/github-actions/` shows how Scout with two settings files could be compared in CI. It is an untested example: it hasn't run on GitHub yet, and it installs leakdiff from PyPI, so it won't work until the package is published.
+`examples/github-actions/` shows how Scout with two settings files could be compared in CI. Its `release_check.py` is tested: the Tests workflow runs it end to end on the Scout demo, with a local stand-in for the embeddings server, on Linux, Windows and macOS. The workflow file itself, which uses Ollama and a real embedding model, hasn't run on GitHub in this repository. It installs LeakDiff from GitHub at a fixed commit, since the package isn't on PyPI yet.
 
 ## What it checks
 
@@ -130,7 +130,7 @@ python -m pytest -q
 
 The [Tests workflow](.github/workflows/tests.yml) runs lint and the suite on Linux, Windows and macOS, with Python 3.10 and 3.14, for every push to `main` and every pull request. It also builds the package and checks that the wheel and the source package each install and run `leakdiff demo`. Results are on the repository's Actions tab and on each pull request.
 
-Set `LEAKDIFF_STAGEC_DIR` to the private Stage C harness folder to include the replay test. The end-to-end Scout test runs when `hermes-scout` is installed.
+Set `LEAKDIFF_STAGEC_DIR` to the private Stage C harness folder to include the replay test. The end-to-end Scout test runs when `hermes-scout` is installed; CI installs it on the Python 3.14 jobs (Scout needs Python 3.11 or newer) and fails there if it is missing.
 
 ## Licence
 
