@@ -84,3 +84,9 @@ Regression tests: `tests/test_replay_types.py` (58 cases).
 Regression tests: `tests/test_sufficient_sets.py` (16 cases; 11 fail on 9419a28).
 
 Docs: the quick start installs from a clone (the package isn't on PyPI yet), the README describes the current Scout matching rule, and the example workflow is marked as untested.
+
+## Labels sections (issue #3, 7 December 2026)
+
+Found while reviewing PR #2 and fixed after Milestone 1 closed. A labels file whose `evidence` or `roles` was a list, string, number or boolean, or whose role entry wasn't an object, raised a traceback and exited 1, the same code `compare` uses for a block. Each case now exits 2 with a `labels_invalid` message naming the section. Omitted or `null` still means none, and a `null` role entry is a role that forbids nothing.
+
+Regression tests: `tests/test_labels_sections.py` (19 cases; 15 fail on da7a3a0).

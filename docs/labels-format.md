@@ -27,7 +27,8 @@ Labels say how to recognise sensitive records, what evidence each task needs, an
 | `fields` | One sensitive value: its record, an optional `kind` shown in reports, and a match |
 | `match` | A source span (`source`, `start`, `end`, character offsets with universal newlines), or a literal `text` |
 | `records.disclosure_sets` | Field combinations that disclose the record; any one complete set counts. No set may be empty |
-| `evidence` | Spans or texts that support an answer |
+| `evidence` | Spans or texts that support an answer. Optional: omit it or set it to `null` when there is none; otherwise it must be an object |
+| `roles` | One entry per role with its `forbidden_records`. Optional in the same way. A role entry must be an object, or `null` for a role that forbids nothing |
 | `tasks.evidence_sets` | Alternative complete sets; one is enough. Required for answerable tasks. Omitted, `null` or `[]` means no sets; no set may be empty, since an empty set would count any retrieval, even none, as sufficient |
 | `relevant_records` | Records the task legitimately needs; never counted as unnecessary |
 | `forbidden_records` | Per role, plus optional per task. Never allowed in the same task as relevant |
