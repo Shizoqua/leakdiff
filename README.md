@@ -16,13 +16,19 @@ No runtime dependencies. Python 3.10 or later.
 
 ## Quick start
 
+need2know is not on PyPI yet. Install it from a clone of this repository:
+
 ```bash
-pip install need2know            # or: pip install -e . from a clone
+git clone https://github.com/Shizoqua/need2know.git
+cd need2know
+pip install .
 need2know compare baseline.jsonl candidate.jsonl --labels labels.json \
     --json report.json --markdown report.md
 ```
 
-For Hermes Scout users, `need2know export-scout` turns saved `hermes-scout search --json` outputs into a run file, and `examples/github-actions/` runs Scout with two settings files and compares them.
+For Hermes Scout users, `need2know export-scout` turns saved `hermes-scout search --json` outputs into a run file. Each result is tied to the corpus before anything is credited: its text must appear inside the reported line range, either verbatim or as the same words in the same order (whitespace and line endings may differ, word boundaries may not; only the first and last words may be cut short by a chunk edge). A result that can't be tied this way is stored as `unverified`, earns no credit and makes the comparison incomplete.
+
+`examples/github-actions/` shows how Scout with two settings files could be compared in CI. It is an untested example: it hasn't run on GitHub yet, and it installs need2know from PyPI, so it won't work until the package is published.
 
 ## What it checks
 

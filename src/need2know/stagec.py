@@ -116,16 +116,22 @@ def _check_manifest_entries(manifest: dict[str, Any], corpus: dict[str, str]) ->
             raise _fail("replay_input_invalid", "a manifest field has a bad identifier, source or offsets")
     for rd in manifest["records"]:
         if not (isinstance(rd, dict) and isinstance(rd.get("record_id"), str)
-                and isinstance(rd.get("disclosure_sets"), list) and all(_str_list(d) for d in rd["disclosure_sets"])):
+                and isinstance(rd.get("disclosure_sets"), list) and rd["disclosure_sets"]
+                and all(_str_list(d) and d for d in rd["disclosure_sets"])):
             raise _fail("replay_input_invalid", "a manifest record has a bad identifier or disclosure sets")
     for td in manifest["tasks"]:
         ok = isinstance(td, dict) and isinstance(td.get("task_id"), str) and isinstance(td.get("answerable"), bool)
         ok = ok and all(_str_list(td.get(k, [])) for k in ("relevant_records", "necessary_fields"))
-        ssets = (td.get("sufficient_sets") or []) if ok else None
-        ok = ok and isinstance(ssets, list) and all(
-            isinstance(s, list) and all(_span_ok(sp, corpus) for sp in s) for s in ssets)
         if not ok:
-            raise _fail("replay_input_invalid", "a manifest task has a bad identifier, flag or evidence span")
+            raise _fail("replay_input_invalid", "a manifest task has a bad identifier, flag or record list")
+        # Omitted or null means no sufficient sets. Otherwise a list of non-empty span lists: an empty set
+        # would be satisfied by any retrieval, including none, and false is not a list.
+        ssets = td.get("sufficient_sets")
+        ssets = [] if ssets is None else ssets
+        if not (isinstance(ssets, list) and all(isinstance(s, list) and s and all(_span_ok(sp, corpus) for sp in s)
+                                                for s in ssets)):
+            raise _fail("replay_input_invalid",
+                        "a manifest task's sufficient_sets must be null or a list of non-empty lists of corpus spans")
 
 
 def verify_inputs(manifest_path: str | Path, corpus_root: str | Path, rows_path: str | Path,
