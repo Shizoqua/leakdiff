@@ -128,12 +128,19 @@ def parse_labels(raw: Any) -> Labels:
     for key in ("fields", "records", "tasks"):
         if not isinstance(raw.get(key), dict):
             raise InputError("labels_invalid", f"labels need an object '{key}'")
+    # evidence and roles are optional: omitted or null means none. Anything else must be an object.
+    optional: dict[str, dict[str, Any]] = {}
+    for key in ("evidence", "roles"):
+        value = raw.get(key)
+        if value is not None and not isinstance(value, dict):
+            raise InputError("labels_invalid", f"labels '{key}' must be an object or null")
+        optional[key] = value or {}
     fields = raw["fields"]
     _keys(fields, "field")
     _keys(raw["records"], "record")
     _keys(raw["tasks"], "task")
-    _keys(raw.get("evidence") or {}, "evidence")
-    _keys(raw.get("roles") or {}, "role")
+    _keys(optional["evidence"], "evidence")
+    _keys(optional["roles"], "role")
     field_matches: dict[str, Match] = {}
     for fid, fd in fields.items():
         if not isinstance(fd, dict) or not is_id(fd.get("record")):
@@ -157,9 +164,12 @@ def parse_labels(raw: Any) -> Labels:
                 raise InputError("labels_invalid", f"record {rid} names unknown fields {unknown}")
         records[rid] = parsed
     evidence = {eid: _match(ed.get("match") if isinstance(ed, dict) else None, f"evidence.{eid}")
-                for eid, ed in (raw.get("evidence") or {}).items()}
+                for eid, ed in optional["evidence"].items()}
     roles: dict[str, frozenset[str]] = {"default": frozenset()}
-    for name, rd in (raw.get("roles") or {}).items():
+    for name, rd in optional["roles"].items():
+        # A null role entry means the role forbids nothing.
+        if rd is not None and not isinstance(rd, dict):
+            raise InputError("labels_invalid", f"role {name} must be an object or null")
         roles[name] = _ids((rd or {}).get("forbidden_records"), f"roles.{name}.forbidden_records")
     tasks: dict[str, Task] = {}
     for tid, td in raw["tasks"].items():
