@@ -97,3 +97,8 @@ Regression tests: `tests/test_labels_sections.py` (19 cases; 15 fail on da7a3a0)
 
 Tests: `tests/test_demo.py` (3 cases).
 
+## Windows output (issue #7, 7 December 2026)
+
+Found by running the test suite and the demo on a Windows laptop. Python gives a pipe or redirect the cp1252 encoding on Windows, which has no `→`, so printing a report whose settings changed raised `UnicodeEncodeError` and exited 1, the same code `compare` uses for a block. The settings line now uses `->`, and the CLI replaces any character the console can't encode instead of crashing. The test suite also failed to load on Windows because `tests/test_stagec_and_scale.py` imported `resource`. The import is now optional: without it the scale test still checks time and skips the memory limit. Peak memory is now read in bytes on macOS and kilobytes on Linux.
+
+Regression tests: `tests/test_windows_output.py` (5 cases; all 5 fail on 926db69).
