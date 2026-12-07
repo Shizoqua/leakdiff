@@ -90,3 +90,10 @@ Docs: the quick start installs from a clone (the package isn't on PyPI yet), the
 Found while reviewing PR #2 and fixed after Milestone 1 closed. A labels file whose `evidence` or `roles` was a list, string, number or boolean, or whose role entry wasn't an object, raised a traceback and exited 1, the same code `compare` uses for a block. Each case now exits 2 with a `labels_invalid` message naming the section. Omitted or `null` still means none, and a `null` role entry is a role that forbids nothing.
 
 Regression tests: `tests/test_labels_sections.py` (19 cases; 15 fail on da7a3a0).
+
+## One-command demo (7 December 2026)
+
+`leakdiff demo` builds a small made-up example and runs the check on it: a support assistant answers three questions from three documents, and a change from the top 2 to the top 3 search results sends an employee HR record to the support role, so the comparison blocks. It writes the labels, both runs and the report to `leakdiff-demo/` (or `--out`), prints no record values or file names, and exits 0 when the demo itself ran. The README now opens with it.
+
+Tests: `tests/test_demo.py` (3 cases).
+

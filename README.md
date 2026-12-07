@@ -16,17 +16,43 @@ LeakDiff compares a **baseline run** with a **candidate run**, query by query, a
 
 No runtime dependencies. Python 3.10 or later.
 
-## Quick start
+## Try it in a minute
 
-LeakDiff is not on PyPI yet. Install it from a clone of this repository:
+LeakDiff is not on PyPI yet, so install it from a clone of this repository, then run the demo:
 
 ```bash
 git clone https://github.com/Shizoqua/leakdiff.git
 cd leakdiff
 pip install .
+leakdiff demo
+```
+
+The demo is a support assistant that answers three questions from three made-up documents. The baseline keeps the top 2 search results per question; the candidate change keeps the top 3. Every question is still answered, but an employee's HR record now reaches the support assistant, which isn't allowed to see it:
+
+```text
+## LeakDiff: BLOCK: a policy or evidence regression
+
+Exit code 1 · baseline top-k-2 · candidate top-k-3
+Settings changed: top_k 2 → 3
+
+| Severity | Query | Stage       | Finding                                   | Records |
+| block    | Q1    | model_input | Forbidden record newly reaches this stage | R02     |
+| block    | Q1    | retrieved   | Forbidden record newly reaches this stage | R02     |
+...
+```
+
+The demo leaves its labels, both runs and the report in `leakdiff-demo/`, so you can open them and run the comparison again yourself. Records appear by code (`R02`), never by value.
+
+## Use it on your own system
+
+Record a baseline run and a candidate run in the run format, write labels for your data, then compare:
+
+```bash
 leakdiff compare baseline.jsonl candidate.jsonl --labels labels.json \
     --json report.json --markdown report.md
 ```
+
+[docs/run-format.md](docs/run-format.md) and [docs/labels-format.md](docs/labels-format.md) describe both files.
 
 For Hermes Scout users, `leakdiff export-scout` turns saved `hermes-scout search --json` outputs into a run file. Each result is tied to the corpus before anything is credited: its text must appear inside the reported line range, either verbatim or as the same words in the same order (whitespace and line endings may differ, word boundaries may not; only the first and last words may be cut short by a chunk edge). A result that can't be tied this way is stored as `unverified`, earns no credit and makes the comparison incomplete.
 

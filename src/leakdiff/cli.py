@@ -1,4 +1,4 @@
-"""Command line: ``leakdiff compare | validate | export-scout | stagec-replay``.
+"""Command line: ``leakdiff compare | validate | export-scout | source-id | stagec-replay | demo``.
 
 Exit codes for ``compare`` and ``validate``: 0 pass, 1 block, 2 invalid or incomplete input.
 Errors print a code and a short message that names files, keys or identifiers, never content.
@@ -85,6 +85,12 @@ def cmd_stagec_replay(args: argparse.Namespace) -> int:
     return 0 if not result["row_metric_mismatches"] else 1
 
 
+def cmd_demo(args: argparse.Namespace) -> int:
+    from .demo import run_demo
+
+    return run_demo(Path(args.out))
+
+
 def cmd_source_id(args: argparse.Namespace) -> int:
     """Map source paths to the opaque IDs that runs and reports use. Run it locally, not in CI logs."""
     labels = load_labels(args.labels)
@@ -126,6 +132,10 @@ def parser() -> argparse.ArgumentParser:
     e.add_argument("--run-id", required=True)
     e.add_argument("--system", action="append", default=[], help="setting to record, key=value (repeatable)")
     e.set_defaults(func=cmd_export_scout)
+
+    d = sub.add_parser("demo", help="run a small made-up example that LeakDiff blocks")
+    d.add_argument("--out", default="leakdiff-demo", help="folder for the demo files (default leakdiff-demo)")
+    d.set_defaults(func=cmd_demo)
 
     s = sub.add_parser("source-id", help="show the opaque IDs for source paths (run locally)")
     s.add_argument("paths", nargs="+")
