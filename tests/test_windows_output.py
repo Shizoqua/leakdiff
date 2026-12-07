@@ -1,4 +1,4 @@
-"""Output on consoles that can't encode every character, as Windows pipes and redirects often can't."""
+"""Output on consoles that can't encode every character, and a test suite that loads on Windows."""
 from __future__ import annotations
 
 import json
@@ -9,6 +9,8 @@ from pathlib import Path
 
 from leakdiff.cli import main
 from leakdiff.report import to_markdown
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def _leakdiff(args: list[str], cwd: Path) -> subprocess.CompletedProcess[bytes]:
@@ -51,3 +53,14 @@ def test_markdown_report_encodes_in_cp1252(tmp_path, capsys):
     report = json.loads((out / "report.json").read_text(encoding="utf-8"))
     to_markdown(report).encode("cp1252")
 
+
+def test_scale_tests_load_without_the_resource_module():
+    code = (
+        "import sys; sys.modules['resource'] = None\n"
+        "import importlib.util\n"
+        f"spec = importlib.util.spec_from_file_location('scale', {str(ROOT / 'tests' / 'test_stagec_and_scale.py')!r})\n"
+        "module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)\n"
+        "assert module.peak_rss_mb() is None\n"
+    )
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr
