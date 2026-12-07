@@ -114,3 +114,7 @@ Tests: `tests/test_release_check.py` (2 cases, one new).
 A text match folded case and collapsed whitespace, and nothing more, so the same phone number or account written with different spacing or punctuation was missed. In a test on made-up data, values written another way were the only text-match misses, and about half of them differed only in spacing or punctuation. A text match can now add `"loose": true`: the value and each item are then case-folded and compared with every character that is not a letter or digit removed. Matches without the key behave exactly as before, and span matches are unchanged. `loose` on a span match, a `loose` that is not `true` or `false`, or a loose value with no letter or digit exits 2 with `labels_invalid`. It does not catch rewritten or reordered values.
 
 Tests: `tests/test_loose_text_match.py` (16 cases).
+
+## Tests in CI (issue #13, 7 December 2026)
+
+The suite had only been run by hand, on Linux and on one Windows laptop, and never on macOS. `.github/workflows/tests.yml` now runs on every push to `main` and every pull request, on Linux, Windows and macOS with Python 3.10 and 3.14. Each job installs LeakDiff from the checkout, runs `ruff check` and the full suite, builds the wheel and the source package, and installs each one into a fresh virtual environment to run `leakdiff demo` and check that it blocks. pytest, ruff and build are pinned. The Scout end-to-end test and the Stage C replay test are skipped in CI, as Hermes Scout and the private harness aren't installed there.

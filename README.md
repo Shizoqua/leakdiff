@@ -128,6 +128,8 @@ pip install -e . pytest
 python -m pytest -q
 ```
 
+The [Tests workflow](.github/workflows/tests.yml) runs lint and the suite on Linux, Windows and macOS, with Python 3.10 and 3.14, for every push to `main` and every pull request. It also builds the package and checks that the wheel and the source package each install and run `leakdiff demo`. Results are on the repository's Actions tab and on each pull request.
+
 Set `LEAKDIFF_STAGEC_DIR` to the private Stage C harness folder to include the replay test. The end-to-end Scout test runs when `hermes-scout` is installed.
 
 ## Licence
