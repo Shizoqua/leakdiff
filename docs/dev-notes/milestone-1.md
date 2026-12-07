@@ -68,3 +68,9 @@ A second independent review (Linux, Python 3.12, Hermes Scout 0.6.0: 69 passed, 
 2. **Replay row fields.** Every required row field (`task_id`, `arm`, `chunk`, `regime`, `setting`, `segments`, `metrics` and its four measures) is checked for presence and kind, including against the settings allowlist, before any output is created. A missing or malformed field exits 2 with a diagnostic naming the line and field, and leaves no output.
 
 Regression tests: `tests/test_final_fixes.py`.
+
+## Fourth review fix (7 December 2026)
+
+1. **Replay value types.** `task_id`, `arm`, `regime` and each segment's source and line range must be strings before they are looked up, and every manifest field, record and task value the replay reads is checked for its JSON type. A list, object, number or null in any of these exits 2 with a diagnostic naming the line or manifest section, with no traceback and no output.
+
+Regression tests: `tests/test_replay_types.py` (58 cases).

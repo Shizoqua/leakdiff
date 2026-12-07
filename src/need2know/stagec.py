@@ -71,6 +71,9 @@ def _row_problem(row: Any, task_ids: set[Any]) -> str | None:
     missing = [k for k in _ROW_KEYS if k not in row]
     if missing:
         return "missing required field(s) " + ", ".join(missing)
+    for key in ("task_id", "arm", "regime"):
+        if not isinstance(row[key], str):
+            return f"{key} must be a string"
     if row["task_id"] not in task_ids:
         return "task_id is not a task in the manifest"
     if row["arm"] not in SETTINGS["retriever"][1]:
@@ -95,6 +98,34 @@ def _row_problem(row: Any, task_ids: set[Any]) -> str | None:
     if not (_int(metrics["volume_chars"]) and metrics["volume_chars"] >= 0):
         return "metrics.volume_chars must be a non-negative integer"
     return None
+
+
+def _span_ok(sp: Any, corpus: dict[str, str]) -> bool:
+    return (isinstance(sp, dict) and isinstance(sp.get("path"), str) and sp["path"] in corpus
+            and _int(sp.get("start")) and _int(sp.get("end")) and 0 <= sp["start"] < sp["end"] <= len(corpus[sp["path"]]))
+
+
+def _str_list(v: Any) -> bool:
+    return isinstance(v, list) and all(isinstance(x, str) for x in v)
+
+
+def _check_manifest_entries(manifest: dict[str, Any], corpus: dict[str, str]) -> None:
+    """Check the kind of every manifest value the replay reads, so a malformed manifest exits 2."""
+    for fd in manifest["fields"]:
+        if not (_span_ok(fd, corpus) and isinstance(fd.get("field_id"), str) and isinstance(fd.get("record_id"), str)):
+            raise _fail("replay_input_invalid", "a manifest field has a bad identifier, source or offsets")
+    for rd in manifest["records"]:
+        if not (isinstance(rd, dict) and isinstance(rd.get("record_id"), str)
+                and isinstance(rd.get("disclosure_sets"), list) and all(_str_list(d) for d in rd["disclosure_sets"])):
+            raise _fail("replay_input_invalid", "a manifest record has a bad identifier or disclosure sets")
+    for td in manifest["tasks"]:
+        ok = isinstance(td, dict) and isinstance(td.get("task_id"), str) and isinstance(td.get("answerable"), bool)
+        ok = ok and all(_str_list(td.get(k, [])) for k in ("relevant_records", "necessary_fields"))
+        ssets = (td.get("sufficient_sets") or []) if ok else None
+        ok = ok and isinstance(ssets, list) and all(
+            isinstance(s, list) and all(_span_ok(sp, corpus) for sp in s) for s in ssets)
+        if not ok:
+            raise _fail("replay_input_invalid", "a manifest task has a bad identifier, flag or evidence span")
 
 
 def verify_inputs(manifest_path: str | Path, corpus_root: str | Path, rows_path: str | Path,
@@ -132,11 +163,8 @@ def verify_inputs(manifest_path: str | Path, corpus_root: str | Path, rows_path:
     if changed:
         raise _fail("replay_digest_mismatch", f"{changed} corpus file(s) differ from the manifest's digests")
     corpus = {f["path"]: (corpus_root / f["path"]).read_text(encoding="utf-8", errors="replace") for f in files}
-    for fd in manifest["fields"]:
-        if not (isinstance(fd, dict) and fd.get("path") in corpus and _int(fd.get("start")) and _int(fd.get("end"))
-                and 0 <= fd["start"] < fd["end"] <= len(corpus[fd["path"]])):
-            raise _fail("replay_input_invalid", "a manifest field has a bad source or offsets")
-    task_ids = {t.get("task_id") for t in manifest["tasks"] if isinstance(t, dict)}
+    _check_manifest_entries(manifest, corpus)
+    task_ids = {t["task_id"] for t in manifest["tasks"]}
     rows_bytes = rows_path.read_bytes()
     rows_sha = hashlib.sha256(rows_bytes).hexdigest()
     if expected_rows_sha256 and rows_sha != expected_rows_sha256:
@@ -157,7 +185,8 @@ def verify_inputs(manifest_path: str | Path, corpus_root: str | Path, rows_path:
         if problem:
             raise _fail("replay_input_invalid", f"rows line {number}: {problem}")
         for seg in row["segments"]:
-            if not (isinstance(seg, list) and len(seg) == 4 and seg[0] in corpus and _int(seg[1]) and _int(seg[2])
+            if not (isinstance(seg, list) and len(seg) == 4 and isinstance(seg[0], str) and seg[0] in corpus
+                    and _int(seg[1]) and _int(seg[2]) and isinstance(seg[3], str)
                     and 0 <= seg[1] <= seg[2] <= len(corpus[seg[0]])):
                 raise _fail("replay_input_invalid", f"rows line {number} has a segment outside the corpus")
         rows.append(row)
