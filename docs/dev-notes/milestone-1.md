@@ -108,3 +108,9 @@ Regression tests: `tests/test_windows_output.py` (5 cases; all 5 fail on 926db69
 Found by running the full suite on a Windows laptop with Hermes Scout on the PATH, after issue #7 was fixed. `tests/test_release_check.py` started the release check with a hand-built environment that only worked on Linux and macOS: PATH was joined with `:`, and `SYSTEMROOT` and `USERPROFILE` were missing, so `hermes-scout` couldn't be found and the check exited 2. The test now builds its environment with `os.pathsep`, keeps `SYSTEMROOT` on Windows, points the home and cache folders into its temporary folder, and shows the release check's error output when an exit code is wrong. The release check script itself is unchanged.
 
 Tests: `tests/test_release_check.py` (2 cases, one new).
+
+## Loose text matches (issue #11, 7 December 2026)
+
+A text match folded case and collapsed whitespace, and nothing more, so the same phone number or account written with different spacing or punctuation was missed. In a test on made-up data, values written another way were the only text-match misses, and about half of them differed only in spacing or punctuation. A text match can now add `"loose": true`: the value and each item are then case-folded and compared with every character that is not a letter or digit removed. Matches without the key behave exactly as before, and span matches are unchanged. `loose` on a span match, a `loose` that is not `true` or `false`, or a loose value with no letter or digit exits 2 with `labels_invalid`. It does not catch rewritten or reordered values.
+
+Tests: `tests/test_loose_text_match.py` (16 cases).

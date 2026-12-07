@@ -6,6 +6,7 @@ identifiers, counts and identity hashes are written to the saved run.
 Coverage rule (same as the frozen Stage C definition): a span counts as covered when every
 non-whitespace character in it was returned, after merging the returned intervals of each file.
 Text matches are normalised (case-folded, whitespace collapsed) and searched within each item.
+A loose text match is case-folded and keeps only letters and digits, in the value and in each item.
 """
 from __future__ import annotations
 
@@ -51,6 +52,11 @@ def normalise(text: str) -> str:
     return _WS.sub(" ", text).strip().casefold()
 
 
+def loosen(text: str) -> str:
+    """Case-folded, with everything but letters and digits removed."""
+    return "".join(ch for ch in text.casefold() if ch.isalnum())
+
+
 class StageContent:
     """Everything one stage held for one query, with the matching helpers."""
 
@@ -67,6 +73,7 @@ class StageContent:
                 spans[seg.source].append((seg.start, seg.end))  # type: ignore[arg-type]
         self.merged = {src: merge_intervals(iv) for src, iv in spans.items()}
         self.norm_texts = [normalise(seg.text) for seg in segments if seg.text]
+        self._loose_texts: list[str] | None = None
 
     def chars(self) -> int:
         span_chars = sum(e - s for iv in self.merged.values() for s, e in iv)
@@ -93,6 +100,11 @@ class StageContent:
     def covers(self, match: Match) -> bool:
         if match.is_span:
             return self.span_covered(match.source, match.start, match.end)  # type: ignore[arg-type]
+        if match.loose:
+            if self._loose_texts is None:
+                self._loose_texts = [loosen(seg.text) for seg in self.segments if seg.text]
+            needle = loosen(match.text or "")
+            return bool(needle) and any(needle in hay for hay in self._loose_texts)
         needle = normalise(match.text or "")
         return bool(needle) and any(needle in hay for hay in self.norm_texts)
 
