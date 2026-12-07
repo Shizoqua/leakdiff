@@ -153,7 +153,18 @@ def parser() -> argparse.ArgumentParser:
     return p
 
 
+def _tolerate_console_encoding() -> None:
+    """Replace characters the console can't encode instead of crashing.
+
+    A Windows pipe or redirect often uses cp1252, and a crash there would exit 1, which reads as BLOCK.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        if getattr(stream, "errors", None) == "strict" and hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _tolerate_console_encoding()
     args = parser().parse_args(argv)
     try:
         return int(args.func(args))
