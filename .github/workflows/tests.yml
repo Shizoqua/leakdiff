@@ -16,8 +16,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python: ["3.10", "3.14"]
+        include:
+          - { os: ubuntu-latest, python: "3.10" }
+          - { os: ubuntu-latest, python: "3.14" }
+          - { os: windows-latest, python: "3.10" }
+          - { os: windows-latest, python: "3.14" }
+          # Python 3.10 runs on an Intel Mac: the Apple silicon queue is often full.
+          - { os: macos-15-intel, python: "3.10" }
+          - { os: macos-latest, python: "3.14" }
     defaults:
       run:
         shell: bash
