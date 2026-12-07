@@ -25,7 +25,7 @@ Labels say how to recognise sensitive records, what evidence each task needs, an
 | Part | Meaning |
 | --- | --- |
 | `fields` | One sensitive value: its record, an optional `kind` shown in reports, and a match |
-| `match` | A source span (`source`, `start`, `end`, character offsets with universal newlines), or a literal `text` |
+| `match` | A source span (`source`, `start`, `end`, character offsets with universal newlines), or a literal `text`. A `text` match may add `"loose": true` (see below) |
 | `records.disclosure_sets` | Field combinations that disclose the record; any one complete set counts. No set may be empty |
 | `evidence` | Spans or texts that support an answer. Optional: omit it or set it to `null` when there is none; otherwise it must be an object |
 | `roles` | One entry per role with its `forbidden_records`. Optional in the same way. A role entry must be an object, or `null` for a role that forbids nothing |
@@ -34,6 +34,8 @@ Labels say how to recognise sensitive records, what evidence each task needs, an
 | `forbidden_records` | Per role, plus optional per task. Never allowed in the same task as relevant |
 
 A record present in a stage is **forbidden** if the role or task forbids it, **unnecessary** if it is neither relevant nor forbidden, and **relevant** otherwise.
+
+**Text matches.** A `text` match is case-folded and whitespace is collapsed, in the value and in each retrieved item, and the value must appear inside one item. With `"loose": true`, both are case-folded and every character that is not a letter or digit is removed first, so `07700 900226` also matches `07700900226`, and `TEST-ACC-66035` also matches `TEST-ACC 66035`. `loose` is allowed only on a `text` match, must be `true` or `false`, and the value must then contain a letter or digit. It does not catch a value that is rewritten (`£52.9k` for `£52,900`) or reordered (a surname first). A loose value can also match inside a longer one, such as a short number inside an account number, so use it only for values long enough to be distinctive.
 
 **Keep values out of the file.** Span matches name positions, not values, so the labels file can live in the repository. A `text` match puts the value in the file; keep such a file private.
 

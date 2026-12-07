@@ -38,6 +38,7 @@ class Match:
     start: int | None = None
     end: int | None = None
     text: str | None = None
+    loose: bool = False
 
     @property
     def is_span(self) -> bool:
@@ -109,10 +110,17 @@ def _keys(obj: dict[str, Any], what: str) -> None:
 def _match(value: Any, where: str) -> Match:
     if not isinstance(value, dict):
         raise InputError("labels_invalid", f"{where}.match must be an object")
+    loose = value.get("loose", False)
+    if not isinstance(loose, bool):
+        raise InputError("labels_invalid", f"{where}.match.loose must be true or false")
     if "text" in value:
         if not isinstance(value["text"], str) or not value["text"].strip():
             raise InputError("labels_invalid", f"{where}.match.text must be a non-empty string")
-        return Match(text=value["text"])
+        if loose and not any(ch.isalnum() for ch in value["text"]):
+            raise InputError("labels_invalid", f"{where}.match.text needs a letter or digit when loose is true")
+        return Match(text=value["text"], loose=loose)
+    if "loose" in value:
+        raise InputError("labels_invalid", f"{where}.match.loose is only allowed on a text match")
     try:
         source, start, end = value["source"], int(value["start"]), int(value["end"])
     except (KeyError, TypeError, ValueError):
