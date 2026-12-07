@@ -12,7 +12,7 @@ need2know stagec-replay \
   --expected-manifest-sha256 ccebf9ff26c4af4a29686f15c4a2548efe720ed08e85f6b55174452b4036762a
 ```
 
-Every input is checked before anything is scored or written: the files and folder exist, the manifest is an `rxh-corpus-1` manifest, every corpus file it lists is present and matches its digest, every rows line is valid JSON with all required fields of the right kind (`task_id`, `arm`, `chunk`, `regime`, `setting`, `segments`, `metrics`) and segments inside the corpus, and the supplied digests match.
+Every input is checked before anything is scored or written: the files and folder exist, the manifest is an `rxh-corpus-1` manifest, every corpus file it lists is present and matches its digest, every manifest field, record and task has values of the right JSON type (a task's `sufficient_sets` is omitted, `null` or a list of non-empty span lists; `false` or an empty inner set is refused), every rows line is valid JSON with all required fields of the right type (`task_id`, `arm` and `regime` are strings; `chunk` and `setting` are integers in range; `segments` is a list; `metrics` holds its four measures) and segments inside the corpus, and the supplied digests match. A value of the wrong type (a list, object, number or null where a string is expected) exits 2 like any other input problem.
 
 Exit codes: 0 all rows reproduced; 1 a row measure differs (inputs were verified first); 2 an input is missing, malformed or differs from a frozen digest. Exit 2 prints a short diagnostic with counts, not paths or content, and writes nothing.
 

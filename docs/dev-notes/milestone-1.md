@@ -16,7 +16,7 @@ Scope: the baseline-versus-candidate CLI, the Hermes Scout exporter and end-to-e
 - `more_unnecessary` compares counts per query with a default margin of 0; the records listed are those new in the candidate.
 - `retrieved_not_sent` is computed within the candidate only, when both stages are observed.
 - A role in the run overrides the task's role from the labels; a role that differs between runs makes the comparison incomplete.
-- The Scout exporter narrows a result to its exact text inside the reported line range when the text appears verbatim, otherwise it keeps the whole line range.
+- The Scout exporter narrows a result to its exact text inside the reported line range. Superseded by the review fixes below: text that can't be tied to the range (verbatim, or the same tokens in order) is stored as `unverified` and gets no credit; the whole line range is never credited.
 - Performance targets (10,000 queries with 20 items each, under 60 s and 1 GB) are working targets, not requirements from users.
 
 ## Verification
@@ -45,7 +45,7 @@ An independent review (Linux, Hermes Scout 0.6.0: 36 passed, Stage C replay skip
 3. **Annotations.** Observed stages must state `items`, `fields`, `records`, `evidence` and `chars`; IDs must be defined by the labels, unique, and `records` must follow from `fields`. Unobserved stages and error lines carry no observations. Unknown keys are refused.
 4. **Roles.** A role in a run must be registered in the labels (`role_unknown`, exit 2). When a run's role forbids a record the task lists as relevant, forbidden wins.
 5. **Empty versus missing.** `[]` and `0` are observations; a missing key, a missing query or an error is not.
-6. **Scout text verification.** A result's text must be found at the reported line range (verbatim, or differing only in whitespace) before its span is credited. Otherwise the item is stored as `unverified`, nothing span-based is credited, and the comparison is incomplete.
+6. **Scout text verification.** A result's text must be found at the reported line range (verbatim, or differing only in whitespace; tightened to token-by-token matching in the second review) before its span is credited. Otherwise the item is stored as `unverified`, nothing span-based is credited, and the comparison is incomplete.
 7. **Replay digests.** `stagec-replay` exits 2 when the rows file, the manifest (`--expected-manifest-sha256`) or a corpus file differs from the frozen digests.
 
 The new checks also caught two settings of our own with spaces (the replay's `source` and the boundary demo's `context_builder`); both now use plain values.
@@ -68,3 +68,17 @@ A second independent review (Linux, Python 3.12, Hermes Scout 0.6.0: 69 passed, 
 2. **Replay row fields.** Every required row field (`task_id`, `arm`, `chunk`, `regime`, `setting`, `segments`, `metrics` and its four measures) is checked for presence and kind, including against the settings allowlist, before any output is created. A missing or malformed field exits 2 with a diagnostic naming the line and field, and leaves no output.
 
 Regression tests: `tests/test_final_fixes.py`.
+
+## Fourth review fix (7 December 2026)
+
+1. **Replay value types.** `task_id`, `arm`, `regime` and each segment's source and line range must be strings before they are looked up, and every manifest field, record and task value the replay reads is checked for its JSON type. A list, object, number or null in any of these exits 2 with a diagnostic naming the line or manifest section, with no traceback and no output.
+
+Regression tests: `tests/test_replay_types.py` (58 cases).
+
+## Fifth review fix (7 December 2026)
+
+1. **Empty and boolean sufficient sets.** The replay accepted `sufficient_sets: false` (read as no sets) and `sufficient_sets: [[]]`. An empty set is a subset of anything, so it marked an answer sufficient even when nothing was retrieved. Omitted or `null` still means no sets; `false`, any other non-list, an empty inner set or a non-list inner set now exits 2 before any output. Labels apply the same rule: `evidence_sets` must be a list or null with no empty set, and a record can't have an empty disclosure set.
+
+Regression tests: `tests/test_sufficient_sets.py` (16 cases; 11 fail on 9419a28).
+
+Docs: the quick start installs from a clone (the package isn't on PyPI yet), the README describes the current Scout matching rule, and the example workflow is marked as untested.

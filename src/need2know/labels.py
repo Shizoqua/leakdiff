@@ -149,6 +149,8 @@ def parse_labels(raw: Any) -> Labels:
         if not isinstance(dsets, list) or not dsets:
             raise InputError("labels_invalid", f"record {rid} needs disclosure_sets")
         parsed = tuple(_ids(d, f"records.{rid}.disclosure_sets") for d in dsets)
+        if any(not dset for dset in parsed):
+            raise InputError("labels_invalid", f"record {rid} has an empty disclosure set")
         for dset in parsed:
             unknown = sorted(dset - fields.keys())
             if unknown:
@@ -163,10 +165,14 @@ def parse_labels(raw: Any) -> Labels:
     for tid, td in raw["tasks"].items():
         if not isinstance(td, dict) or not isinstance(td.get("answerable"), bool):
             raise InputError("labels_invalid", f"task {tid} needs answerable true or false")
-        esets = td.get("evidence_sets") or []
+        esets = td.get("evidence_sets")
+        esets = [] if esets is None else esets
         if not isinstance(esets, list):
-            raise InputError("labels_invalid", f"task {tid} evidence_sets must be a list")
+            raise InputError("labels_invalid", f"task {tid} evidence_sets must be a list or null")
         parsed_e = tuple(_ids(e, f"tasks.{tid}.evidence_sets") for e in esets)
+        if any(not eset for eset in parsed_e):
+            # An empty set would count any retrieval, even none, as sufficient.
+            raise InputError("labels_invalid", f"task {tid} has an empty evidence set")
         for eset in parsed_e:
             unknown = sorted(eset - evidence.keys())
             if unknown:
