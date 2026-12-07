@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 from test_review_fixes import _compare_code, _lines, _mini_harness, _write
 
-from need2know import runs
-from need2know.adapters.scout import result_segments, verify_span
-from need2know.cli import main
-from need2know.compare import EXIT_BLOCK, EXIT_INCOMPLETE, EXIT_PASS
+from leakdiff import runs
+from leakdiff.adapters.scout import result_segments, verify_span
+from leakdiff.cli import main
+from leakdiff.compare import EXIT_BLOCK, EXIT_INCOMPLETE, EXIT_PASS
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -145,8 +145,8 @@ def test_metric_mismatch_after_verified_inputs_exits_1(fx, tmp_path, capsys):
 # ------------------------------------------------- 5. stage-neutral workflow message
 
 def test_workflow_block_message_is_stage_neutral_and_scope_is_documented():
-    text = (ROOT / "examples" / "github-actions" / "need2know.yml").read_text()
-    block_line = next(line for line in text.splitlines() if "need2know: BLOCK" in line)
+    text = (ROOT / "examples" / "github-actions" / "leakdiff.yml").read_text()
+    block_line = next(line for line in text.splitlines() if "LeakDiff: BLOCK" in line)
     assert "model" not in block_line.lower()
     assert "observed stage" in block_line
     assert "SAME corpus" in text and "not corpus changes" in text

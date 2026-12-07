@@ -1,4 +1,4 @@
-# Labels format: `need2know.labels/1`
+# Labels format: `leakdiff.labels/1`
 
 The offsets in the example below are illustrative.
 
@@ -6,7 +6,7 @@ Labels say how to recognise sensitive records, what evidence each task needs, an
 
 ```json
 {
-  "format": "need2know.labels/1",
+  "format": "leakdiff.labels/1",
   "fields": {
     "F05":  {"record": "R03", "kind": "name",  "match": {"source": "billing/acme.txt", "start": 52, "end": 70}},
     "F06": {"record": "R03", "kind": "phone", "match": {"source": "billing/acme.txt", "start": 78, "end": 94}}

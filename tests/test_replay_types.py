@@ -6,7 +6,7 @@ import json
 import pytest
 from test_review_fixes import _mini_harness
 
-from need2know.cli import main
+from leakdiff.cli import main
 
 WRONG = {"list": ["x"], "object": {"a": 1}, "number": 7, "null": None, "bool": True}
 

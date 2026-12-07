@@ -1,4 +1,4 @@
-"""Command line: ``need2know compare | validate | export-scout | stagec-replay``.
+"""Command line: ``leakdiff compare | validate | export-scout | stagec-replay``.
 
 Exit codes for ``compare`` and ``validate``: 0 pass, 1 block, 2 invalid or incomplete input.
 Errors print a code and a short message that names files, keys or identifiers, never content.
@@ -94,8 +94,11 @@ def cmd_source_id(args: argparse.Namespace) -> int:
 
 
 def parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="need2know", description="Release check for AI data exposure.")
-    p.add_argument("--version", action="version", version=f"need2know {__version__}")
+    p = argparse.ArgumentParser(
+        prog="leakdiff",
+        description="Compare baseline and candidate retrieval runs and block a release that exposes "
+                    "private records to a role that was not authorised to see them.")
+    p.add_argument("--version", action="version", version=f"leakdiff {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
 
     c = sub.add_parser("compare", help="compare a baseline run with a candidate run")
@@ -145,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return int(args.func(args))
     except InputError as err:
-        print(f"need2know: {err}", file=sys.stderr)
+        print(f"leakdiff: {err}", file=sys.stderr)
         return EXIT_INCOMPLETE
 
 

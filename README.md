@@ -1,10 +1,12 @@
-# need2know
+# LeakDiff
 
-**A release check for AI data exposure.** It answers one question for each pull request:
+**LeakDiff compares baseline and candidate retrieval runs and blocks a release if the candidate exposes private records to a role that was not authorised to see them.**
+
+It answers one question for each pull request:
 
 > Did this change make our AI assistant send more sensitive data to the model, and does it still have enough evidence to answer?
 
-need2know compares a **baseline run** with a **candidate run**, query by query, against labels that say what each task needs and what each role must never receive. It reports by identifier only and gives CI one of three results.
+LeakDiff compares a **baseline run** with a **candidate run**, query by query, against labels that say what each task needs and what each role must never receive. It reports by identifier only and gives CI one of three results.
 
 | Exit code | Outcome | Meaning |
 | --- | --- | --- |
@@ -16,19 +18,19 @@ No runtime dependencies. Python 3.10 or later.
 
 ## Quick start
 
-need2know is not on PyPI yet. Install it from a clone of this repository:
+LeakDiff is not on PyPI yet. Install it from a clone of this repository:
 
 ```bash
-git clone https://github.com/Shizoqua/need2know.git
-cd need2know
+git clone https://github.com/Shizoqua/leakdiff.git
+cd leakdiff
 pip install .
-need2know compare baseline.jsonl candidate.jsonl --labels labels.json \
+leakdiff compare baseline.jsonl candidate.jsonl --labels labels.json \
     --json report.json --markdown report.md
 ```
 
-For Hermes Scout users, `need2know export-scout` turns saved `hermes-scout search --json` outputs into a run file. Each result is tied to the corpus before anything is credited: its text must appear inside the reported line range, either verbatim or as the same words in the same order (whitespace and line endings may differ, word boundaries may not; only the first and last words may be cut short by a chunk edge). A result that can't be tied this way is stored as `unverified`, earns no credit and makes the comparison incomplete.
+For Hermes Scout users, `leakdiff export-scout` turns saved `hermes-scout search --json` outputs into a run file. Each result is tied to the corpus before anything is credited: its text must appear inside the reported line range, either verbatim or as the same words in the same order (whitespace and line endings may differ, word boundaries may not; only the first and last words may be cut short by a chunk edge). A result that can't be tied this way is stored as `unverified`, earns no credit and makes the comparison incomplete.
 
-`examples/github-actions/` shows how Scout with two settings files could be compared in CI. It is an untested example: it hasn't run on GitHub yet, and it installs need2know from PyPI, so it won't work until the package is published.
+`examples/github-actions/` shows how Scout with two settings files could be compared in CI. It is an untested example: it hasn't run on GitHub yet, and it installs leakdiff from PyPI, so it won't work until the package is published.
 
 ## What it checks
 
@@ -37,7 +39,7 @@ Each query is compared stage by stage, for every stage observed in **both** runs
 - **retrieved**: what the retriever returned;
 - **model_input**: what actually crossed the model boundary, after filtering and truncation.
 
-A Scout-only run observes retrieval and records the model input as unobserved; nothing is reported for a stage nobody observed. `need2know.boundary` provides a stand-in for the model call that records the final context, so an application can supply a real model-input stage.
+A Scout-only run observes retrieval and records the model input as unobserved; nothing is reported for a stage nobody observed. `leakdiff.boundary` provides a stand-in for the model call that records the final context, so an application can supply a real model-input stage.
 
 | Finding | Severity | When |
 | --- | --- | --- |
@@ -80,7 +82,7 @@ Matching runs locally, where the content is available. Run files store derived I
 
 Any other key (an API key, a URL, a free-text note) or a value of the wrong kind is refused with exit 2.
 
-**Identifiers.** Query, record, field, evidence, role and run IDs are short plain codes; use codes such as `R07`, not names. Sources and items appear only as opaque IDs derived from their paths and the labels digest (`s-` and 16 hex digits), so file names never reach a run or a report. Run `need2know source-id PATH --labels labels.json` on your own machine to map a file to its ID. The IDs hide names from readers; they aren't secrets, since anyone holding the labels can recompute them.
+**Identifiers.** Query, record, field, evidence, role and run IDs are short plain codes; use codes such as `R07`, not names. Sources and items appear only as opaque IDs derived from their paths and the labels digest (`s-` and 16 hex digits), so file names never reach a run or a report. Run `leakdiff source-id PATH --labels labels.json` on your own machine to map a file to its ID. The IDs hide names from readers; they aren't secrets, since anyone holding the labels can recompute them.
 
 **Errors** name the file, line or key, never the value.
 
@@ -88,8 +90,8 @@ Two things stay on your machine or runner: labels that use `text` matches (they 
 
 ## Formats
 
-- [Run format](docs/run-format.md) (`need2know.run/1`, JSON Lines)
-- [Labels format](docs/labels-format.md) (`need2know.labels/1`, JSON)
+- [Run format](docs/run-format.md) (`leakdiff.run/1`, JSON Lines)
+- [Labels format](docs/labels-format.md) (`leakdiff.labels/1`, JSON)
 - [Stage C replay](docs/stagec-replay.md): reproducing a frozen study's results
 
 ## Development
@@ -100,7 +102,7 @@ pip install -e . pytest
 python -m pytest -q
 ```
 
-Set `N2K_STAGEC_DIR` to the private Stage C harness folder to include the replay test. The end-to-end Scout test runs when `hermes-scout` is installed.
+Set `LEAKDIFF_STAGEC_DIR` to the private Stage C harness folder to include the replay test. The end-to-end Scout test runs when `hermes-scout` is installed.
 
 ## Licence
 

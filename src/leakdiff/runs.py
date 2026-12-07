@@ -1,8 +1,8 @@
-"""Run files (``need2know.run/1``, JSON Lines): one header line, then one line per query.
+"""Run files (``leakdiff.run/1``, JSON Lines): one header line, then one line per query.
 
 Header::
 
-    {"kind": "header", "format": "need2know.run/1", "run_id": "main-abc123",
+    {"kind": "header", "format": "leakdiff.run/1", "run_id": "main-abc123",
      "system": {"retriever": "hermes-scout", "chunk_chars": 1200, "k": 5},
      "labels_sha256": "...", "stages": {"retrieved": "observed", "model_input": "unobserved"}}
 

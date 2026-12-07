@@ -11,7 +11,7 @@ import fixturegen
 import pytest
 from test_review_fixes import _mini_harness
 
-from need2know.cli import main
+from leakdiff.cli import main
 
 
 def _replay(mpath, corpus, rows, out) -> int:

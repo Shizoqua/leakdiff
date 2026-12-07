@@ -1,8 +1,8 @@
 """Replay of the frozen Stage C study (development material, not a test set).
 
-Converts the frozen manifest into need2know labels (span matches only, so the labels file holds no
+Converts the frozen manifest into LeakDiff labels (span matches only, so the labels file holds no
 values), converts each frozen configuration's result rows into a run file, re-derives every row's
-measures with need2know's own matching, and checks them against the frozen row metrics.
+measures with LeakDiff's own matching, and checks them against the frozen row metrics.
 """
 from __future__ import annotations
 

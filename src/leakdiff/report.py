@@ -84,7 +84,7 @@ def _ids(values: list[str], limit: int = 8) -> str:
 
 def to_markdown(report: dict[str, Any]) -> str:
     out: list[str] = []
-    out.append(f"## need2know: {_HEADLINE[report['outcome']]}")
+    out.append(f"## LeakDiff: {_HEADLINE[report['outcome']]}")
     out.append("")
     out.append(f"Exit code **{report['exit_code']}** · baseline `{report['baseline']['run_id']}` · "
                f"candidate `{report['candidate']['run_id']}` · review findings are "

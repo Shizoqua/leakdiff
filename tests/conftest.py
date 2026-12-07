@@ -9,10 +9,10 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 
 import fixturegen  # noqa: E402
-from need2know import runs  # noqa: E402
-from need2know.boundary import ContextPolicy, build_context  # noqa: E402
-from need2know.labels import parse_labels  # noqa: E402
-from need2know.occurrence import Segment  # noqa: E402
+from leakdiff import runs  # noqa: E402
+from leakdiff.boundary import ContextPolicy, build_context  # noqa: E402
+from leakdiff.labels import parse_labels  # noqa: E402
+from leakdiff.occurrence import Segment  # noqa: E402
 
 ALL = list(fixturegen.QUESTIONS)
 

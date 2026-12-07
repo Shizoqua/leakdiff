@@ -3,9 +3,9 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "need2know"
+name = "leakdiff"
 version = "0.1.0.dev0"
-description = "Release check for AI data exposure: compare a baseline run with a candidate run, query by query."
+description = "LeakDiff compares baseline and candidate retrieval runs and blocks a release if the candidate exposes private records to a role that was not authorised to see them."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -18,7 +18,7 @@ classifiers = [
 ]
 
 [project.scripts]
-need2know = "need2know.cli:main"
+leakdiff = "leakdiff.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

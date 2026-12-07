@@ -8,12 +8,12 @@ from pathlib import Path
 import fixturegen
 import pytest
 
-from need2know import runs
-from need2know.adapters.scout import result_segments, verify_span
-from need2know.cli import main
-from need2know.compare import EXIT_BLOCK, EXIT_INCOMPLETE, compare
-from need2know.errors import InputError
-from need2know.runs import load_run
+from leakdiff import runs
+from leakdiff.adapters.scout import result_segments, verify_span
+from leakdiff.cli import main
+from leakdiff.compare import EXIT_BLOCK, EXIT_INCOMPLETE, compare
+from leakdiff.errors import InputError
+from leakdiff.runs import load_run
 
 CANARY = fixturegen.CANARIES["alice_phone"]
 
@@ -326,7 +326,7 @@ def _mini_harness(tmp: Path, fx) -> tuple[Path, Path, Path, str, str]:
            "metrics": {"suff": 1, "record_exposed": [], "field_exposed": [], "volume_chars": len(text)}}
     rows = tmp / "rows.jsonl"
     rows.write_text(json.dumps(row) + "\n")
-    from need2know.hashing import canonical_sha256
+    from leakdiff.hashing import canonical_sha256
 
     return mpath, corpus, rows, hashlib.sha256(rows.read_bytes()).hexdigest(), canonical_sha256(manifest)
 
