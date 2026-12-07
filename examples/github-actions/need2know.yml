@@ -7,6 +7,10 @@
 #   corpus/                     the folder Scout searches
 #   examples/github-actions/release_check.py   copied from need2know (it runs Scout and the check)
 # The baseline settings come from the target branch and the candidate settings from the pull request.
+# Both runs search the SAME corpus, the one checked out from the pull request: this workflow compares
+# retrieval settings, not corpus changes. A pull request that changes corpus files is checked against
+# its own corpus on both sides, so a new sensitive file shows up as existing exposure, not a new one.
+# v0.1 blocks a forbidden record only when a complete disclosure set from the labels reaches the stage.
 #
 # Outcomes, shown in the job summary and as the step result:
 #   0 pass        no blocking finding (review findings are advisory)

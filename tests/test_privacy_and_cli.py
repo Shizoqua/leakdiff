@@ -57,10 +57,16 @@ def test_canaries_never_reach_runs_reports_or_logs(fx, baseline, tmp_path, capsy
     out = tmp_path / "out"
     out.mkdir()
     codes = []
+    # A setting carrying login details is refused outright; nothing is written.
+    refused = tmp_path / "refused.jsonl"
+    assert main(["export-scout", "--scout-dir", str(sb), "--corpus", str(fx.dir / "corpus"), "--labels",
+                 str(fx.labels_path), "--out", str(refused), "--run-id", "main",
+                 "--system", "base_url=http://user:CANARYPASS@host/v1"]) == 2
+    assert not refused.exists()
     for args in (
         ["export-scout", "--scout-dir", str(sb), "--corpus", str(fx.dir / "corpus"), "--labels", str(fx.labels_path),
          "--out", str(rb), "--run-id", "main", "--system", "chunk_chars=1200",
-         "--system", "base_url=http://user:CANARYPASS@host/v1"],
+         "--system", "base_url=http://localhost:11434/v1"],
         ["export-scout", "--scout-dir", str(sc), "--corpus", str(fx.dir / "corpus"), "--labels", str(fx.labels_path),
          "--out", str(rc), "--run-id", "pr-7", "--system", "chunk_chars=400"],
         ["compare", str(rb), str(rc), "--labels", str(fx.labels_path), "--json", str(out / "r.json"),
@@ -75,14 +81,14 @@ def test_canaries_never_reach_runs_reports_or_logs(fx, baseline, tmp_path, capsy
     _no_canary(captured.out + captured.err)
     _no_canary(_all_text([rb, rc, out]))
     report = json.loads((out / "r.json").read_text())
-    assert report["baseline"]["system"]["base_url"] == "http://host/v1"  # login details removed at export
+    assert report["baseline"]["system"]["base_url"] == "http://localhost:11434/v1"
     assert "/home/someone" not in _all_text([rb, rc, out])
     # The questions themselves never reach the run or report either.
     for q in fixturegen.QUESTIONS.values():
         assert q not in _all_text([rb, rc, out])
 
 
-def test_report_withholds_unsafe_header_values_written_by_other_tools(fx, baseline, tmp_path, capsys):
+def test_unsafe_header_values_written_by_other_tools_are_refused(fx, baseline, tmp_path, capsys):
     path = fx.run("b", baseline)
     lines = path.read_text().splitlines()
     head = json.loads(lines[0])
@@ -91,16 +97,17 @@ def test_report_withholds_unsafe_header_values_written_by_other_tools(fx, baseli
     hand = tmp_path / "hand.jsonl"
     hand.write_text("\n".join([json.dumps(head)] + lines[1:]) + "\n")
     assert main(["compare", str(hand), str(hand), "--labels", str(fx.labels_path),
-                 "--json", str(tmp_path / "r.json")]) == 0
-    text = (tmp_path / "r.json").read_text() + capsys.readouterr().out
-    _no_canary(text)
-    assert "[withheld]" in text
+                 "--json", str(tmp_path / "r.json")]) == 2  # refused on reading, not silently withheld
+    captured = capsys.readouterr()
+    _no_canary(captured.out + captured.err)
+    assert "setting 'base_url' has a value that can't be recorded safely" in captured.err
+    assert not (tmp_path / "r.json").exists()
 
 
 def test_malformed_input_errors_do_not_echo_content(fx, tmp_path, capsys):
     bad = tmp_path / "bad.jsonl"
-    bad.write_text('{"kind": "header", "format": "need2know.run/1", "stages": {"retrieved": "observed", '
-                   '"model_input": "unobserved"}}\n{"kind": "query", "query_id": "T1", "secret": "'
+    head = fx.run("ok", {"T1": ["policy/refunds.txt"]}).read_text().splitlines()[0]
+    bad.write_text(head + '\n{"kind": "query", "query_id": "T1", "secret": "'
                    + fixturegen.CANARIES["carol_phone"] + '" BROKEN\n', encoding="utf-8")
     assert main(["compare", str(bad), str(bad), "--labels", str(fx.labels_path)]) == 2
     err = capsys.readouterr().err

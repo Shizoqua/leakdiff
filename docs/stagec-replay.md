@@ -8,8 +8,11 @@ need2know stagec-replay \
   --corpus   <harness>/corpus/v1 \
   --rows     <harness>/work/stage_c/results/<run>/rows.jsonl \
   --out      stagec-runs \
-  --expected-rows-sha256 5e21005ef39d63f8667a7b43865eca22a6542c23c8f1d3530aae880cd6a8aa82
+  --expected-rows-sha256 5e21005ef39d63f8667a7b43865eca22a6542c23c8f1d3530aae880cd6a8aa82 \
+  --expected-manifest-sha256 ccebf9ff26c4af4a29686f15c4a2548efe720ed08e85f6b55174452b4036762a
 ```
+
+Exit codes: 0 all rows reproduced; 1 a row measure differs; 2 the rows file, the manifest or a corpus file differs from the frozen digests (the replay then says nothing about the frozen study).
 
 ## Files needed
 

@@ -7,6 +7,7 @@ a need2know run (retrieved stage observed, model input unobserved) and compares 
         --baseline-settings base.json --candidate-settings head.json --work out
 
 Settings files hold Scout options, e.g. {"chunk_chars": 1200, "top_k": 5, "ranking": "hybrid"}.
+Both sides search the same corpus folder: this compares retrieval settings, not corpus changes.
 The embeddings server comes from SCOUT_BASE_URL. Exit code: 0 pass, 1 block, 2 incomplete.
 Questions stay in their own file and are never written to the run or the report.
 """

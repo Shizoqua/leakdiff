@@ -57,6 +57,7 @@ _KIND_TEXT = {
     "stage_unobserved_one_side": "Stage observed in one run only",
     "no_observed_stage": "No stage observed in both runs",
     "role_mismatch": "Role differs between runs",
+    "unverified_content": "Returned text doesn't match the corpus",
     "more_unnecessary": "More unnecessary records",
     "retrieved_not_sent": "Retrieved but cut before the model input",
     "existing_forbidden": "Forbidden record present in both runs",

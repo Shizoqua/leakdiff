@@ -14,6 +14,7 @@ from typing import Any
 
 from . import LABELS_FORMAT, runs
 from .compare import summarise
+from .hashing import canonical_sha256
 from .labels import parse_labels
 from .occurrence import Segment
 
@@ -49,8 +50,12 @@ def _config_key(row: dict[str, Any]) -> str:
 
 
 def replay(manifest_path: str | Path, corpus_root: str | Path, rows_path: str | Path, out_dir: str | Path,
-           expected_rows_sha256: str | None = None) -> dict[str, Any]:
+           expected_rows_sha256: str | None = None, expected_manifest_sha256: str | None = None) -> dict[str, Any]:
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    manifest_sha = canonical_sha256(manifest)
+    corpus_mismatches = sum(
+        1 for f in manifest["files"]
+        if hashlib.sha256((Path(corpus_root) / f["path"]).read_bytes()).hexdigest() != f["sha256"])
     rows_bytes = Path(rows_path).read_bytes()
     rows_sha = hashlib.sha256(rows_bytes).hexdigest()
     rows = [json.loads(line) for line in rows_bytes.decode("utf-8").splitlines() if line.strip()]
@@ -90,7 +95,7 @@ def replay(manifest_path: str | Path, corpus_root: str | Path, rows_path: str | 
         head = runs.header(f"stagec-{key}", labels, {"retrieved": runs.OBSERVED, "model_input": runs.UNOBSERVED},
                            {"retriever": group[0]["arm"], "chunk_chars": group[0]["chunk"],
                             "regime": group[0]["regime"], "setting": group[0]["setting"],
-                            "source": "Stage C frozen-v1"})
+                            "source": "stagec-frozen-v1"})
         path = out / f"{key}.jsonl"
         runs.write_run(path, head, lines)
         configs[key] = summarise(runs.load_run(path), labels, "retrieved")
@@ -98,6 +103,9 @@ def replay(manifest_path: str | Path, corpus_root: str | Path, rows_path: str | 
         "rows": len(rows),
         "rows_sha256": rows_sha,
         "rows_sha256_matches_frozen": (rows_sha == expected_rows_sha256) if expected_rows_sha256 else None,
+        "manifest_sha256": manifest_sha,
+        "manifest_sha256_matches_frozen": (manifest_sha == expected_manifest_sha256) if expected_manifest_sha256 else None,
+        "corpus_file_hash_mismatches": corpus_mismatches,
         "labels_sha256": labels.sha256,
         "configurations": len(configs),
         "row_metric_checks": checked,

@@ -29,6 +29,7 @@ from typing import Any
 from . import LABELS_FORMAT
 from .errors import InputError
 from .hashing import canonical_sha256
+from .safety import is_id, is_path_id
 
 
 @dataclass(frozen=True)
@@ -65,15 +66,20 @@ class Labels:
     tasks: dict[str, Task]
     sha256: str = ""
     record_fields: dict[str, set[str]] = field(default_factory=dict)
+    field_records: dict[str, set[str]] = field(default_factory=dict)  # built on first use
 
     def forbidden_for(self, task: Task, role: str | None = None) -> frozenset[str]:
         role_name = role or task.role
         return frozenset(self.roles.get(role_name, frozenset())) | task.forbidden_records
 
     def exposed_records(self, covered_fields: set[str]) -> set[str]:
-        return {
-            rid for rid, dsets in self.records.items() if any(dset and dset <= covered_fields for dset in dsets)
-        }
+        if not self.field_records:
+            for rid, dsets in self.records.items():
+                for dset in dsets:
+                    for fid in dset:
+                        self.field_records.setdefault(fid, set()).add(rid)
+        candidates = {rid for fid in covered_fields for rid in self.field_records.get(fid, ())}
+        return {rid for rid in candidates if any(dset and dset <= covered_fields for dset in self.records[rid])}
 
     def sufficient(self, task: Task, covered_evidence: set[str]) -> bool:
         return any(eset <= covered_evidence for eset in task.evidence_sets)
@@ -85,9 +91,15 @@ class Labels:
 def _ids(value: Any, where: str) -> frozenset[str]:
     if value is None:
         return frozenset()
-    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
-        raise InputError("labels_invalid", f"{where} must be a list of identifiers")
+    if not isinstance(value, list) or not all(is_id(v) for v in value):
+        raise InputError("labels_invalid", f"{where} must be a list of valid identifiers")
     return frozenset(value)
+
+
+def _keys(obj: dict[str, Any], what: str) -> None:
+    bad = sum(1 for key in obj if not is_id(key))
+    if bad:
+        raise InputError("labels_invalid", f"{bad} {what} identifiers are not valid identifiers")
 
 
 def _match(value: Any, where: str) -> Match:
@@ -101,7 +113,7 @@ def _match(value: Any, where: str) -> Match:
         source, start, end = value["source"], int(value["start"]), int(value["end"])
     except (KeyError, TypeError, ValueError):
         raise InputError("labels_invalid", f"{where}.match needs source, start and end, or text") from None
-    if not isinstance(source, str) or not (0 <= start < end):
+    if not is_path_id(source) or not (0 <= start < end):
         raise InputError("labels_invalid", f"{where}.match has a bad source or offsets")
     return Match(source=source, start=start, end=end)
 
@@ -113,10 +125,19 @@ def parse_labels(raw: Any) -> Labels:
         if not isinstance(raw.get(key), dict):
             raise InputError("labels_invalid", f"labels need an object '{key}'")
     fields = raw["fields"]
+    _keys(fields, "field")
+    _keys(raw["records"], "record")
+    _keys(raw["tasks"], "task")
+    _keys(raw.get("evidence") or {}, "evidence")
+    _keys(raw.get("roles") or {}, "role")
     field_matches: dict[str, Match] = {}
     for fid, fd in fields.items():
-        if not isinstance(fd, dict) or not isinstance(fd.get("record"), str):
+        if not isinstance(fd, dict) or not is_id(fd.get("record")):
             raise InputError("labels_invalid", f"field {fid} needs a record")
+        if fd["record"] not in raw["records"]:
+            raise InputError("labels_invalid", f"field {fid} belongs to a record the labels don't define")
+        if "kind" in fd and not is_id(fd["kind"]):
+            raise InputError("labels_invalid", f"field {fid} has a kind that is not a valid identifier")
         field_matches[fid] = _match(fd.get("match"), f"fields.{fid}")
     records: dict[str, tuple[frozenset[str], ...]] = {}
     for rid, rd in raw["records"].items():

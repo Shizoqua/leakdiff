@@ -12,9 +12,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import REPORT_FORMAT, STAGES, __version__
-from .errors import InputError
 from .labels import Labels, Task
-from .runs import OBSERVED, QueryObs, Run, StageObs
+from .runs import OBSERVED, QueryObs, Run, StageObs, check_against_labels
 
 EXIT_PASS, EXIT_BLOCK, EXIT_INCOMPLETE = 0, 1, 2
 
@@ -62,7 +61,9 @@ def measure(stage: StageObs, task: Task, labels: Labels, role: str | None) -> St
     forbidden_set = labels.forbidden_for(task, role)
     exposed = set(stage.records)
     not_relevant = frozenset(exposed - task.relevant_records)
-    forbidden = frozenset(not_relevant & forbidden_set)
+    # Forbidden wins over relevant: a role that must never see a record doesn't get it because the
+    # task would have used it (possible when a run overrides the task's role).
+    forbidden = frozenset(exposed & forbidden_set)
     return StageMeasures(
         forbidden=forbidden,
         unnecessary=frozenset(not_relevant - forbidden),
@@ -185,12 +186,7 @@ def compare(baseline: Run, candidate: Run, labels: Labels, unnecessary_margin: i
     findings: list[Finding] = []
     notes: dict[str, str] = {}
     for run, side in ((baseline, "baseline"), (candidate, "candidate")):
-        sha = run.header.get("labels_sha256")
-        if sha and sha != labels.sha256:
-            raise InputError("labels_mismatch", f"the {side} run was derived with different labels")
-        unknown = sorted(set(run.queries) - set(labels.tasks))
-        if unknown:
-            raise InputError("run_invalid", f"the {side} run has queries not in the labels: {unknown[:10]}")
+        check_against_labels(run, labels, side)
     compared: list[str] = []
     for stage in STAGES:
         b_obs = baseline.stage_declared(stage) == OBSERVED
@@ -222,6 +218,13 @@ def compare(baseline: Run, candidate: Run, labels: Labels, unnecessary_margin: i
         role_b, role_c = qb.role or task.role, qc.role or task.role  # type: ignore[union-attr]
         if role_b != role_c:
             findings.append(Finding("role_mismatch", INCOMPLETE, tid, detail={"baseline": role_b, "candidate": role_c}))
+            continue
+        unverified = {side: sum(1 for stage in compared for item in q.stages[stage].items if item.get("unverified"))
+                      for q, side in ((qb, "baseline"), (qc, "candidate"))}
+        if any(unverified.values()):
+            # Text that can't be tied to the corpus is never credited, so the measures for this query
+            # would undercount: the comparison can't be relied on.
+            findings.append(Finding("unverified_content", INCOMPLETE, tid, detail=unverified))
             continue
         for stage in compared:
             stb, stc = qb.stages[stage], qc.stages[stage]  # type: ignore[union-attr]

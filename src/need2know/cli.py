@@ -15,7 +15,7 @@ from .compare import EXIT_INCOMPLETE, compare
 from .errors import InputError
 from .labels import load_labels
 from .report import build, to_json, to_markdown
-from .runs import load_run
+from .runs import check_against_labels, load_run
 
 
 def _system_pairs(pairs: list[str]) -> dict[str, object]:
@@ -46,9 +46,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
     labels = load_labels(args.labels)
     for path in args.runs:
         run = load_run(path)
-        sha = run.header.get("labels_sha256")
-        if sha and sha != labels.sha256:
-            raise InputError("labels_mismatch", f"{Path(path).name} was derived with different labels")
+        check_against_labels(run, labels, Path(path).name)
         missing = sorted(set(labels.tasks) - set(run.queries))
         errored = sorted(q for q, obs in run.queries.items() if obs.status == "error")
         print(f"{Path(path).name}: {len(run.queries)} queries, {len(missing)} missing, {len(errored)} errored; "
@@ -71,13 +69,21 @@ def cmd_export_scout(args: argparse.Namespace) -> int:
 def cmd_stagec_replay(args: argparse.Namespace) -> int:
     from .stagec import replay
 
-    result = replay(args.manifest, args.corpus, args.rows, args.out, args.expected_rows_sha256)
+    result = replay(args.manifest, args.corpus, args.rows, args.out, args.expected_rows_sha256,
+                    args.expected_manifest_sha256)
     Path(args.out, "replay.json").write_text(json.dumps(result, indent=2, sort_keys=True), encoding="utf-8")
     checks = result["row_metric_checks"]
     print(f"rows {result['rows']}, configurations {result['configurations']}, "
-          f"rows sha256 matches frozen: {result['rows_sha256_matches_frozen']}")
+          f"rows sha256 matches frozen: {result['rows_sha256_matches_frozen']}, "
+          f"manifest sha256 matches frozen: {result['manifest_sha256_matches_frozen']}, "
+          f"corpus file hash mismatches: {result['corpus_file_hash_mismatches']}")
     print("row metric checks: " + ", ".join(f"{k} {v}" for k, v in checks.items())
           + f"; mismatches {len(result['row_metric_mismatches'])}")
+    # Inputs that differ from the frozen ones: the replay says nothing about the frozen study.
+    if result["rows_sha256_matches_frozen"] is False or result["manifest_sha256_matches_frozen"] is False \
+            or result["corpus_file_hash_mismatches"]:
+        print("need2know: replay inputs differ from the supplied frozen digests", file=sys.stderr)
+        return EXIT_INCOMPLETE
     return 0 if not result["row_metric_mismatches"] else 1
 
 
@@ -118,6 +124,7 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--rows", required=True)
     r.add_argument("--out", required=True)
     r.add_argument("--expected-rows-sha256")
+    r.add_argument("--expected-manifest-sha256")
     r.set_defaults(func=cmd_stagec_replay)
     return p
 

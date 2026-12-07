@@ -38,6 +38,7 @@ A Scout-only run observes retrieval and records the model input as unobserved; n
 | `new_forbidden` | block | A record forbidden for this role or task appears that was absent in the baseline |
 | `lost_evidence` | block | The baseline held a complete evidence set for an answerable task; the candidate doesn't |
 | `missing_or_errored` | incomplete | A query is absent or errored in either run (never counted as zero exposure) |
+| `unverified_content` | incomplete | Returned text couldn't be tied to the corpus at the reported place, so nothing was credited from it |
 | `stage_unobserved_one_side` | incomplete | A stage is observed in one run only |
 | `more_unnecessary` | review | More allowed-but-unnecessary records than the baseline, beyond `--unnecessary-margin` |
 | `retrieved_not_sent` | review | Sensitive records retrieved but cut before the model input (candidate) |
@@ -48,9 +49,18 @@ Three states are kept apart: **observed-empty** (the stage held nothing), **unob
 
 `--fail-on-review` makes review findings blocking.
 
+### What v0.1 blocks, and what it doesn't
+
+- It blocks a **complete forbidden record**: every field of at least one of the record's configured disclosure sets reaches the stage. A forbidden record's fields arriving without a complete set (a name alone, say) don't block; choose disclosure sets with that in mind.
+- It blocks the loss of a **complete evidence set** for an answerable task.
+- It compares only stages observed in both runs, and only against one frozen labels file (the run header's `labels_sha256` must match).
+- Inputs it can't trust make the result **incomplete** (exit 2), never pass: missing or errored queries, unregistered roles, annotations that don't follow from the labels, unverified text, or settings and identifiers outside the allowed forms.
+
 ## Privacy of reports and runs
 
-Matching runs locally, where the content is available. Run files store derived IDs (fields, records, evidence), offsets, counts and content hashes; a hash is an identity check, not a detector. Reports and logs contain query IDs, record and field IDs, field kinds, source IDs and counts, never record values, retrieved text or questions. Login details in URLs are removed before a setting is stored; any other unusual header value is withheld from reports.
+Matching runs locally, where the content is available. Run files store derived IDs (fields, records, evidence), offsets, counts and content hashes; a hash is an identity check, not a detector. Reports and logs contain query IDs, record and field IDs, field kinds, source IDs and counts, never record values, retrieved text or questions.
+
+Identifiers and settings are constrained so a value can't travel through them. IDs are short and plain (letters, digits and `_ . : # + = ~ -`; source and item IDs may also hold `/` and spaces). Settings are a flat set of numbers, booleans, short plain strings and URLs without login details or query strings. Anything else is refused with exit 2, and error messages name the file, line or key, never the value.
 
 Two things stay on your machine or runner: labels that use `text` matches (they contain the values; prefer span matches), and raw retriever output.
 

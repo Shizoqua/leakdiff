@@ -35,3 +35,19 @@ python -m build && pip install dist/*.whl && need2know --version       # clean e
 - Clean installs were checked on Linux only.
 - The sdist doesn't yet run its own tests from the unpacked archive.
 - No outside user has run the tool.
+
+## Review fixes (7 December 2026)
+
+An independent review (Linux, Hermes Scout 0.6.0: 36 passed, Stage C replay skipped) raised these; each has a regression test in `tests/test_review_fixes.py`.
+
+1. **Settings and identifiers.** Run IDs, query, record, field, evidence, role and error IDs, source and item IDs, and settings are checked against fixed forms when written and when read. Unsafe values are refused with exit 2 instead of being scrubbed or withheld, and errors name the place, not the value. Unknown query IDs are counted, not listed. Scout metadata that isn't plain is left out.
+2. **Labels digest.** `labels_sha256` is required, must be a sha256 hex digest and must match the labels in use.
+3. **Annotations.** Observed stages must state `items`, `fields`, `records`, `evidence` and `chars`; IDs must be defined by the labels, unique, and `records` must follow from `fields`. Unobserved stages and error lines carry no observations. Unknown keys are refused.
+4. **Roles.** A role in a run must be registered in the labels (`role_unknown`, exit 2). When a run's role forbids a record the task lists as relevant, forbidden wins.
+5. **Empty versus missing.** `[]` and `0` are observations; a missing key, a missing query or an error is not.
+6. **Scout text verification.** A result's text must be found at the reported line range (verbatim, or differing only in whitespace) before its span is credited. Otherwise the item is stored as `unverified`, nothing span-based is credited, and the comparison is incomplete.
+7. **Replay digests.** `stagec-replay` exits 2 when the rows file, the manifest (`--expected-manifest-sha256`) or a corpus file differs from the frozen digests.
+
+The new checks also caught two settings of our own with spaces (the replay's `source` and the boundary demo's `context_builder`); both now use plain values.
+
+Documented: the example workflow compares settings on a shared corpus, and v0.1 blocks a forbidden record only when a complete disclosure set reaches the stage.

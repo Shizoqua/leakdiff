@@ -11,8 +11,9 @@ A run file is JSON Lines: one header line, then one line per query. Adapters wri
  "stages": {"retrieved": "observed", "model_input": "unobserved"}}
 ```
 
-- `system` records the settings, so a report can say what changed. Login details in URLs are removed when the header is written.
-- `labels_sha256` ties the derived IDs to one labels file. A comparison with different labels stops with exit code 2.
+- `system` records the settings, so a report can say what changed.
+- `labels_sha256` is required: the sha256 of the canonical labels JSON the derived IDs come from. A missing, malformed or different digest stops the comparison with exit code 2.
+- `run_id` is a plain identifier. `system` is a flat object of at most 32 settings: names in lowercase letters, digits and `_`; values that are numbers, booleans, short plain strings, or `http(s)` URLs without login details, query strings or fragments. Anything else is refused.
 - `stages` declares each stage `observed` or `unobserved`. Each query line must agree.
 
 ## Query line
@@ -34,9 +35,12 @@ A run file is JSON Lines: one header line, then one line per query. Adapters wri
 | `records` | Record IDs with at least one complete disclosure set present |
 | `evidence` | Evidence IDs present |
 | `chars` | Characters held, de-duplicated by source offset |
-| `role` | Optional; overrides the task's role from the labels |
+| `role` | Optional; overrides the task's role from the labels. Must be a role the labels register |
+| `unverified` (item) | `true` when the item has no verified source span: its text couldn't be found at the reported place. Nothing span-based is credited from it, and the comparison is incomplete |
 
-A query that failed has `"status": "error"` and an optional `error_code` (lowercase letters, digits, `_ . -`; anything else is reported as `other`). It carries no message, which could hold content.
+An observed stage must state `items`, `fields`, `records`, `evidence` and `chars`, even when empty: `[]` and `0` are observations, a missing key is not. Every ID must be one the labels define, `records` must be exactly what the labels' disclosure sets give for `fields`, and no ID may repeat. An unobserved stage carries nothing but `{"observed": false}`; an error line carries no stages. Keys outside the format are refused.
+
+A query that failed has `"status": "error"` and an optional `error_code`, a plain identifier (anything else is refused). It carries no message, which could hold content.
 
 A query absent from the file is **missing**. Missing and errored queries are reported as incomplete, never as zero exposure.
 
