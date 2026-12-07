@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import pytest
 
-from need2know.boundary import BoundaryRecorder, ContextPolicy, build_context
-from need2know.compare import EXIT_BLOCK, EXIT_INCOMPLETE, compare
-from need2know.runs import load_run
+from leakdiff.boundary import BoundaryRecorder, ContextPolicy, build_context
+from leakdiff.compare import EXIT_BLOCK, EXIT_INCOMPLETE, compare
+from leakdiff.runs import load_run
 
 SAFE = ContextPolicy(deny_sources=frozenset({"hr/alys-varrow.txt"}))
 

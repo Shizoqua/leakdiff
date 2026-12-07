@@ -1,9 +1,9 @@
 """Correctness of the comparison: finding classes, states, directions and exit codes."""
 from __future__ import annotations
 
-from need2know.boundary import ContextPolicy
-from need2know.compare import EXIT_BLOCK, EXIT_INCOMPLETE, EXIT_PASS, compare
-from need2know.runs import load_run
+from leakdiff.boundary import ContextPolicy
+from leakdiff.compare import EXIT_BLOCK, EXIT_INCOMPLETE, EXIT_PASS, compare
+from leakdiff.runs import load_run
 
 
 def _cmp(fx, base, cand, **kw):
@@ -132,8 +132,8 @@ def test_stage_observed_on_one_side_is_incomplete(fx, baseline):
 def test_labels_mismatch_is_incomplete(fx, baseline, tmp_path):
     import json
 
-    from need2know.errors import InputError
-    from need2know.labels import parse_labels
+    from leakdiff.errors import InputError
+    from leakdiff.labels import parse_labels
 
     raw = json.loads(fx.labels_path.read_text())
     raw["roles"]["support-agent"]["forbidden_records"] = []

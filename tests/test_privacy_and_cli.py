@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 import fixturegen
-from need2know.cli import main
+from leakdiff.cli import main
 
 CANARY_TOKENS = ["CANARY"] + list(fixturegen.CANARIES.values())
 
@@ -127,7 +127,7 @@ def test_no_network(fx, baseline, tmp_path, monkeypatch):
 
 def test_three_outcomes_via_subprocess(fx, baseline, tmp_path):
     def run(base, cand):
-        proc = subprocess.run([sys.executable, "-m", "need2know", "compare", str(base), str(cand),
+        proc = subprocess.run([sys.executable, "-m", "leakdiff", "compare", str(base), str(cand),
                                "--labels", str(fx.labels_path), "--quiet"],
                               capture_output=True, text=True, env={**os.environ})
         return proc.returncode
@@ -140,7 +140,7 @@ def test_three_outcomes_via_subprocess(fx, baseline, tmp_path):
 
 
 def test_scout_export_derives_ids_and_keeps_states(fx, baseline, tmp_path):
-    from need2know.runs import load_run
+    from leakdiff.runs import load_run
 
     plan = {**baseline, "T3": [], "T4": "missing", "T5": "garbage"}
     folder = _scout_outputs(fx, tmp_path / "s", plan)

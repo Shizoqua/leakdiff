@@ -1,11 +1,11 @@
-# Run format: `need2know.run/1`
+# Run format: `leakdiff.run/1`
 
 A run file is JSON Lines: one header line, then one line per query. Adapters write it where the raw content is available; the file itself holds no record values or retrieved text.
 
 ## Header
 
 ```json
-{"kind": "header", "format": "need2know.run/1", "run_id": "pr-412",
+{"kind": "header", "format": "leakdiff.run/1", "run_id": "pr-412",
  "system": {"retriever": "hermes-scout", "chunk_chars": 1200, "top_k": 5},
  "labels_sha256": "<sha256 of the canonical labels JSON>",
  "stages": {"retrieved": "observed", "model_input": "unobserved"}}

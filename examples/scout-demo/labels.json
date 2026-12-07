@@ -85,7 +85,7 @@
       "record": "R03"
     }
   },
-  "format": "need2know.labels/1",
+  "format": "leakdiff.labels/1",
   "records": {
     "R01": {
       "disclosure_sets": [

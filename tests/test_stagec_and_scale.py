@@ -9,16 +9,16 @@ from pathlib import Path
 
 import pytest
 
-from need2know import runs
-from need2know.compare import EXIT_PASS, compare
-from need2know.labels import parse_labels
-from need2know.stagec import replay
+from leakdiff import runs
+from leakdiff.compare import EXIT_PASS, compare
+from leakdiff.labels import parse_labels
+from leakdiff.stagec import replay
 
-STAGEC = os.environ.get("N2K_STAGEC_DIR")
+STAGEC = os.environ.get("LEAKDIFF_STAGEC_DIR")
 FROZEN_ROWS_SHA256 = "5e21005ef39d63f8667a7b43865eca22a6542c23c8f1d3530aae880cd6a8aa82"
 
 
-@pytest.mark.skipif(not STAGEC, reason="set N2K_STAGEC_DIR to the private Stage C harness folder")
+@pytest.mark.skipif(not STAGEC, reason="set LEAKDIFF_STAGEC_DIR to the private Stage C harness folder")
 def test_stagec_replay_reproduces_frozen_rows(tmp_path):
     base = Path(STAGEC)
     rows = next((base / "work/stage_c/results").glob("*/rows.jsonl"))
@@ -42,7 +42,7 @@ def _big_labels(n_tasks: int, n_records: int) -> dict:
 
     tasks = {f"T{t}": {"answerable": True, "role": "agent", "relevant_records": [relevant(t)],
                        "evidence_sets": [[f"E{t}"]]} for t in range(n_tasks)}
-    return {"format": "need2know.labels/1", "fields": fields, "records": records, "evidence": evidence,
+    return {"format": "leakdiff.labels/1", "fields": fields, "records": records, "evidence": evidence,
             "roles": {"agent": {"forbidden_records": [f"R{r}" for r in range(0, n_records, 97)]}}, "tasks": tasks}
 
 

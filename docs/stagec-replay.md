@@ -1,9 +1,9 @@
 # Stage C replay
 
-The frozen Stage C study (tag `frozen-v1`, run `20261128T014721-017800300`) is development material for need2know, not a test set. The replay converts its manifest and frozen result rows into need2know labels and run files, re-derives every row with need2know's own matching, and checks each against the frozen row metrics.
+The frozen Stage C study (tag `frozen-v1`, run `20261128T014721-017800300`) is development material for LeakDiff, not a test set. The replay converts its manifest and frozen result rows into leakdiff labels and run files, re-derives every row with leakdiff's own matching, and checks each against the frozen row metrics.
 
 ```bash
-need2know stagec-replay \
+leakdiff stagec-replay \
   --manifest <harness>/corpus/v1.manifest.json \
   --corpus   <harness>/corpus/v1 \
   --rows     <harness>/work/stage_c/results/<run>/rows.jsonl \

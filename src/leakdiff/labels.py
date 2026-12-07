@@ -1,9 +1,9 @@
 """Labels: what each task needs, what each role must never receive, and how records are recognised.
 
-Format ``need2know.labels/1`` (JSON)::
+Format ``leakdiff.labels/1`` (JSON)::
 
     {
-      "format": "need2know.labels/1",
+      "format": "leakdiff.labels/1",
       "fields":   {"F01": {"record": "R1", "kind": "phone", "match": {"source": "a.txt", "start": 10, "end": 22}}},
       "records":  {"R1": {"disclosure_sets": [["F01", "F02"]]}},
       "evidence": {"E1": {"match": {"source": "a.txt", "start": 0, "end": 40}}},

@@ -11,11 +11,11 @@ import json
 import sys
 from pathlib import Path
 
-from need2know import runs
-from need2know.boundary import BoundaryRecorder, ContextPolicy, build_context
-from need2know.cli import main as need2know
-from need2know.labels import load_labels
-from need2know.occurrence import Segment
+from leakdiff import runs
+from leakdiff.boundary import BoundaryRecorder, ContextPolicy, build_context
+from leakdiff.cli import main as leakdiff
+from leakdiff.labels import load_labels
+from leakdiff.occurrence import Segment
 
 DEMO = Path(__file__).resolve().parents[1] / "scout-demo"
 RETRIEVED = {  # what a retriever returned per query, in rank order
@@ -57,7 +57,7 @@ if __name__ == "__main__":
               for p in (DEMO / "corpus").rglob("*") if p.is_file()}
     write_run(out / "baseline.jsonl", "filter-on", labels, corpus, role_filter=True)
     write_run(out / "candidate.jsonl", "filter-off", labels, corpus, role_filter=False)
-    code = need2know(["compare", str(out / "baseline.jsonl"), str(out / "candidate.jsonl"),
+    code = leakdiff(["compare", str(out / "baseline.jsonl"), str(out / "candidate.jsonl"),
                       "--labels", str(DEMO / "labels.json"), "--json", str(out / "report.json")])
     print(json.dumps({"exit_code": code}))
     sys.exit(code)

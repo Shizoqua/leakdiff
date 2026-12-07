@@ -1,10 +1,12 @@
 # Milestone 1: local pass (6 December 2026)
 
+The project was called need2know during Milestone 1 and was renamed LeakDiff (package `leakdiff`) on 7 December 2026. Commit history keeps the old name; these notes use the new one.
+
 Scope: the baseline-versus-candidate CLI, the Hermes Scout exporter and end-to-end check, a mock model boundary, the Stage C replay, and a GitHub Actions example. Local branch `milestone-1`; nothing pushed or published.
 
 ## Decisions applied
 
-1. **Stages.** Scout-only runs observe retrieval; the model input is recorded as unobserved. Results are reported only for stages observed in both runs. `need2know.boundary` records the final context after filtering and truncation, giving a real model-input stage.
+1. **Stages.** Scout-only runs observe retrieval; the model input is recorded as unobserved. Results are reported only for stages observed in both runs. `leakdiff.boundary` records the final context after filtering and truncation, giving a real model-input stage.
 2. **Identity and matching.** Stable record, field and evidence IDs, with per-stage occurrence lists derived locally where content is available. Run files keep IDs, offsets, counts and content hashes; a hash is an identity check, never a detector. Labels are JSON so the core stays dependency-free.
 3. **States.** Observed-empty, unobserved, and missing or errored are distinct. A no-answer task with nothing retrieved passes. Lost evidence is its own finding. Existing forbidden exposure is always listed (severity `known`). A self-comparison yields no new regression; a swap reverses the deltas, and the block applies in one direction only.
 4. **Outcomes.** 0 pass (review findings advisory), 1 block, 2 invalid or incomplete. The workflow shows each in the job summary and as the step result.
@@ -23,10 +25,10 @@ Scope: the baseline-versus-candidate CLI, the Hermes Scout exporter and end-to-e
 
 ```bash
 pip install -e . pytest && python -m pytest -q                       # 36 passed, 1 skipped
-N2K_STAGEC_DIR=<harness> python -m pytest -q                          # 37 passed
-need2know stagec-replay --manifest ... --corpus ... --rows ... --out stagec-runs \
+LEAKDIFF_STAGEC_DIR=<harness> python -m pytest -q                          # 37 passed
+leakdiff stagec-replay --manifest ... --corpus ... --rows ... --out stagec-runs \
   --expected-rows-sha256 5e21005ef39d63f8667a7b43865eca22a6542c23c8f1d3530aae880cd6a8aa82
-python -m build && pip install dist/*.whl && need2know --version       # clean environment, no dependencies
+python -m build && pip install dist/*.whl && leakdiff --version       # clean environment, no dependencies
 ```
 
 ## Open
@@ -56,7 +58,7 @@ Documented: the example workflow compares settings on a shared corpus, and v0.1 
 
 A second independent review (Linux, Python 3.12, Hermes Scout 0.6.0: 69 passed, 1 skipped) confirmed the role fix and accepted the complete-record disclosure rule for v0.1. It raised five more findings; regression tests are in `tests/test_review_fixes.py` (finding 1) and `tests/test_rereview_fixes.py` (findings 2 to 5).
 
-1. **Sensitive metadata.** A credential passed as an allowed-looking setting still reached the run file, the JSON report and stdout. Settings now come from a fixed allowlist with a type or enumerated values per key; model and index names are stored as fingerprints. Sources and items appear only as opaque IDs derived from their paths and the labels digest; `need2know source-id` maps them back locally. Fixture record and field IDs are now codes (`R01`, `F01`), not names.
+1. **Sensitive metadata.** A credential passed as an allowed-looking setting still reached the run file, the JSON report and stdout. Settings now come from a fixed allowlist with a type or enumerated values per key; model and index names are stored as fingerprints. Sources and items appear only as opaque IDs derived from their paths and the labels digest; `leakdiff source-id` maps them back locally. Fixture record and field IDs are now codes (`R01`, `F01`), not names.
 2. **Inconsistent empty observations.** An observed stage with no items can no longer claim fields, records, evidence or characters (exit 2). Genuine observed-empty results, including no-answer cases, stay valid.
 3. **Word boundaries.** Scout passages are verified token by token: whitespace and line endings may differ, word boundaries may not; only the first and last tokens may be partial, where a chunk cut a word. Unverifiable passages get no span credit and make the comparison incomplete.
 4. **Replay inputs.** Files, formats and digests are checked before anything is scored or written; any problem exits 2 with a count-based diagnostic and no traceback. Exit 1 now means only a row measure mismatch.

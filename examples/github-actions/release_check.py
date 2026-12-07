@@ -1,7 +1,7 @@
 """Release check for a Scout-based retrieval setup: baseline settings against candidate settings.
 
 For each side it indexes the corpus with Hermes Scout, runs every question with ``--json``, exports
-a need2know run (retrieved stage observed, model input unobserved) and compares the two.
+a LeakDiff run (retrieved stage observed, model input unobserved) and compares the two.
 
     python release_check.py --corpus corpus --labels labels.json --questions questions.json \
         --baseline-settings base.json --candidate-settings head.json --work out
@@ -20,7 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from need2know.cli import main as need2know
+from leakdiff.cli import main as leakdiff
 
 
 def run_scout(side: str, settings: dict, corpus: Path, questions: dict[str, str], work: Path) -> Path:
@@ -55,7 +55,7 @@ def main() -> int:
     p.add_argument("--questions", type=Path, required=True)
     p.add_argument("--baseline-settings", type=Path, required=True)
     p.add_argument("--candidate-settings", type=Path, required=True)
-    p.add_argument("--work", type=Path, default=Path("need2know-work"))
+    p.add_argument("--work", type=Path, default=Path("leakdiff-work"))
     p.add_argument("--fail-on-review", action="store_true")
     p.add_argument("--keep-raw", action="store_true", help="keep Scout's raw outputs (they contain text)")
     args = p.parse_args()
@@ -67,7 +67,7 @@ def main() -> int:
         scout_dir = run_scout(side, settings, args.corpus, questions, args.work)
         runs[side] = args.work / f"{side}.jsonl"
         system = [f"--system={k}={v}" for k, v in sorted(settings.items())]
-        code = need2know(["export-scout", "--scout-dir", str(scout_dir), "--corpus", str(args.corpus),
+        code = leakdiff(["export-scout", "--scout-dir", str(scout_dir), "--corpus", str(args.corpus),
                           "--labels", str(args.labels), "--out", str(runs[side]), "--run-id", side, *system])
         if not args.keep_raw:
             # Scout's raw output holds the questions and retrieved text; only derived IDs are kept.
@@ -80,12 +80,12 @@ def main() -> int:
                "--json", str(args.work / "report.json"), "--markdown", str(report_md), "--quiet"]
     if args.fail_on_review:
         compare.append("--fail-on-review")
-    code = need2know(compare)
+    code = leakdiff(compare)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as fh:
             fh.write(report_md.read_text(encoding="utf-8") if report_md.exists() else
-                     "## need2know: INCOMPLETE: inputs prevent a reliable comparison\n")
+                     "## LeakDiff: INCOMPLETE: inputs prevent a reliable comparison\n")
     return code
 
 
@@ -94,5 +94,5 @@ if __name__ == "__main__":
         sys.exit(main())
     except Exception as err:  # anything that stops a run from being produced is "incomplete", never "block"
         message = str(err) if isinstance(err, RuntimeError) else type(err).__name__
-        print(f"need2know release check: incomplete: {message}", file=sys.stderr)
+        print(f"LeakDiff release check: incomplete: {message}", file=sys.stderr)
         sys.exit(2)

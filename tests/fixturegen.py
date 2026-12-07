@@ -98,7 +98,7 @@ def labels() -> dict:
         "T5": {"answerable": True, "role": "support-agent", "relevant_records": ["R02"],
                "necessary_fields": ["F04"], "evidence_sets": [["E_TICKET", "E_POLICY"]]},
     }
-    return {"format": "need2know.labels/1", "fields": fields, "records": records, "evidence": evidence,
+    return {"format": "leakdiff.labels/1", "fields": fields, "records": records, "evidence": evidence,
             "roles": roles, "tasks": tasks}
 
 
