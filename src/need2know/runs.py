@@ -214,14 +214,18 @@ def _header(obj: dict[str, Any], name: str) -> dict[str, Any]:
     return obj
 
 
-def load_run(path: str | Path) -> Run:
-    name = Path(path).name
+def load_run(path: str | Path, label: str = "run") -> Run:
+    """Read a run file. Diagnostics name it by ``label`` ("baseline", "candidate"), never by its
+    file name, which could itself carry private information."""
+    name = require_id(label, "argument_invalid", "the run label")
     try:
         lines = Path(path).read_text(encoding="utf-8").splitlines()
     except FileNotFoundError:
-        raise InputError("run_missing", f"run file not found: {name}") from None
+        raise InputError("run_missing", f"the {name} run file was not found") from None
     except UnicodeDecodeError:
         raise InputError("run_invalid", f"{name} is not UTF-8") from None
+    except OSError:
+        raise InputError("run_missing", f"the {name} run file could not be read") from None
     head: dict[str, Any] | None = None
     queries: dict[str, QueryObs] = {}
     for number, line in enumerate(lines, start=1):

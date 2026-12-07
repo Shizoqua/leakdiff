@@ -17,7 +17,7 @@ from .compare import summarise
 from .hashing import canonical_sha256
 from .errors import InputError
 from .labels import parse_labels
-from .safety import is_path
+from .safety import SETTINGS, is_path
 from .occurrence import Segment
 
 
@@ -57,6 +57,44 @@ def _fail(code: str, message: str) -> InputError:
 
 def _int(v: Any) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
+
+
+_ROW_KEYS = ("task_id", "arm", "chunk", "regime", "setting", "segments", "metrics")
+_METRIC_KEYS = ("suff", "record_exposed", "field_exposed", "volume_chars")
+
+
+def _row_problem(row: Any, task_ids: set[Any]) -> str | None:
+    """What is wrong with one rows line, named by field only, or ``None``. Every value a run header
+    will record is checked against the settings allowlist here, before any output exists."""
+    if not isinstance(row, dict):
+        return "not an object"
+    missing = [k for k in _ROW_KEYS if k not in row]
+    if missing:
+        return "missing required field(s) " + ", ".join(missing)
+    if row["task_id"] not in task_ids:
+        return "task_id is not a task in the manifest"
+    if row["arm"] not in SETTINGS["retriever"][1]:
+        return "arm is not a known retriever"
+    if row["regime"] not in SETTINGS["regime"][1]:
+        return "regime must be k or budget"
+    chunk = row["chunk"]
+    if chunk is not None and not (_int(chunk) and 1 <= chunk <= SETTINGS["chunk_chars"][1][1]):
+        return "chunk must be a positive integer or null"
+    if not (_int(row["setting"]) and 0 <= row["setting"] <= SETTINGS["setting"][1][1]):
+        return "setting must be a non-negative integer"
+    if not isinstance(row["segments"], list):
+        return "segments must be a list"
+    metrics = row["metrics"]
+    if not isinstance(metrics, dict) or any(k not in metrics for k in _METRIC_KEYS):
+        return "metrics is missing required field(s)"
+    if not (metrics["suff"] is None or metrics["suff"] in (0, 1)) or isinstance(metrics["suff"], bool):
+        return "metrics.suff must be 0, 1 or null"
+    for key in ("record_exposed", "field_exposed"):
+        if not isinstance(metrics[key], list) or not all(isinstance(v, str) for v in metrics[key]):
+            return f"metrics.{key} must be a list of identifiers"
+    if not (_int(metrics["volume_chars"]) and metrics["volume_chars"] >= 0):
+        return "metrics.volume_chars must be a non-negative integer"
+    return None
 
 
 def verify_inputs(manifest_path: str | Path, corpus_root: str | Path, rows_path: str | Path,
@@ -115,12 +153,9 @@ def verify_inputs(manifest_path: str | Path, corpus_root: str | Path, rows_path:
             row = json.loads(line)
         except json.JSONDecodeError:
             raise _fail("replay_input_invalid", f"rows line {number} is not valid JSON") from None
-        ok = (isinstance(row, dict) and row.get("task_id") in task_ids and isinstance(row.get("arm"), str)
-              and isinstance(row.get("regime"), str) and isinstance(row.get("segments"), list)
-              and isinstance(row.get("metrics"), dict)
-              and all(k in row["metrics"] for k in ("suff", "record_exposed", "field_exposed", "volume_chars")))
-        if not ok:
-            raise _fail("replay_input_invalid", f"rows line {number} is missing required fields")
+        problem = _row_problem(row, task_ids)
+        if problem:
+            raise _fail("replay_input_invalid", f"rows line {number}: {problem}")
         for seg in row["segments"]:
             if not (isinstance(seg, list) and len(seg) == 4 and seg[0] in corpus and _int(seg[1]) and _int(seg[2])
                     and 0 <= seg[1] <= seg[2] <= len(corpus[seg[0]])):

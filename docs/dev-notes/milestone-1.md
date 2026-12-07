@@ -61,3 +61,10 @@ A second independent review (Linux, Python 3.12, Hermes Scout 0.6.0: 69 passed, 
 3. **Word boundaries.** Scout passages are verified token by token: whitespace and line endings may differ, word boundaries may not; only the first and last tokens may be partial, where a chunk cut a word. Unverifiable passages get no span credit and make the comparison incomplete.
 4. **Replay inputs.** Files, formats and digests are checked before anything is scored or written; any problem exits 2 with a count-based diagnostic and no traceback. Exit 1 now means only a row measure mismatch.
 5. **Workflow message.** The block message is stage-neutral; the shared-corpus scope stays documented.
+
+## Third review fixes (7 December 2026)
+
+1. **File names in diagnostics.** Run files are named in errors and output by role ("baseline", "candidate", or "run1", "run2" for `validate`), never by file name; the labels file is "the labels file". Unreadable paths (a folder, permissions) also exit 2 without naming the file.
+2. **Replay row fields.** Every required row field (`task_id`, `arm`, `chunk`, `regime`, `setting`, `segments`, `metrics` and its four measures) is checked for presence and kind, including against the settings allowlist, before any output is created. A missing or malformed field exits 2 with a diagnostic naming the line and field, and leaves no output.
+
+Regression tests: `tests/test_final_fixes.py`.

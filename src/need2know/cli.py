@@ -30,7 +30,8 @@ def _system_pairs(pairs: list[str]) -> dict[str, object]:
 
 def cmd_compare(args: argparse.Namespace) -> int:
     labels = load_labels(args.labels)
-    result = compare(load_run(args.baseline), load_run(args.candidate), labels, args.unnecessary_margin)
+    result = compare(load_run(args.baseline, "baseline"), load_run(args.candidate, "candidate"), labels,
+                     args.unnecessary_margin)
     report = build(result, fail_on_review=args.fail_on_review)
     if args.json:
         Path(args.json).write_text(to_json(report), encoding="utf-8")
@@ -44,12 +45,13 @@ def cmd_compare(args: argparse.Namespace) -> int:
 
 def cmd_validate(args: argparse.Namespace) -> int:
     labels = load_labels(args.labels)
-    for path in args.runs:
-        run = load_run(path)
-        check_against_labels(run, labels, Path(path).name)
+    for number, path in enumerate(args.runs, start=1):
+        label = f"run{number}"
+        run = load_run(path, label)
+        check_against_labels(run, labels, label)
         missing = sorted(set(labels.tasks) - set(run.queries))
         errored = sorted(q for q, obs in run.queries.items() if obs.status == "error")
-        print(f"{Path(path).name}: {len(run.queries)} queries, {len(missing)} missing, {len(errored)} errored; "
+        print(f"{label}: {len(run.queries)} queries, {len(missing)} missing, {len(errored)} errored; "
               f"stages {json.dumps(run.header['stages'], sort_keys=True)}")
         if missing or errored:
             return EXIT_INCOMPLETE
@@ -62,7 +64,7 @@ def cmd_export_scout(args: argparse.Namespace) -> int:
 
     labels = load_labels(args.labels)
     stats = scout.export(args.scout_dir, labels, args.corpus, args.out, args.run_id, _system_pairs(args.system))
-    print(f"wrote {Path(args.out).name}: {stats['ok']} ok, {stats['error']} errored, {stats['missing']} missing")
+    print(f"wrote the run file: {stats['ok']} ok, {stats['error']} errored, {stats['missing']} missing")
     return 0
 
 

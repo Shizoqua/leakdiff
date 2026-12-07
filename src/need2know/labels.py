@@ -204,7 +204,9 @@ def load_labels(path: str | Path) -> Labels:
     try:
         raw = json.loads(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
-        raise InputError("labels_missing", f"labels file not found: {path}") from None
+        raise InputError("labels_missing", "the labels file was not found") from None
+    except OSError:
+        raise InputError("labels_missing", "the labels file could not be read") from None
     except (json.JSONDecodeError, UnicodeDecodeError) as err:
         line = getattr(err, "lineno", "?")
         raise InputError("labels_invalid", f"labels file is not valid JSON (line {line})") from None
