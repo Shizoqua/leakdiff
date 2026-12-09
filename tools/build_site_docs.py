@@ -67,7 +67,8 @@ footer a{color:var(--ink-3);text-decoration:none}footer a:hover{color:#fff}
 _D = "M20 14H56a50 50 0 0 1 0 100H20ZM41 35V93H56a29 29 0 0 0 0-58Z"
 MARK = (
     '<svg viewBox="0 0 128 128" aria-hidden="true"><defs>'
-    '<linearGradient id="slip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d7e"/><stop offset="1" stop-color="#ffbf46"/></linearGradient>'
+    '<linearGradient id="slip" gradientUnits="userSpaceOnUse" x1="80" y1="50" x2="108" y2="78">'
+    '<stop offset="0" stop-color="#ff4d7e"/><stop offset="1" stop-color="#ffbf46"/></linearGradient>'
     '<clipPath id="band-a"><rect width="140" height="43"/></clipPath><clipPath id="band-b"><rect y="50" width="52" height="28"/></clipPath>'
     '<clipPath id="band-c"><rect x="52" y="50" width="88" height="28"/></clipPath>'
     '<clipPath id="band-d"><rect y="85" width="140" height="43"/></clipPath></defs>'
