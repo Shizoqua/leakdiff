@@ -2,6 +2,13 @@
 
 **LeakDiff compares baseline and candidate retrieval runs and blocks a release if the candidate exposes private records to a role that was not authorised to see them.**
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/demo-dark.svg">
+    <img src="docs/assets/demo-light.svg" width="830" alt="Terminal recording of leakdiff demo: raising top_k from 2 to 3 sends HR record R02 to the support role, and LeakDiff reports BLOCK with exit code 1.">
+  </picture>
+</p>
+
 It answers one question for each pull request:
 
 > Did this change make our AI assistant send more sensitive data to the model, and does it still have enough evidence to answer?
