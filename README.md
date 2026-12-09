@@ -132,6 +132,10 @@ The [Tests workflow](.github/workflows/tests.yml) runs lint and the suite on Lin
 
 Set `LEAKDIFF_STAGEC_DIR` to the private Stage C harness folder to include the replay test. The end-to-end Scout test runs when `hermes-scout` is installed; CI installs it on the Python 3.14 jobs (Scout needs Python 3.11 or newer) and fails there if it is missing.
 
+## Security and contributing
+
+Report security problems privately, as [SECURITY.md](SECURITY.md) explains. To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Licence
 
 MIT
