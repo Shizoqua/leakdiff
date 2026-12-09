@@ -57,6 +57,8 @@ The demo leaves its labels, both runs and the report in `leakdiff-demo/`, so you
 
 ## Use it on your own system
 
+New to LeakDiff? The [tutorial](docs/tutorial-first-labels.md) walks through writing labels, recording two runs and reading the report in about 20 minutes. It is also on the [website](https://shizoqua.github.io/leakdiff/tutorial.html).
+
 Record a baseline run and a candidate run in the run format, write labels for your data, then compare:
 
 ```bash
