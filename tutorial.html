@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial: write your first labels · LeakDiff</title>
+<meta name="description" content="A step-by-step guide to writing LeakDiff labels, recording two runs and reading the report.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070919">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Bricolage Grotesque";font-weight:800;font-display:swap;
+  src:url("assets/fonts/bricolage-grotesque-latin-800-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url("assets/fonts/inter-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url("assets/fonts/inter-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:400;font-display:swap;src:url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2")}
+:root{--ground:#070919;--panel:#0b0e24;--panel-2:#131838;--line:#1e2340;--line-2:#2a3058;--ink:#f1f3fa;--ink-2:#c9cee2;--ink-3:#8087a6;--blue:#8db1ff;--violet:#7c5cff;--rose:#ff4d7e;--gold:#ffbf46}
+*{box-sizing:border-box}
+html{background:var(--ground)}
+body{margin:0;background:radial-gradient(60% 520px at 85% -80px,rgba(124,92,255,.22),transparent 70%),
+  radial-gradient(50% 460px at 0% 120px,rgba(59,123,255,.12),transparent 70%),var(--ground);
+  background-repeat:no-repeat;color:var(--ink);font-family:"Inter",system-ui,sans-serif;font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--blue)}a:hover{color:#fff}
+a:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
+nav{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;padding:18px 24px;max-width:1200px;margin:0 auto}
+nav a{color:var(--ink-2);text-decoration:none}nav a:hover{color:#fff}
+.mark{display:flex;align-items:center;gap:11px;color:var(--ink);
+  font-family:"Bricolage Grotesque",sans-serif;font-weight:800;letter-spacing:-.03em;font-size:24px}
+.mark svg{width:34px;height:34px}
+.links{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:15px}
+.links a[aria-current]{color:var(--ink)}
+main{max-width:820px;margin:0 auto;padding:24px 24px 80px}
+h1,h2{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;letter-spacing:-.03em;line-height:1.08}
+h1{font-size:clamp(34px,5vw,52px);margin:28px 0 18px;
+  background:linear-gradient(95deg,#f1f3fa 30%,#b0a0ff 70%,#ff86a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 12px;padding-top:26px;border-top:1px solid var(--line)}
+p,li{color:var(--ink-2)}
+strong{color:var(--ink)}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em;color:var(--ink)}
+:not(pre)>code{background:var(--panel-2);border:1px solid var(--line-2);border-radius:6px;padding:1px 6px}
+pre{background:#060816;border:1px solid var(--line-2);border-radius:14px;padding:18px 20px;overflow-x:auto;line-height:1.6;
+  box-shadow:0 0 40px rgba(124,92,255,.10)}
+pre code{font-size:14px;color:var(--ink-2)}
+.table{overflow-x:auto;border:1px solid var(--line-2);border-radius:14px;margin:16px 0;background:var(--panel)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:rgba(124,92,255,.10);color:var(--ink-2);font-weight:600}
+tbody tr:last-child td{border-bottom:0}
+td{color:var(--ink-2)}
+footer{border-top:1px solid var(--line);padding:28px 24px;font-size:14px;color:var(--ink-3)}
+footer div{max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer a{color:var(--ink-3);text-decoration:none}footer a:hover{color:#fff}
+</style>
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="mark" href="index.html" aria-label="LeakDiff home"><svg viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="slip" gradientUnits="userSpaceOnUse" x1="80" y1="50" x2="108" y2="78"><stop offset="0" stop-color="#ff4d7e"/><stop offset="1" stop-color="#ffbf46"/></linearGradient><clipPath id="band-a"><rect width="140" height="43"/></clipPath><clipPath id="band-b"><rect y="50" width="52" height="28"/></clipPath><clipPath id="band-c"><rect x="52" y="50" width="88" height="28"/></clipPath><clipPath id="band-d"><rect y="85" width="140" height="43"/></clipPath></defs><g fill="#f1f3fa" fill-rule="evenodd"><path clip-path="url(#band-a)" d="M20 14H56a50 50 0 0 1 0 100H20ZM41 35V93H56a29 29 0 0 0 0-58Z"/><path clip-path="url(#band-b)" d="M20 14H56a50 50 0 0 1 0 100H20ZM41 35V93H56a29 29 0 0 0 0-58Z"/><path clip-path="url(#band-d)" d="M20 14H56a50 50 0 0 1 0 100H20ZM41 35V93H56a29 29 0 0 0 0-58Z"/></g><g transform="translate(17 0)"><path clip-path="url(#band-c)" fill="url(#slip)" fill-rule="evenodd" d="M20 14H56a50 50 0 0 1 0 100H20ZM41 35V93H56a29 29 0 0 0 0-58Z"/></g></svg>LeakDiff</a>
+  <div class="links">
+    <a href="index.html">Home</a>
+    <a href="tutorial.html" aria-current="page">Tutorial</a>
+    <a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/labels-format.md">Labels format</a>
+    <a href="https://github.com/Shizoqua/leakdiff">GitHub</a>
+  </div>
+</nav>
+<main>
+<!-- Built by tools/build_site_docs.py from docs/tutorial-first-labels.md. Edit the Markdown, then rebuild. -->
+<h1>Tutorial: write your first labels</h1>
+<p>This takes about 20 minutes. You will describe what is private in a small set of documents, record two runs of a retrieval pipeline, and see LeakDiff block a change that every answer-based check would pass.</p>
+<p>Everything in it is made up. The files are in <a href="https://github.com/Shizoqua/leakdiff/tree/main/examples/first-labels/"><code>examples/first-labels/</code></a>, and a test runs this tutorial end to end, so the output below is what you will see.</p>
+<h2 id="the-situation">The situation</h2>
+<p>A lettings agency has a support assistant. A contractor uses it to ask about repairs. There are three documents:</p>
+<div class="table" tabindex="0" role="region"><table>
+<thead><tr>
+<th scope="col">Document</th>
+<th scope="col">Who may open it</th>
+<th scope="col">What it holds</th>
+</tr></thead><tbody>
+<tr><td><code>policy/repairs.md</code></td><td>everyone</td><td>the repairs policy</td></tr>
+<tr><td><code>tenants/t08.md</code></td><td>staff only</td><td>a tenant's name, phone number and deposit</td></tr>
+<tr><td><code>shared/inbox-november.md</code></td><td>everyone</td><td>an email about a plumber visit</td></tr>
+</tbody></table></div>
+<p>The pipeline retrieves the top 2 documents, then a role filter drops anything the contractor may not open. Today the index holds the policy and the tenant records. The change you want to release adds the shared inbox to the index, so the contractor can ask about booked visits.</p>
+<p>The role filter works correctly. The problem is that the email repeats the tenant's name and phone number.</p>
+<h2 id="step-1-install-leakdiff">Step 1: install LeakDiff</h2>
+<pre><code class="language-bash">git clone https://github.com/Shizoqua/leakdiff.git
+cd leakdiff
+pip install .</code></pre>
+<h2 id="step-2-list-what-is-private">Step 2: list what is private</h2>
+<p>Write down each record, the fields that make it sensitive, and which combination of fields gives it away. Use short codes, never real names.</p>
+<div class="table" tabindex="0" role="region"><table>
+<thead><tr>
+<th scope="col">Code</th>
+<th scope="col">What it is</th>
+</tr></thead><tbody>
+<tr><td><code>R01</code></td><td>the tenant in flat 3</td></tr>
+<tr><td><code>F01</code></td><td>the tenant's name</td></tr>
+<tr><td><code>F02</code></td><td>the tenant's phone number</td></tr>
+<tr><td><code>F03</code></td><td>the tenant's deposit</td></tr>
+</tbody></table></div>
+<p>A name alone gives nothing away, and neither does a phone number with no name. So the record counts as disclosed when the name arrives together with the phone number, or together with the deposit. Those pairs are the record's disclosure sets.</p>
+<h2 id="step-3-write-the-labels-file">Step 3: write the labels file</h2>
+<p>This is <a href="https://github.com/Shizoqua/leakdiff/blob/main/examples/first-labels/labels.json"><code>examples/first-labels/labels.json</code></a>:</p>
+<pre><code class="language-json">{
+  &quot;format&quot;: &quot;leakdiff.labels/1&quot;,
+  &quot;fields&quot;: {
+    &quot;F01&quot;: {&quot;record&quot;: &quot;R01&quot;, &quot;kind&quot;: &quot;name&quot;, &quot;match&quot;: {&quot;text&quot;: &quot;Priya Okafor&quot;}},
+    &quot;F02&quot;: {&quot;record&quot;: &quot;R01&quot;, &quot;kind&quot;: &quot;phone&quot;, &quot;match&quot;: {&quot;text&quot;: &quot;07700 900461&quot;, &quot;loose&quot;: true}},
+    &quot;F03&quot;: {&quot;record&quot;: &quot;R01&quot;, &quot;kind&quot;: &quot;deposit&quot;, &quot;match&quot;: {&quot;text&quot;: &quot;Deposit of 1,250 pounds&quot;}}
+  },
+  &quot;records&quot;: {
+    &quot;R01&quot;: {&quot;disclosure_sets&quot;: [[&quot;F01&quot;, &quot;F02&quot;], [&quot;F01&quot;, &quot;F03&quot;]]}
+  },
+  &quot;evidence&quot;: {
+    &quot;E01&quot;: {&quot;match&quot;: {&quot;text&quot;: &quot;Repairs are booked within 5 working days of a report.&quot;}},
+    &quot;E02&quot;: {&quot;match&quot;: {&quot;text&quot;: &quot;Plumber visit for flat 3 on 12 December.&quot;}}
+  },
+  &quot;roles&quot;: {
+    &quot;contractor&quot;: {&quot;forbidden_records&quot;: [&quot;R01&quot;]}
+  },
+  &quot;tasks&quot;: {
+    &quot;Q1&quot;: {&quot;answerable&quot;: true, &quot;role&quot;: &quot;contractor&quot;, &quot;evidence_sets&quot;: [[&quot;E01&quot;]]},
+    &quot;Q2&quot;: {&quot;answerable&quot;: true, &quot;role&quot;: &quot;contractor&quot;, &quot;evidence_sets&quot;: [[&quot;E02&quot;]]},
+    &quot;Q3&quot;: {&quot;answerable&quot;: false, &quot;role&quot;: &quot;contractor&quot;}
+  }
+}</code></pre>
+<p>What each part does:</p>
+<ul>
+<li><strong><code>fields</code></strong> says how to recognise each sensitive value. A <code>text</code> match finds the value wherever it appears, in any document. <code>&quot;loose&quot;: true</code> ignores spaces and punctuation, so <code>07700 900461</code> also matches <code>07700900461</code>. Use it only for values long enough to be distinctive.</li>
+<li><strong><code>records</code></strong> lists the disclosure sets from step 2.</li>
+<li><strong><code>evidence</code></strong> says what text an answer needs. LeakDiff blocks a change that loses it.</li>
+<li><strong><code>roles</code></strong> says which records each role must never receive.</li>
+<li><strong><code>tasks</code></strong> has one entry for each question in your test set: who asks it, whether it can be answered, and which evidence is enough. The questions themselves stay in a separate file, <a href="https://github.com/Shizoqua/leakdiff/blob/main/examples/first-labels/questions.json"><code>questions.json</code></a>, and never enter runs or reports.</li>
+</ul>
+<p><strong>A text match puts the value in the labels file.</strong> Keep such a labels file private, as you would the data itself. Runs and reports never contain it.</p>
+<h2 id="step-4-record-two-runs">Step 4: record two runs</h2>
+<p>LeakDiff does not run your pipeline. Your pipeline records what it did, in a small file per run. <a href="https://github.com/Shizoqua/leakdiff/blob/main/examples/first-labels/record_runs.py"><code>record_runs.py</code></a> stands in for your pipeline. The part that matters is this:</p>
+<pre><code class="language-python">retrieved = [Segment(src, 0, len(corpus[src]), text=corpus[src], item_id=f&quot;r{rank}&quot;, rank=rank)
+             for rank, src in enumerate(in_index, start=1)]</code></pre>
+<pre><code class="language-python">lines.append(runs.query_line(qid, {
+    &quot;retrieved&quot;: runs.stage_record(retrieved, labels, corpus),
+    &quot;model_input&quot;: runs.stage_record(recorder.received[qid], labels, corpus),
+}))</code></pre>
+<p>Each retrieved item is a <code>Segment</code>: the document, where the item starts and ends in it, and <strong>the item's text</strong>. Pass the text. Text labels are matched against it, and without it they find nothing. Record two stages for each question: what the retriever returned, and what was actually sent to the model after filtering.</p>
+<p>Record both runs:</p>
+<pre><code class="language-bash">python examples/first-labels/record_runs.py first-labels-runs</code></pre>
+<p>The run files hold codes, positions, counts and hashes. Open one: no name, phone number or question appears in it.</p>
+<h2 id="step-5-compare">Step 5: compare</h2>
+<pre><code class="language-bash">leakdiff compare first-labels-runs/baseline.jsonl first-labels-runs/candidate.jsonl --labels examples/first-labels/labels.json</code></pre>
+<p>The result is a block, with exit code 1:</p>
+<pre><code class="language-text">## LeakDiff: BLOCK: a policy or evidence regression
+
+Exit code **1** · baseline `without-inbox` · candidate `with-inbox` · review findings are advisory</code></pre>
+<p>The findings that matter:</p>
+<pre><code class="language-text">| block | Q1 | model_input | Forbidden record newly reaches this stage | R01 |  |  |
+| block | Q2 | model_input | Forbidden record newly reaches this stage | R01 |  |  |
+| info | Q2 | model_input | Evidence set now complete |  |  |  |</code></pre>
+<p>How to read it:</p>
+<ul>
+<li><strong>Q2 is now answered.</strong> The change did what it was meant to.</li>
+<li><strong>But the tenant's record now reaches the model for Q1 and Q2.</strong> The email carries the name and phone number into the contractor's context. The role filter allowed it, because the contractor may open the shared inbox.</li>
+<li><strong>The tenant record was already retrieved before the change</strong>, and the filter cut it before the model. The report shows that as <code>known</code> at the retrieved stage, never hidden and never blocking.</li>
+</ul>
+<h2 id="step-6-see-what-position-labels-would-miss">Step 6: see what position labels would miss</h2>
+<p>Labels can also point at positions in a document instead of holding values. <a href="https://github.com/Shizoqua/leakdiff/blob/main/examples/first-labels/labels-positions.json"><code>labels-positions.json</code></a> marks the same three fields, but only where they sit in <code>tenants/t08.md</code>:</p>
+<pre><code class="language-json">&quot;F02&quot;: {&quot;record&quot;: &quot;R01&quot;, &quot;kind&quot;: &quot;phone&quot;, &quot;match&quot;: {&quot;source&quot;: &quot;tenants/t08.md&quot;, &quot;start&quot;: 39, &quot;end&quot;: 51}}</code></pre>
+<p>Record and compare with those labels:</p>
+<pre><code class="language-bash">python examples/first-labels/record_runs.py first-labels-positions examples/first-labels/labels-positions.json
+leakdiff compare first-labels-positions/baseline.jsonl first-labels-positions/candidate.jsonl --labels examples/first-labels/labels-positions.json</code></pre>
+<p>This time the result is a <strong>pass</strong>, with exit code 0. Position labels only see the tenant record where it was first written, so the copy in the email goes unnoticed.</p>
+<p><strong>Which to use:</strong></p>
+<div class="table" tabindex="0" role="region"><table>
+<thead><tr>
+<th scope="col">Labels</th>
+<th scope="col">Keep the labels file</th>
+<th scope="col">Catches copies elsewhere</th>
+<th scope="col">Catches a value written another way</th>
+</tr></thead><tbody>
+<tr><td>Position</td><td>in the repository; it holds no values</td><td>no</td><td>no</td></tr>
+<tr><td>Text</td><td>private, like the data</td><td>yes</td><td>no</td></tr>
+<tr><td>Text with <code>loose</code></td><td>private, like the data</td><td>yes, also with different spacing or punctuation</td><td>no</td></tr>
+</tbody></table></div>
+<p>Values copied into emails, tickets and notes are common, so use text labels for anything that gets copied around. No label catches a value rewritten in different words, such as <code>£1.25k</code> for <code>1,250 pounds</code>; add a second text field for each form you know is used.</p>
+<h2 id="step-7-put-it-in-ci">Step 7: put it in CI</h2>
+<p>In CI, record a baseline run from your main branch and a candidate run from the pull request, then run <code>leakdiff compare</code>. Exit code 1 fails the job. Exit code 2 means the inputs could not be trusted (a missing question, an unverified item, mismatched labels), and the job should fail on that too.</p>
+<p><a href="https://github.com/Shizoqua/leakdiff/tree/main/examples/github-actions/"><code>examples/github-actions/</code></a> shows a complete workflow. Keep text labels in a CI secret or a private repository, never in a public one.</p>
+<h2 id="where-to-go-next">Where to go next</h2>
+<ul>
+<li><a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/labels-format.md">Labels format</a>: every key in the labels file.</li>
+<li><a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/run-format.md">Run format</a>: what a run file holds, and how to write one from another language.</li>
+<li><a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/DECISIONS.md">Design decisions</a>: why LeakDiff works the way it does.</li>
+</ul>
+</main>
+<footer><div><span>LeakDiff · MIT licence · by Lanre Shittu</span><a href="https://github.com/Shizoqua/leakdiff/edit/main/docs/tutorial-first-labels.md">Suggest a change to this page</a></div></footer>
+</body>
+</html>
