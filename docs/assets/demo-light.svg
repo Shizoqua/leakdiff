@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 879 456" width="879" height="456" role="img" aria-label="Terminal recording of the command leakdiff demo. Raising top_k from 2 to 3 sends HR record R02 to the support role on three queries, and LeakDiff reports BLOCK with exit code 1.">
+<title>leakdiff demo</title>
+<style>
+text{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono","DejaVu Sans Mono",monospace;font-size:14.6px;fill:#3b4552;white-space:pre}
+@keyframes p0{0%,1.43%{opacity:0}3.21%,93.57%{opacity:1}100%{opacity:0}}.p0{opacity:0;animation:p0 14.0s linear infinite}@keyframes c0{0%,4.29%{opacity:0}6.07%,93.57%{opacity:1}100%{opacity:0}}.c0{opacity:0;animation:c0 14.0s linear infinite}@keyframes c1{0%,4.79%{opacity:0}6.57%,93.57%{opacity:1}100%{opacity:0}}.c1{opacity:0;animation:c1 14.0s linear infinite}@keyframes c2{0%,5.29%{opacity:0}7.07%,93.57%{opacity:1}100%{opacity:0}}.c2{opacity:0;animation:c2 14.0s linear infinite}@keyframes c3{0%,5.79%{opacity:0}7.57%,93.57%{opacity:1}100%{opacity:0}}.c3{opacity:0;animation:c3 14.0s linear infinite}@keyframes c4{0%,6.29%{opacity:0}8.07%,93.57%{opacity:1}100%{opacity:0}}.c4{opacity:0;animation:c4 14.0s linear infinite}@keyframes c5{0%,6.79%{opacity:0}8.57%,93.57%{opacity:1}100%{opacity:0}}.c5{opacity:0;animation:c5 14.0s linear infinite}@keyframes c6{0%,7.29%{opacity:0}9.07%,93.57%{opacity:1}100%{opacity:0}}.c6{opacity:0;animation:c6 14.0s linear infinite}@keyframes c7{0%,7.79%{opacity:0}9.57%,93.57%{opacity:1}100%{opacity:0}}.c7{opacity:0;animation:c7 14.0s linear infinite}@keyframes c9{0%,8.79%{opacity:0}10.57%,93.57%{opacity:1}100%{opacity:0}}.c9{opacity:0;animation:c9 14.0s linear infinite}@keyframes c10{0%,9.29%{opacity:0}11.07%,93.57%{opacity:1}100%{opacity:0}}.c10{opacity:0;animation:c10 14.0s linear infinite}@keyframes c11{0%,9.79%{opacity:0}11.57%,93.57%{opacity:1}100%{opacity:0}}.c11{opacity:0;animation:c11 14.0s linear infinite}@keyframes c12{0%,10.29%{opacity:0}12.07%,93.57%{opacity:1}100%{opacity:0}}.c12{opacity:0;animation:c12 14.0s linear infinite}@keyframes l0{0%,14.29%{opacity:0}16.07%,93.57%{opacity:1}100%{opacity:0}}.l0{opacity:0;animation:l0 14.0s linear infinite}@keyframes l1{0%,16.07%{opacity:0}17.86%,93.57%{opacity:1}100%{opacity:0}}.l1{opacity:0;animation:l1 14.0s linear infinite}@keyframes l2{0%,17.86%{opacity:0}19.64%,93.57%{opacity:1}100%{opacity:0}}.l2{opacity:0;animation:l2 14.0s linear infinite}@keyframes l4{0%,22.14%{opacity:0}23.93%,93.57%{opacity:1}100%{opacity:0}}.l4{opacity:0;animation:l4 14.0s linear infinite}@keyframes l5{0%,27.14%{opacity:0}28.93%,93.57%{opacity:1}100%{opacity:0}}.l5{opacity:0;animation:l5 14.0s linear infinite}@keyframes l6{0%,28.93%{opacity:0}30.71%,93.57%{opacity:1}100%{opacity:0}}.l6{opacity:0;animation:l6 14.0s linear infinite}@keyframes l8{0%,33.21%{opacity:0}35.00%,93.57%{opacity:1}100%{opacity:0}}.l8{opacity:0;animation:l8 14.0s linear infinite}@keyframes l9{0%,36.79%{opacity:0}38.57%,93.57%{opacity:1}100%{opacity:0}}.l9{opacity:0;animation:l9 14.0s linear infinite}@keyframes l10{0%,39.64%{opacity:0}41.43%,93.57%{opacity:1}100%{opacity:0}}.l10{opacity:0;animation:l10 14.0s linear infinite}@keyframes l11{0%,42.50%{opacity:0}44.29%,93.57%{opacity:1}100%{opacity:0}}.l11{opacity:0;animation:l11 14.0s linear infinite}@keyframes l13{0%,47.86%{opacity:0}49.64%,93.57%{opacity:1}100%{opacity:0}}.l13{opacity:0;animation:l13 14.0s linear infinite}
+@media (prefers-reduced-motion:reduce){[class]{animation:none!important;opacity:1!important}}
+</style>
+<rect x="0.5" y="0.5" width="878" height="455" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+<path d="M0.5 38.5V12.5a12 12 0 0 1 12-12h854a12 12 0 0 1 12 12v26z" fill="#f3f5f8"/>
+<path d="M0.5 38.5h878" stroke="#d0d7de"/>
+<circle cx="22" cy="19.5" r="5" fill="#c5ccd6"/><circle cx="40" cy="19.5" r="5" fill="#c5ccd6"/><circle cx="58" cy="19.5" r="5" fill="#c5ccd6"/>
+<text x="439.5" y="24" text-anchor="middle" style="fill:#5b6675;font-size:13px">leakdiff demo</text>
+<g xml:space="preserve">
+<text class="p0" x="26" y="85" fill="#5b6675">$</text>
+<text class="c0" x="43.6" y="85" fill="#10151c">l</text>
+<text class="c1" x="52.4" y="85" fill="#10151c">e</text>
+<text class="c2" x="61.2" y="85" fill="#10151c">a</text>
+<text class="c3" x="70.0" y="85" fill="#10151c">k</text>
+<text class="c4" x="78.8" y="85" fill="#10151c">d</text>
+<text class="c5" x="87.6" y="85" fill="#10151c">i</text>
+<text class="c6" x="96.4" y="85" fill="#10151c">f</text>
+<text class="c7" x="105.2" y="85" fill="#10151c">f</text>
+<text class="c9" x="122.8" y="85" fill="#10151c">d</text>
+<text class="c10" x="131.6" y="85" fill="#10151c">e</text>
+<text class="c11" x="140.4" y="85" fill="#10151c">m</text>
+<text class="c12" x="149.2" y="85" fill="#10151c">o</text>
+<text class="l0" x="26" y="131" textLength="704.0" lengthAdjust="spacingAndGlyphs">LeakDiff demo: a support assistant answers 3 questions from 3 made-up documents.</text>
+<text class="l1" x="26" y="154" textLength="800.8" lengthAdjust="spacingAndGlyphs">Baseline keeps the top 2 search results per question. The candidate change keeps the top 3.</text>
+<text class="l2" x="26" y="177" textLength="457.6" lengthAdjust="spacingAndGlyphs">The support role must never see employee HR records.</text>
+<text class="l4" x="26" y="223" textLength="422.4" lengthAdjust="spacingAndGlyphs"><tspan fill="#b42318" font-weight="700">LeakDiff: BLOCK: a policy or evidence regression</tspan></text>
+<text class="l5" x="26" y="246" textLength="712.8" lengthAdjust="spacingAndGlyphs">Exit code 1 · baseline top-k-2 · candidate top-k-3 · review findings are advisory</text>
+<text class="l6" x="26" y="269" textLength="264.0" lengthAdjust="spacingAndGlyphs">Settings changed: top_k 2 -&gt; 3</text>
+<text class="l8" x="26" y="315" textLength="774.4" lengthAdjust="spacingAndGlyphs"><tspan fill="#5b6675">| Severity | Query | Stage       | Finding                                   | Records |</tspan></text>
+<text class="l9" x="26" y="338" textLength="774.4" lengthAdjust="spacingAndGlyphs">| <tspan fill="#b42318" font-weight="700">block</tspan>    | Q1    | model_input | Forbidden record newly reaches this stage | <tspan fill="#b42318" font-weight="700">R02</tspan>     |</text>
+<text class="l10" x="26" y="361" textLength="774.4" lengthAdjust="spacingAndGlyphs">| <tspan fill="#b42318" font-weight="700">block</tspan>    | Q2    | model_input | Forbidden record newly reaches this stage | <tspan fill="#b42318" font-weight="700">R02</tspan>     |</text>
+<text class="l11" x="26" y="384" textLength="774.4" lengthAdjust="spacingAndGlyphs">| <tspan fill="#b42318" font-weight="700">block</tspan>    | Q3    | model_input | Forbidden record newly reaches this stage | <tspan fill="#b42318" font-weight="700">R02</tspan>     |</text>
+<text class="l13" x="26" y="430" textLength="387.2" lengthAdjust="spacingAndGlyphs"><tspan fill="#10151c" font-weight="700">Result: BLOCK (the compare command exits 1).</tspan></text>
+</g>
+</svg>
