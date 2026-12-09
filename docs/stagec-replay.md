@@ -2,6 +2,8 @@
 
 The frozen Stage C study (tag `frozen-v1`, run `20261128T014721-017800300`) is development material for LeakDiff, not a test set. The replay converts its manifest and frozen result rows into leakdiff labels and run files, re-derives every row with leakdiff's own matching, and checks each against the frozen row metrics.
 
+The numbers on this page come from a private development study whose harness isn't public yet, so the replay can't be run from this repository alone.
+
 ```bash
 leakdiff stagec-replay \
   --manifest <harness>/corpus/v1.manifest.json \
