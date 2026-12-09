@@ -128,3 +128,7 @@ The first CI run with Scout installed failed on Windows with Python 3.14: `tests
 ## Security and contributing files (9 December 2026)
 
 Added before the repository can go public. `SECURITY.md` asks for security problems through GitHub's private vulnerability reporting, never a public issue, with made-up data only, and lists what counts: anything that puts record values, retrieved text, questions or source paths into a run, report, log or error, a `compare` that passes when it should block or be incomplete, and anything that gets a secret, URL or free text past the allowlists. `CONTRIBUTING.md` sets the rules for changes: an issue first, made-up data only, one focused change per pull request, a regression test for every fix, the privacy promise, a dev-notes entry, and the checks CI runs. The README links both.
+
+## Version 0.1.0, changelog and design decisions (issue #19, 9 December 2026)
+
+The version is now 0.1.0 and set in one place, `leakdiff.__version__`, which `pyproject.toml` reads. `leakdiff --version` prints it, and `tests/test_version.py` checks the CLI output and that installed package metadata agrees. `CHANGELOG.md` records what 0.1.0 does, what was fixed during development, and its known limits. `docs/DECISIONS.md` records eleven design choices, each with why it was made and what it costs. The README links both. LeakDiff is still not on PyPI; publishing is a separate decision.

@@ -119,6 +119,8 @@ Two things stay on your machine or runner: labels that use `text` matches (they 
 - [Run format](docs/run-format.md) (`leakdiff.run/1`, JSON Lines)
 - [Labels format](docs/labels-format.md) (`leakdiff.labels/1`, JSON)
 - [Stage C replay](docs/stagec-replay.md): reproducing a frozen study's results
+- [Design decisions](docs/DECISIONS.md): the main choices and why
+- [Changelog](CHANGELOG.md): what each version does and doesn't do
 
 ## Development
 
