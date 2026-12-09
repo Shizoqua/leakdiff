@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/Shizoqua/leakdiff/security/advisories/new
+    about: For anything that could expose private data. Please don't open a public issue.
+  - name: Project website
+    url: https://shizoqua.github.io/leakdiff/
+    about: What LeakDiff does, in one page.

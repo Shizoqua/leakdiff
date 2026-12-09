@@ -12,10 +12,30 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Lanre Shittu" }]
 dependencies = []
+keywords = ["rag", "retrieval", "privacy", "data-leakage", "access-control", "regression-testing", "ci"]
 classifiers = [
-    "Programming Language :: Python :: 3",
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
     "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Testing",
 ]
+
+[project.urls]
+Homepage = "https://shizoqua.github.io/leakdiff/"
+Repository = "https://github.com/Shizoqua/leakdiff"
+Issues = "https://github.com/Shizoqua/leakdiff/issues"
+Changelog = "https://github.com/Shizoqua/leakdiff/blob/main/CHANGELOG.md"
 
 [project.scripts]
 leakdiff = "leakdiff.cli:main"

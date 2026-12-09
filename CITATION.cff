@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use LeakDiff, please cite it as below."
+title: "LeakDiff"
+abstract: "LeakDiff compares baseline and candidate retrieval runs and blocks a release if the candidate exposes private records to a role that was not authorised to see them."
+type: software
+authors:
+  - family-names: "Shittu"
+    given-names: "Lanre"
+version: "0.1.0"
+date-released: "2026-12-09"
+license: MIT
+repository-code: "https://github.com/Shizoqua/leakdiff"
+url: "https://shizoqua.github.io/leakdiff/"
+keywords:
+  - retrieval-augmented generation
+  - privacy
+  - access control
+  - regression testing
+  - continuous integration

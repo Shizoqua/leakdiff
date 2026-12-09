@@ -1,0 +1,44 @@
+name: Pilot feedback
+description: You tried LeakDiff on your own retrieval pipeline. Tell us what worked and what didn't.
+labels: ["pilot"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying LeakDiff. Describe your setup in general terms only. Never paste record values, retrieved text, questions or file names.
+        Nothing you write here is quoted elsewhere without your written agreement.
+  - type: input
+    id: setup
+    attributes:
+      label: Your retrieval setup
+      placeholder: "LangChain with pgvector, five roles, about 2,000 documents"
+    validations:
+      required: true
+  - type: dropdown
+    id: first_report
+    attributes:
+      label: How long until your first report?
+      options: ["Under 15 minutes", "15 to 30 minutes", "30 to 60 minutes", "Over an hour", "I didn't get one"]
+    validations:
+      required: true
+  - type: dropdown
+    id: help
+    attributes:
+      label: Did you need help to get there?
+      options: ["No", "Yes, from the docs only", "Yes, I asked the maintainer"]
+  - type: textarea
+    id: hard
+    attributes:
+      label: What was hard or confusing
+    validations:
+      required: true
+  - type: textarea
+    id: findings
+    attributes:
+      label: What it found
+      description: Counts and finding types only, for example "1 new_forbidden, 2 incomplete". Say whether any finding was a false alarm.
+  - type: textarea
+    id: decision
+    attributes:
+      label: Did a finding change a release?
+      description: If so, roughly when and what you did. Optional.
