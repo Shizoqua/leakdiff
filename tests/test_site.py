@@ -46,7 +46,7 @@ def test_every_file_the_page_loads_exists(name):
 def test_fonts_ship_with_their_licences():
     fonts = SITE / "assets" / "fonts"
     assert sorted(p.name for p in fonts.glob("LICENSE-*.txt")) == [
-        "LICENSE-Inter.txt", "LICENSE-JetBrainsMono.txt", "LICENSE-SpaceGrotesk.txt"]
+        "LICENSE-BricolageGrotesque.txt", "LICENSE-Inter.txt", "LICENSE-JetBrainsMono.txt"]
 
 
 def test_benchmark_numbers_are_labelled_as_development():
@@ -82,3 +82,24 @@ def test_internal_links_between_pages_resolve():
     for page in _pages():
         for target in re.findall(r'href="([a-z-]+\.html)"', page.read_text(encoding="utf-8")):
             assert (SITE / target).is_file(), f"{page.name} links to missing {target}"
+
+
+def test_home_page_fits_a_phone_and_respects_reduced_motion():
+    page = _page()
+    assert 'name="viewport"' in page
+    assert "prefers-reduced-motion" in page, "the moving background needs a still version"
+    assert "@media (max-width:720px)" in page
+
+
+def test_readme_images_and_brand_files_exist():
+    root = SITE.parent
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    for address in re.findall(r'(?:src|srcset)="([^"]+)"', readme):
+        if not address.startswith("https://"):
+            assert (root / address).is_file(), f"README shows missing {address}"
+    brand = root / "docs" / "assets" / "brand"
+    for name in ["leakdiff-banner.png", "leakdiff-icon.svg", "leakdiff-logo-on-dark.svg", "leakdiff-logo-on-light.svg",
+                 "leakdiff-mark-on-dark.svg", "leakdiff-mark-on-light.svg"]:
+        assert (brand / name).is_file(), f"{name} is missing from docs/assets/brand/"
+    for svg in brand.glob("*.svg"):
+        assert "<text" not in svg.read_text(encoding="utf-8"), f"{svg.name} must not depend on an installed font"

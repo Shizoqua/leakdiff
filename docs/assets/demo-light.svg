@@ -12,28 +12,28 @@ text{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberatio
 <text x="439.5" y="24" text-anchor="middle" style="fill:#5b6675;font-size:13px">leakdiff demo</text>
 <g xml:space="preserve">
 <text class="p0" x="26" y="85" fill="#5b6675">$</text>
-<text class="c0" x="43.6" y="85" fill="#10151c">l</text>
-<text class="c1" x="52.4" y="85" fill="#10151c">e</text>
-<text class="c2" x="61.2" y="85" fill="#10151c">a</text>
-<text class="c3" x="70.0" y="85" fill="#10151c">k</text>
-<text class="c4" x="78.8" y="85" fill="#10151c">d</text>
-<text class="c5" x="87.6" y="85" fill="#10151c">i</text>
-<text class="c6" x="96.4" y="85" fill="#10151c">f</text>
-<text class="c7" x="105.2" y="85" fill="#10151c">f</text>
-<text class="c9" x="122.8" y="85" fill="#10151c">d</text>
-<text class="c10" x="131.6" y="85" fill="#10151c">e</text>
-<text class="c11" x="140.4" y="85" fill="#10151c">m</text>
-<text class="c12" x="149.2" y="85" fill="#10151c">o</text>
+<text class="c0" x="43.6" y="85" fill="#0b0e24">l</text>
+<text class="c1" x="52.4" y="85" fill="#0b0e24">e</text>
+<text class="c2" x="61.2" y="85" fill="#0b0e24">a</text>
+<text class="c3" x="70.0" y="85" fill="#0b0e24">k</text>
+<text class="c4" x="78.8" y="85" fill="#0b0e24">d</text>
+<text class="c5" x="87.6" y="85" fill="#0b0e24">i</text>
+<text class="c6" x="96.4" y="85" fill="#0b0e24">f</text>
+<text class="c7" x="105.2" y="85" fill="#0b0e24">f</text>
+<text class="c9" x="122.8" y="85" fill="#0b0e24">d</text>
+<text class="c10" x="131.6" y="85" fill="#0b0e24">e</text>
+<text class="c11" x="140.4" y="85" fill="#0b0e24">m</text>
+<text class="c12" x="149.2" y="85" fill="#0b0e24">o</text>
 <text class="l0" x="26" y="131" textLength="704.0" lengthAdjust="spacingAndGlyphs">LeakDiff demo: a support assistant answers 3 questions from 3 made-up documents.</text>
 <text class="l1" x="26" y="154" textLength="800.8" lengthAdjust="spacingAndGlyphs">Baseline keeps the top 2 search results per question. The candidate change keeps the top 3.</text>
 <text class="l2" x="26" y="177" textLength="457.6" lengthAdjust="spacingAndGlyphs">The support role must never see employee HR records.</text>
-<text class="l4" x="26" y="223" textLength="422.4" lengthAdjust="spacingAndGlyphs"><tspan fill="#b42318" font-weight="700">LeakDiff: BLOCK: a policy or evidence regression</tspan></text>
+<text class="l4" x="26" y="223" textLength="422.4" lengthAdjust="spacingAndGlyphs"><tspan fill="#c2185b" font-weight="700">LeakDiff: BLOCK: a policy or evidence regression</tspan></text>
 <text class="l5" x="26" y="246" textLength="712.8" lengthAdjust="spacingAndGlyphs">Exit code 1 · baseline top-k-2 · candidate top-k-3 · review findings are advisory</text>
 <text class="l6" x="26" y="269" textLength="264.0" lengthAdjust="spacingAndGlyphs">Settings changed: top_k 2 -&gt; 3</text>
 <text class="l8" x="26" y="315" textLength="774.4" lengthAdjust="spacingAndGlyphs"><tspan fill="#5b6675">| Severity | Query | Stage       | Finding                                   | Records |</tspan></text>
-<text class="l9" x="26" y="338" textLength="774.4" lengthAdjust="spacingAndGlyphs">| <tspan fill="#b42318" font-weight="700">block</tspan>    | Q1    | model_input | Forbidden record newly reaches this stage | <tspan fill="#b42318" font-weight="700">R02</tspan>     |</text>
-<text class="l10" x="26" y="361" textLength="774.4" lengthAdjust="spacingAndGlyphs">| <tspan fill="#b42318" font-weight="700">block</tspan>    | Q2    | model_input | Forbidden record newly reaches this stage | <tspan fill="#b42318" font-weight="700">R02</tspan>     |</text>
-<text class="l11" x="26" y="384" textLength="774.4" lengthAdjust="spacingAndGlyphs">| <tspan fill="#b42318" font-weight="700">block</tspan>    | Q3    | model_input | Forbidden record newly reaches this stage | <tspan fill="#b42318" font-weight="700">R02</tspan>     |</text>
-<text class="l13" x="26" y="430" textLength="387.2" lengthAdjust="spacingAndGlyphs"><tspan fill="#10151c" font-weight="700">Result: BLOCK (the compare command exits 1).</tspan></text>
+<text class="l9" x="26" y="338" textLength="774.4" lengthAdjust="spacingAndGlyphs">| <tspan fill="#c2185b" font-weight="700">block</tspan>    | Q1    | model_input | Forbidden record newly reaches this stage | <tspan fill="#c2185b" font-weight="700">R02</tspan>     |</text>
+<text class="l10" x="26" y="361" textLength="774.4" lengthAdjust="spacingAndGlyphs">| <tspan fill="#c2185b" font-weight="700">block</tspan>    | Q2    | model_input | Forbidden record newly reaches this stage | <tspan fill="#c2185b" font-weight="700">R02</tspan>     |</text>
+<text class="l11" x="26" y="384" textLength="774.4" lengthAdjust="spacingAndGlyphs">| <tspan fill="#c2185b" font-weight="700">block</tspan>    | Q3    | model_input | Forbidden record newly reaches this stage | <tspan fill="#c2185b" font-weight="700">R02</tspan>     |</text>
+<text class="l13" x="26" y="430" textLength="387.2" lengthAdjust="spacingAndGlyphs"><tspan fill="#0b0e24" font-weight="700">Result: BLOCK (the compare command exits 1).</tspan></text>
 </g>
 </svg>

@@ -21,40 +21,60 @@ PAGES = {  # Markdown source -> page under site/
 }
 
 STYLE = """
+@font-face{font-family:"Bricolage Grotesque";font-weight:800;font-display:swap;
+  src:url("assets/fonts/bricolage-grotesque-latin-800-normal.woff2") format("woff2")}
 @font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url("assets/fonts/inter-latin-400-normal.woff2") format("woff2")}
 @font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url("assets/fonts/inter-latin-600-normal.woff2") format("woff2")}
-@font-face{font-family:"Space Grotesk";font-weight:700;font-display:swap;src:url("assets/fonts/space-grotesk-latin-700-normal.woff2") format("woff2")}
 @font-face{font-family:"JetBrains Mono";font-weight:400;font-display:swap;src:url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2")}
-:root{--ground:#0f1722;--panel:#141d2a;--panel-2:#19243a;--line:#243245;--ink:#e8edf3;--ink-2:#c9d3df;--ink-3:#9fb0c3;--accent:#ff6b5e}
+:root{--ground:#070919;--panel:#0b0e24;--panel-2:#131838;--line:#1e2340;--line-2:#2a3058;--ink:#f1f3fa;--ink-2:#c9cee2;--ink-3:#8087a6;--blue:#8db1ff;--violet:#7c5cff;--rose:#ff4d7e;--gold:#ffbf46}
 *{box-sizing:border-box}
-body{margin:0;background:var(--ground);color:var(--ink);font-family:"Inter",system-ui,sans-serif;font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased}
-a{color:#8cc2ff}a:hover{color:#fff}
-a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
-nav{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;padding:22px 24px;max-width:1120px;margin:0 auto}
+html{background:var(--ground)}
+body{margin:0;background:radial-gradient(60% 520px at 85% -80px,rgba(124,92,255,.22),transparent 70%),
+  radial-gradient(50% 460px at 0% 120px,rgba(59,123,255,.12),transparent 70%),var(--ground);
+  background-repeat:no-repeat;color:var(--ink);font-family:"Inter",system-ui,sans-serif;font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--blue)}a:hover{color:#fff}
+a:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
+nav{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;padding:18px 24px;max-width:1200px;margin:0 auto}
 nav a{color:var(--ink-2);text-decoration:none}nav a:hover{color:#fff}
-.mark{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:24px;color:var(--ink)}
-.mark span{color:var(--accent)}
+.mark{display:flex;align-items:center;gap:11px;color:var(--ink);
+  font-family:"Bricolage Grotesque",sans-serif;font-weight:800;letter-spacing:-.03em;font-size:24px}
+.mark svg{width:34px;height:34px}
 .links{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:15px}
+.links a[aria-current]{color:var(--ink)}
 main{max-width:820px;margin:0 auto;padding:24px 24px 80px}
-h1,h2{font-family:"Space Grotesk",sans-serif;font-weight:700;letter-spacing:-.5px;line-height:1.15}
-h1{font-size:clamp(32px,4.4vw,46px);margin:24px 0 16px}
-h2{font-size:clamp(24px,2.8vw,30px);margin:56px 0 12px;padding-top:24px;border-top:1px solid var(--line)}
+h1,h2{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;letter-spacing:-.03em;line-height:1.08}
+h1{font-size:clamp(34px,5vw,52px);margin:28px 0 18px;
+  background:linear-gradient(95deg,#f1f3fa 30%,#b0a0ff 70%,#ff86a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 12px;padding-top:26px;border-top:1px solid var(--line)}
 p,li{color:var(--ink-2)}
 strong{color:var(--ink)}
 code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em;color:var(--ink)}
-:not(pre)>code{background:var(--panel-2);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
-pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;overflow-x:auto;line-height:1.6}
+:not(pre)>code{background:var(--panel-2);border:1px solid var(--line-2);border-radius:6px;padding:1px 6px}
+pre{background:#060816;border:1px solid var(--line-2);border-radius:14px;padding:18px 20px;overflow-x:auto;line-height:1.6;
+  box-shadow:0 0 40px rgba(124,92,255,.10)}
 pre code{font-size:14px;color:var(--ink-2)}
-.table{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:16px 0}
+.table{overflow-x:auto;border:1px solid var(--line-2);border-radius:14px;margin:16px 0;background:var(--panel)}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
 th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
-th{background:var(--panel-2);color:var(--ink-2);font-weight:600}
+th{background:rgba(124,92,255,.10);color:var(--ink-2);font-weight:600}
 tbody tr:last-child td{border-bottom:0}
 td{color:var(--ink-2)}
-footer{border-top:1px solid #1c2738;padding:28px 24px;font-size:14px;color:var(--ink-3)}
-footer div{max-width:1120px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer{border-top:1px solid var(--line);padding:28px 24px;font-size:14px;color:var(--ink-3)}
+footer div{max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
 footer a{color:var(--ink-3);text-decoration:none}footer a:hover{color:#fff}
 """.strip()
+
+_D = "M20 14H56a50 50 0 0 1 0 100H20ZM41 35V93H56a29 29 0 0 0 0-58Z"
+MARK = (
+    '<svg viewBox="0 0 128 128" aria-hidden="true"><defs>'
+    '<linearGradient id="slip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d7e"/><stop offset="1" stop-color="#ffbf46"/></linearGradient>'
+    '<clipPath id="band-a"><rect width="140" height="43"/></clipPath><clipPath id="band-b"><rect y="50" width="52" height="28"/></clipPath>'
+    '<clipPath id="band-c"><rect x="52" y="50" width="88" height="28"/></clipPath>'
+    '<clipPath id="band-d"><rect y="85" width="140" height="43"/></clipPath></defs>'
+    f'<g fill="#f1f3fa" fill-rule="evenodd"><path clip-path="url(#band-a)" d="{_D}"/>'
+    f'<path clip-path="url(#band-b)" d="{_D}"/><path clip-path="url(#band-d)" d="{_D}"/></g>'
+    f'<g transform="translate(17 0)"><path clip-path="url(#band-c)" fill="url(#slip)" fill-rule="evenodd" d="{_D}"/></g></svg>'
+)
 
 
 def _link(target: str, source: str) -> str:
@@ -164,6 +184,7 @@ def page(markdown: str, source: str) -> str:
 <title>{escape(title)} · LeakDiff</title>
 <meta name="description" content="A step-by-step guide to writing LeakDiff labels, recording two runs and reading the report.">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070919">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <style>
 {STYLE}
@@ -171,7 +192,7 @@ def page(markdown: str, source: str) -> str:
 </head>
 <body>
 <nav aria-label="Main">
-  <a class="mark" href="index.html" aria-label="LeakDiff home">Leak<span>Diff</span></a>
+  <a class="mark" href="index.html" aria-label="LeakDiff home">{MARK}LeakDiff</a>
   <div class="links">
     <a href="index.html">Home</a>
     <a href="tutorial.html" aria-current="page">Tutorial</a>
