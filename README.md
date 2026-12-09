@@ -5,11 +5,11 @@
 <h1 align="center">LeakDiff</h1>
 
 <p align="center">
-  <a href="https://github.com/Shizoqua/leakdiff/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Shizoqua/leakdiff/tests.yml?branch=main&style=flat-square&label=tests&labelColor=0b0e24" alt="Tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-3b7bff?style=flat-square&labelColor=0b0e24" alt="Licence: MIT"></a>
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.10%2B-7c5cff?style=flat-square&labelColor=0b0e24" alt="Python 3.10 or later"></a>
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/runtime%20dependencies-0-22d39a?style=flat-square&labelColor=0b0e24" alt="No runtime dependencies"></a>
-  <a href="https://shizoqua.github.io/leakdiff/"><img src="https://img.shields.io/badge/website-shizoqua.github.io%2Fleakdiff-ff4d7e?style=flat-square&labelColor=0b0e24" alt="Website"></a>
+  <a href="https://github.com/Shizoqua/leakdiff/tags"><img src="https://img.shields.io/github/v/tag/Shizoqua/leakdiff?style=flat&label=release&color=ec4899&logo=github&logoColor=white" alt="Release"></a>
+  <a href="https://github.com/Shizoqua/leakdiff/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Shizoqua/leakdiff/tests.yml?branch=main&style=flat&label=tests&logo=github&logoColor=white" alt="Tests"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.10%2B-3b82f6?style=flat&logo=python&logoColor=white" alt="Python 3.10 or later"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/dependencies-zero-14b8a6?style=flat" alt="No runtime dependencies"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-f59e0b?style=flat&logo=opensourceinitiative&logoColor=white" alt="Licence: MIT"></a>
 </p>
 
 <p align="center">
