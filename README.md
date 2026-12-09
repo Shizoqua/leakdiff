@@ -119,6 +119,8 @@ Two things stay on your machine or runner: labels that use `text` matches (they 
 - [Run format](docs/run-format.md) (`leakdiff.run/1`, JSON Lines)
 - [Labels format](docs/labels-format.md) (`leakdiff.labels/1`, JSON)
 - [Stage C replay](docs/stagec-replay.md): reproducing a frozen study's results
+- [Design decisions](docs/DECISIONS.md): the main choices and why
+- [Changelog](CHANGELOG.md): what each version does and doesn't do
 
 ## Development
 
@@ -131,6 +133,10 @@ python -m pytest -q
 The [Tests workflow](.github/workflows/tests.yml) runs lint and the suite on Linux, Windows and macOS, with Python 3.10 and 3.14, for every push to `main` and every pull request. It also builds the package and checks that the wheel and the source package each install and run `leakdiff demo`. Results are on the repository's Actions tab and on each pull request.
 
 Set `LEAKDIFF_STAGEC_DIR` to the private Stage C harness folder to include the replay test. The end-to-end Scout test runs when `hermes-scout` is installed; CI installs it on the Python 3.14 jobs (Scout needs Python 3.11 or newer) and fails there if it is missing.
+
+## Security and contributing
+
+Report security problems privately, as [SECURITY.md](SECURITY.md) explains. To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

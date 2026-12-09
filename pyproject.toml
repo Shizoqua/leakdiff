@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "leakdiff"
-version = "0.1.0.dev0"
+dynamic = ["version"]
 description = "LeakDiff compares baseline and candidate retrieval runs and blocks a release if the candidate exposes private records to a role that was not authorised to see them."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -19,6 +19,9 @@ classifiers = [
 
 [project.scripts]
 leakdiff = "leakdiff.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "leakdiff.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
