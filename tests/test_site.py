@@ -16,8 +16,13 @@ def _page() -> str:
     return PAGE.read_text(encoding="utf-8")
 
 
-def test_page_loads_nothing_from_another_site():
-    page = _page()
+def _pages() -> list[Path]:
+    return sorted(SITE.glob("*.html"))
+
+
+@pytest.mark.parametrize("name", ["index.html", "tutorial.html"])
+def test_page_loads_nothing_from_another_site(name):
+    page = (SITE / name).read_text(encoding="utf-8")
     loaded = re.findall(r"""(?:src|srcset)\s*=\s*["']([^"']+)["']""", page)
     loaded += re.findall(r"""<link[^>]+href\s*=\s*["']([^"']+)["']""", page)
     loaded += re.findall(r"""url\(\s*["']?([^"')]+)["']?\s*\)""", page)
@@ -27,8 +32,9 @@ def test_page_loads_nothing_from_another_site():
         assert not address.startswith("data:"), "keep assets as files"
 
 
-def test_every_file_the_page_loads_exists():
-    page = _page()
+@pytest.mark.parametrize("name", ["index.html", "tutorial.html"])
+def test_every_file_the_page_loads_exists(name):
+    page = (SITE / name).read_text(encoding="utf-8")
     local = re.findall(r"""url\(\s*["']?([^"')]+)["']?\s*\)""", page)
     local += re.findall(r"""<link[^>]+href\s*=\s*["']([^"']+)["']""", page)
     for address in local:
@@ -54,3 +60,25 @@ def test_page_states_the_description_and_the_demo_command():
     assert ("LeakDiff compares baseline and candidate retrieval runs and blocks a release if the candidate "
             "exposes private records to a role that was not authorised to see them.") in page
     assert "leakdiff demo" in page
+
+
+def test_every_page_is_checked():
+    assert [p.name for p in _pages()] == ["index.html", "tutorial.html"]
+
+
+def test_docs_pages_match_the_markdown():
+    import importlib.util
+
+    script = SITE.parent / "tools" / "build_site_docs.py"
+    spec = importlib.util.spec_from_file_location("build_site_docs", script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    for target, html in module.build().items():
+        committed = (SITE / target).read_text(encoding="utf-8").replace("\r\n", "\n")
+        assert committed == html, f"run tools/build_site_docs.py and commit site/{target}"
+
+
+def test_internal_links_between_pages_resolve():
+    for page in _pages():
+        for target in re.findall(r'href="([a-z-]+\.html)"', page.read_text(encoding="utf-8")):
+            assert (SITE / target).is_file(), f"{page.name} links to missing {target}"

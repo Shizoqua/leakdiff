@@ -6,6 +6,7 @@ All notable changes to LeakDiff are listed here. Versions follow [Semantic Versi
 
 - The README opens with an animated recording of `leakdiff demo`, built from the command's real output and checked by a test (#21).
 - A project website at https://shizoqua.github.io/leakdiff/, published from `site/` with GitHub Pages. It loads nothing from other sites (#23).
+- A tutorial, "Write your first labels", in `docs/` and on the website, with a worked example in `examples/first-labels/`. A test runs it as written.
 - Badges, issue and pull request templates, a code of conduct, a citation file, package links and classifiers, Dependabot for the CI actions, actions pinned to a commit, and a coverage report on one CI job.
 
 ## 0.1.0 (9 December 2026)
