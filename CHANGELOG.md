@@ -2,8 +2,11 @@
 
 All notable changes to LeakDiff are listed here. Versions follow [Semantic Versioning](https://semver.org/); while the version starts with 0, a minor release may change formats or results.
 
-## Unreleased
+## 0.1.1 (9 December 2026)
 
+The first release on PyPI: `pip install leakdiff`. The package code is the same as 0.1.0; this release adds the project's documentation, website and look, and the publishing workflow.
+
+- `leakdiff` is published on PyPI by a workflow that runs when a GitHub release is published. It uses PyPI trusted publishing, so no upload token is stored anywhere.
 - The README opens with an animated recording of `leakdiff demo`, built from the command's real output and checked by a test (#21).
 - A project website at https://shizoqua.github.io/leakdiff/, published from `site/` with GitHub Pages. It loads nothing from other sites (#23).
 - A tutorial, "Write your first labels", in `docs/` and on the website, with a worked example in `examples/first-labels/`. A test runs it as written.
@@ -12,7 +15,7 @@ All notable changes to LeakDiff are listed here. Versions follow [Semantic Versi
 
 ## 0.1.0 (9 December 2026)
 
-The first release. Not yet published on PyPI: install it from a clone of this repository.
+The first release, tagged on GitHub. It was not published on PyPI; 0.1.1 is the first version there.
 
 ### What it does
 

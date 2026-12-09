@@ -53,9 +53,8 @@ jobs:
           python-version: "3.12"
 
       - name: Install
-        # LeakDiff isn't on PyPI yet, so this installs it from GitHub at a fixed commit.
-        # Pin a commit you have reviewed. Once LeakDiff is published, use leakdiff==<version> instead.
-        run: pip install "hermes-scout==0.6.0" "leakdiff @ git+https://github.com/Shizoqua/leakdiff@7f437f445d28649cc916c2ab2f6ed5863bf9c497"
+        # Pin the LeakDiff version you have reviewed.
+        run: pip install "hermes-scout==0.6.0" "leakdiff==0.1.1"
 
       - name: Pull the embedding model and check its digest
         run: |

@@ -1,0 +1,60 @@
+name: Publish to PyPI
+
+# Runs when a GitHub release is published. It builds the package, checks that the
+# release tag matches the package version, installs what it built and runs the demo,
+# then uploads to PyPI with trusted publishing: PyPI checks this workflow's identity,
+# so no upload token is stored anywhere.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build, check and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://pypi.org/project/leakdiff/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # Actions are pinned to a commit; the comment gives the release it belongs to.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Check the release tag matches the package version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(python -c "import re, pathlib; print(re.search(r'__version__ = \"(.+?)\"', pathlib.Path('src/leakdiff/__init__.py').read_text()).group(1))")
+          echo "Tag $TAG, package $version"
+          test "$TAG" = "v$version"
+
+      - name: Build the package
+        run: |
+          python -m pip install build==1.3.0 twine==6.2.0
+          python -m build --outdir dist
+          python -m twine check --strict dist/*
+
+      - name: Install each built package and run the demo
+        run: |
+          for pkg in dist/*.whl dist/*.tar.gz; do
+            echo "Checking $pkg"
+            rm -rf check-env "$RUNNER_TEMP/check-demo"
+            python -m venv check-env
+            check-env/bin/python -m pip install --quiet "$pkg"
+            (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/check-env/bin/leakdiff" demo --out check-demo > demo.txt)
+            grep -q "Result: BLOCK" "$RUNNER_TEMP/demo.txt"
+          done
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
