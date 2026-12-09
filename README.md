@@ -6,6 +6,8 @@
 
 <p align="center">
   <a href="https://github.com/Shizoqua/leakdiff/tags"><img src="https://img.shields.io/github/v/tag/Shizoqua/leakdiff?style=flat&label=release&color=ec4899&logo=github&logoColor=white" alt="Release"></a>
+  <a href="https://pypi.org/project/leakdiff/"><img src="https://img.shields.io/pypi/v/leakdiff?style=flat&label=pypi&color=8b5cf6&logo=pypi&logoColor=white" alt="PyPI version"></a>
+  <a href="https://pypistats.org/packages/leakdiff"><img src="https://img.shields.io/pypi/dm/leakdiff?style=flat&label=downloads&color=ec4899&logo=python&logoColor=white" alt="Downloads per month"></a>
   <a href="https://github.com/Shizoqua/leakdiff/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Shizoqua/leakdiff/tests.yml?branch=main&style=flat&label=tests&logo=github&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/Shizoqua/leakdiff/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/python-3.10%2B-3b82f6?style=flat&logo=python&logoColor=white" alt="Python 3.10 or later"></a>
   <a href="https://github.com/Shizoqua/leakdiff/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/dependencies-zero-14b8a6?style=flat" alt="No runtime dependencies"></a>
