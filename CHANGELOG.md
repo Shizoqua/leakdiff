@@ -2,6 +2,12 @@
 
 All notable changes to LeakDiff are listed here. Versions follow [Semantic Versioning](https://semver.org/); while the version starts with 0, a minor release may change formats or results.
 
+## Unreleased
+
+- The README opens with an animated recording of `leakdiff demo`, built from the command's real output and checked by a test (#21).
+- A project website at https://shizoqua.github.io/leakdiff/, published from `site/` with GitHub Pages. It loads nothing from other sites (#23).
+- Badges, issue and pull request templates, a code of conduct, a citation file, package links and classifiers, Dependabot for the CI actions, actions pinned to a commit, and a coverage report on one CI job.
+
 ## 0.1.0 (9 December 2026)
 
 The first release. Not yet published on PyPI: install it from a clone of this repository.

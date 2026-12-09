@@ -1,5 +1,10 @@
 # LeakDiff
 
+[![Tests](https://github.com/Shizoqua/leakdiff/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Shizoqua/leakdiff/actions/workflows/tests.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![Website](https://img.shields.io/badge/website-shizoqua.github.io%2Fleakdiff-0f1722.svg)](https://shizoqua.github.io/leakdiff/)
+
 **LeakDiff compares baseline and candidate retrieval runs and blocks a release if the candidate exposes private records to a role that was not authorised to see them.**
 
 <p align="center">
