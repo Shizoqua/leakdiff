@@ -1,9 +1,25 @@
-# LeakDiff
+<p align="center">
+  <a href="https://shizoqua.github.io/leakdiff/"><img src="docs/assets/brand/leakdiff-banner.png" width="100%" alt="LeakDiff. Catch the record before it leaks. A release check for retrieval pipelines."></a>
+</p>
 
-[![Tests](https://github.com/Shizoqua/leakdiff/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Shizoqua/leakdiff/actions/workflows/tests.yml)
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
-[![Website](https://img.shields.io/badge/website-shizoqua.github.io%2Fleakdiff-0f1722.svg)](https://shizoqua.github.io/leakdiff/)
+<h1 align="center">LeakDiff</h1>
+
+<p align="center">
+  <a href="https://github.com/Shizoqua/leakdiff/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Shizoqua/leakdiff/tests.yml?branch=main&style=flat-square&label=tests&labelColor=0b0e24" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-3b7bff?style=flat-square&labelColor=0b0e24" alt="Licence: MIT"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.10%2B-7c5cff?style=flat-square&labelColor=0b0e24" alt="Python 3.10 or later"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/runtime%20dependencies-0-22d39a?style=flat-square&labelColor=0b0e24" alt="No runtime dependencies"></a>
+  <a href="https://shizoqua.github.io/leakdiff/"><img src="https://img.shields.io/badge/website-shizoqua.github.io%2Fleakdiff-ff4d7e?style=flat-square&labelColor=0b0e24" alt="Website"></a>
+</p>
+
+<p align="center">
+  <a href="https://shizoqua.github.io/leakdiff/">Website</a> ·
+  <a href="docs/tutorial-first-labels.md">Tutorial</a> ·
+  <a href="docs/run-format.md">Run format</a> ·
+  <a href="docs/labels-format.md">Labels format</a> ·
+  <a href="docs/DECISIONS.md">Design decisions</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
 **LeakDiff compares baseline and candidate retrieval runs and blocks a release if the candidate exposes private records to a role that was not authorised to see them.**
 

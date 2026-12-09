@@ -32,12 +32,12 @@ FONT_STACK = 'ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation M
 
 THEMES = {
     "dark": {
-        "bg": "#0f1722", "bar": "#19243a", "edge": "#243245", "text": "#c9d3df",
-        "dim": "#9fb0c3", "strong": "#e8edf3", "block": "#ff8b80", "dot": "#3a4a61",
+        "bg": "#070919", "bar": "#0b0e24", "edge": "#2a3058", "text": "#c9cee2",
+        "dim": "#a3a9c2", "strong": "#f1f3fa", "block": "#ff86a6", "dot": "#2a3058",
     },
     "light": {
         "bg": "#ffffff", "bar": "#f3f5f8", "edge": "#d0d7de", "text": "#3b4552",
-        "dim": "#5b6675", "strong": "#10151c", "block": "#b42318", "dot": "#c5ccd6",
+        "dim": "#5b6675", "strong": "#0b0e24", "block": "#c2185b", "dot": "#c5ccd6",
     },
 }
 
