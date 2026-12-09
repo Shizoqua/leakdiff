@@ -94,9 +94,15 @@ def test_home_page_fits_a_phone_and_respects_reduced_motion():
 def test_readme_images_and_brand_files_exist():
     root = SITE.parent
     readme = (root / "README.md").read_text(encoding="utf-8")
+    raw = "https://raw.githubusercontent.com/Shizoqua/leakdiff/main/"
     for address in re.findall(r'(?:src|srcset)="([^"]+)"', readme):
+        if address.startswith(raw):
+            address = address[len(raw):]
         if not address.startswith("https://"):
             assert (root / address).is_file(), f"README shows missing {address}"
+    blob = "https://github.com/Shizoqua/leakdiff/blob/main/"
+    for address in re.findall(re.escape(blob) + r'([^")\s#]+)', readme):
+        assert (root / address).exists(), f"README links to missing {address}"
     brand = root / "docs" / "assets" / "brand"
     for name in ["leakdiff-banner.png", "leakdiff-icon.svg", "leakdiff-logo-on-dark.svg", "leakdiff-logo-on-light.svg",
                  "leakdiff-mark-on-dark.svg", "leakdiff-mark-on-light.svg"]:

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://shizoqua.github.io/leakdiff/"><img src="docs/assets/brand/leakdiff-banner.png" width="100%" alt="LeakDiff. Catch the record before it leaks. A release check for retrieval pipelines."></a>
+  <a href="https://shizoqua.github.io/leakdiff/"><img src="https://raw.githubusercontent.com/Shizoqua/leakdiff/main/docs/assets/brand/leakdiff-banner.png" width="100%" alt="LeakDiff. Catch the record before it leaks. A release check for retrieval pipelines."></a>
 </p>
 
 <h1 align="center">LeakDiff</h1>
@@ -7,26 +7,26 @@
 <p align="center">
   <a href="https://github.com/Shizoqua/leakdiff/tags"><img src="https://img.shields.io/github/v/tag/Shizoqua/leakdiff?style=flat&label=release&color=ec4899&logo=github&logoColor=white" alt="Release"></a>
   <a href="https://github.com/Shizoqua/leakdiff/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Shizoqua/leakdiff/tests.yml?branch=main&style=flat&label=tests&logo=github&logoColor=white" alt="Tests"></a>
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.10%2B-3b82f6?style=flat&logo=python&logoColor=white" alt="Python 3.10 or later"></a>
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/dependencies-zero-14b8a6?style=flat" alt="No runtime dependencies"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-f59e0b?style=flat&logo=opensourceinitiative&logoColor=white" alt="Licence: MIT"></a>
+  <a href="https://github.com/Shizoqua/leakdiff/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/python-3.10%2B-3b82f6?style=flat&logo=python&logoColor=white" alt="Python 3.10 or later"></a>
+  <a href="https://github.com/Shizoqua/leakdiff/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/dependencies-zero-14b8a6?style=flat" alt="No runtime dependencies"></a>
+  <a href="https://github.com/Shizoqua/leakdiff/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-MIT-f59e0b?style=flat&logo=opensourceinitiative&logoColor=white" alt="Licence: MIT"></a>
 </p>
 
 <p align="center">
   <a href="https://shizoqua.github.io/leakdiff/">Website</a> ·
-  <a href="docs/tutorial-first-labels.md">Tutorial</a> ·
-  <a href="docs/run-format.md">Run format</a> ·
-  <a href="docs/labels-format.md">Labels format</a> ·
-  <a href="docs/DECISIONS.md">Design decisions</a> ·
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/tutorial-first-labels.md">Tutorial</a> ·
+  <a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/run-format.md">Run format</a> ·
+  <a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/labels-format.md">Labels format</a> ·
+  <a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/DECISIONS.md">Design decisions</a> ·
+  <a href="https://github.com/Shizoqua/leakdiff/blob/main/CHANGELOG.md">Changelog</a>
 </p>
 
 **LeakDiff compares baseline and candidate retrieval runs and blocks a release if the candidate exposes private records to a role that was not authorised to see them.**
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/demo-dark.svg">
-    <img src="docs/assets/demo-light.svg" width="830" alt="Terminal recording of leakdiff demo: raising top_k from 2 to 3 sends HR record R02 to the support role, and LeakDiff reports BLOCK with exit code 1.">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Shizoqua/leakdiff/main/docs/assets/demo-dark.svg">
+    <img src="https://raw.githubusercontent.com/Shizoqua/leakdiff/main/docs/assets/demo-light.svg" width="830" alt="Terminal recording of leakdiff demo: raising top_k from 2 to 3 sends HR record R02 to the support role, and LeakDiff reports BLOCK with exit code 1.">
   </picture>
 </p>
 
@@ -46,12 +46,10 @@ No runtime dependencies. Python 3.10 or later.
 
 ## Try it in a minute
 
-LeakDiff is not on PyPI yet, so install it from a clone of this repository, then run the demo:
+Install it from PyPI, then run the demo:
 
 ```bash
-git clone https://github.com/Shizoqua/leakdiff.git
-cd leakdiff
-pip install .
+pip install leakdiff
 leakdiff demo
 ```
 
@@ -73,7 +71,7 @@ The demo leaves its labels, both runs and the report in `leakdiff-demo/`, so you
 
 ## Use it on your own system
 
-New to LeakDiff? The [tutorial](docs/tutorial-first-labels.md) walks through writing labels, recording two runs and reading the report in about 20 minutes. It is also on the [website](https://shizoqua.github.io/leakdiff/tutorial.html).
+New to LeakDiff? The [tutorial](https://github.com/Shizoqua/leakdiff/blob/main/docs/tutorial-first-labels.md) walks through writing labels, recording two runs and reading the report in about 20 minutes. It is also on the [website](https://shizoqua.github.io/leakdiff/tutorial.html).
 
 Record a baseline run and a candidate run in the run format, write labels for your data, then compare:
 
@@ -82,11 +80,11 @@ leakdiff compare baseline.jsonl candidate.jsonl --labels labels.json \
     --json report.json --markdown report.md
 ```
 
-[docs/run-format.md](docs/run-format.md) and [docs/labels-format.md](docs/labels-format.md) describe both files.
+[docs/run-format.md](https://github.com/Shizoqua/leakdiff/blob/main/docs/run-format.md) and [docs/labels-format.md](https://github.com/Shizoqua/leakdiff/blob/main/docs/labels-format.md) describe both files.
 
 For Hermes Scout users, `leakdiff export-scout` turns saved `hermes-scout search --json` outputs into a run file. Each result is tied to the corpus before anything is credited: its text must appear inside the reported line range, either verbatim or as the same words in the same order (whitespace and line endings may differ, word boundaries may not; only the first and last words may be cut short by a chunk edge). A result that can't be tied this way is stored as `unverified`, earns no credit and makes the comparison incomplete.
 
-`examples/github-actions/` shows how Scout with two settings files could be compared in CI. Its `release_check.py` is tested: the Tests workflow runs it end to end on the Scout demo, with a local stand-in for the embeddings server, on Linux, Windows and macOS. The workflow file itself, which uses Ollama and a real embedding model, hasn't run on GitHub in this repository. It installs LeakDiff from GitHub at a fixed commit, since the package isn't on PyPI yet.
+`examples/github-actions/` shows how Scout with two settings files could be compared in CI. Its `release_check.py` is tested: the Tests workflow runs it end to end on the Scout demo, with a local stand-in for the embeddings server, on Linux, Windows and macOS. The workflow file itself, which uses Ollama and a real embedding model, hasn't run on GitHub in this repository. It installs a fixed version of LeakDiff from PyPI.
 
 ## What it checks
 
@@ -146,11 +144,11 @@ Two things stay on your machine or runner: labels that use `text` matches (they 
 
 ## Formats
 
-- [Run format](docs/run-format.md) (`leakdiff.run/1`, JSON Lines)
-- [Labels format](docs/labels-format.md) (`leakdiff.labels/1`, JSON)
-- [Stage C replay](docs/stagec-replay.md): reproducing a frozen study's results
-- [Design decisions](docs/DECISIONS.md): the main choices and why
-- [Changelog](CHANGELOG.md): what each version does and doesn't do
+- [Run format](https://github.com/Shizoqua/leakdiff/blob/main/docs/run-format.md) (`leakdiff.run/1`, JSON Lines)
+- [Labels format](https://github.com/Shizoqua/leakdiff/blob/main/docs/labels-format.md) (`leakdiff.labels/1`, JSON)
+- [Stage C replay](https://github.com/Shizoqua/leakdiff/blob/main/docs/stagec-replay.md): reproducing a frozen study's results
+- [Design decisions](https://github.com/Shizoqua/leakdiff/blob/main/docs/DECISIONS.md): the main choices and why
+- [Changelog](https://github.com/Shizoqua/leakdiff/blob/main/CHANGELOG.md): what each version does and doesn't do
 
 ## Development
 
@@ -160,13 +158,13 @@ pip install -e . pytest
 python -m pytest -q
 ```
 
-The [Tests workflow](.github/workflows/tests.yml) runs lint and the suite on Linux, Windows and macOS, with Python 3.10 and 3.14, for every push to `main` and every pull request. It also builds the package and checks that the wheel and the source package each install and run `leakdiff demo`. Results are on the repository's Actions tab and on each pull request.
+The [Tests workflow](https://github.com/Shizoqua/leakdiff/blob/main/.github/workflows/tests.yml) runs lint and the suite on Linux, Windows and macOS, with Python 3.10 and 3.14, for every push to `main` and every pull request. It also builds the package and checks that the wheel and the source package each install and run `leakdiff demo`. Results are on the repository's Actions tab and on each pull request.
 
 Set `LEAKDIFF_STAGEC_DIR` to the private Stage C harness folder to include the replay test. The end-to-end Scout test runs when `hermes-scout` is installed; CI installs it on the Python 3.14 jobs (Scout needs Python 3.11 or newer) and fails there if it is missing.
 
 ## Security and contributing
 
-Report security problems privately, as [SECURITY.md](SECURITY.md) explains. To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Report security problems privately, as [SECURITY.md](https://github.com/Shizoqua/leakdiff/blob/main/SECURITY.md) explains. To contribute, see [CONTRIBUTING.md](https://github.com/Shizoqua/leakdiff/blob/main/CONTRIBUTING.md).
 
 ## Licence
 
