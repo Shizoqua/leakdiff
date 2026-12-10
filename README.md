@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://shizoqua.github.io/leakdiff/"><img src="https://raw.githubusercontent.com/Shizoqua/leakdiff/main/docs/assets/brand/leakdiff-banner.png" width="100%" alt="LeakDiff. Catch the record before it leaks. A release check for retrieval pipelines."></a>
+  <a href="https://shizoqua.github.io/leakdiff/"><img src="https://raw.githubusercontent.com/Shizoqua/leakdiff/main/docs/assets/brand/leakdiff-banner.svg" width="100%" alt="LeakDiff. Catch the record before it leaks. A release check for retrieval pipelines."></a>
 </p>
 
 <h1 align="center">LeakDiff</h1>
