@@ -9,7 +9,8 @@ The mark is a capital D cut into three bands. A piece of the middle band has sli
 | `leakdiff-mark-on-dark.svg` | Dark backgrounds, where there is no room for the name. |
 | `leakdiff-mark-on-light.svg` | Light backgrounds, where there is no room for the name. |
 | `leakdiff-icon.svg` | App icons and browser tabs. The mark on a navy tile. |
-| `leakdiff-banner.png` | The top of the README. 3200 by 1240 pixels. |
+| `leakdiff-banner.svg` | The top of the README. Moving: records travel to a gate that stops the forbidden ones. Built by `tools/make_banner_svg.py`. |
+| `leakdiff-banner.png` | The same banner as a still picture, for places that cannot show an animation. 3200 by 1240 pixels. |
 
 The name is drawn as outlines, so the files look the same on every machine.
 

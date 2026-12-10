@@ -104,8 +104,16 @@ def test_readme_images_and_brand_files_exist():
     for address in re.findall(re.escape(blob) + r'([^")\s#]+)', readme):
         assert (root / address).exists(), f"README links to missing {address}"
     brand = root / "docs" / "assets" / "brand"
-    for name in ["leakdiff-banner.png", "leakdiff-icon.svg", "leakdiff-logo-on-dark.svg", "leakdiff-logo-on-light.svg",
+    for name in ["leakdiff-banner.png", "leakdiff-banner.svg", "leakdiff-icon.svg", "leakdiff-logo-on-dark.svg", "leakdiff-logo-on-light.svg",
                  "leakdiff-mark-on-dark.svg", "leakdiff-mark-on-light.svg"]:
         assert (brand / name).is_file(), f"{name} is missing from docs/assets/brand/"
     for svg in brand.glob("*.svg"):
         assert "<text" not in svg.read_text(encoding="utf-8"), f"{svg.name} must not depend on an installed font"
+
+
+def test_readme_banner_moves_and_has_a_still_version():
+    banner = (SITE.parent / "docs" / "assets" / "brand" / "leakdiff-banner.svg").read_text(encoding="utf-8")
+    assert "@keyframes" in banner
+    assert "prefers-reduced-motion" in banner, "the moving banner needs a still version"
+    readme = (SITE.parent / "README.md").read_text(encoding="utf-8")
+    assert "docs/assets/brand/leakdiff-banner.svg" in readme
