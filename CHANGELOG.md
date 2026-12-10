@@ -2,6 +2,13 @@
 
 All notable changes to LeakDiff are listed here. Versions follow [Semantic Versioning](https://semver.org/); while the version starts with 0, a minor release may change formats or results.
 
+## Unreleased
+
+- The website demo is simpler: two panels joined by one arrow. The first shows what the support assistant reads before and after the change, and the rule that the support role must never see R02. The second shows the usual answer test passing while LeakDiff blocks. It plays while it is on screen, pauses when it is not, and has Pause and Replay buttons.
+- The records in the website's moving background travel more slowly, and the forbidden one is drawn in the same red as in the demo.
+- The README banner moves. Records travel to a gate that stops four forbidden ones in turn. It is built by `tools/make_banner_svg.py`, and people who have asked for less motion see a still picture.
+- The downloads badge is removed from the README.
+
 ## 0.1.1 (9 December 2026)
 
 The first release on PyPI: `pip install leakdiff`. The package code is the same as 0.1.0; this release adds the project's documentation, website and look, and the publishing workflow.
