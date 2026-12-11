@@ -7,10 +7,12 @@ Usage:
 Writes docs/assets/brand/leakdiff-banner.svg. The three packages are only needed to run this
 script; LeakDiff itself still has no runtime dependencies.
 
-Record codes travel along three lanes towards a gate. Four forbidden records (R02, R05, R06 and
-R08) are stopped there in turn, each with a ring and a "BLOCKED" label naming it. All text is drawn
-as outlines from the fonts in site/assets/fonts, so the file looks the same on every machine and
-holds no text that needs a font. People who have asked for less motion see one still picture.
+The banner is an illustration of the CI check, not of anything that happens at run time. Record
+codes travel along three lanes towards the point where the check sits. Four forbidden records (R02,
+R05, R06 and R08) reach it in turn, and each time the check blocks the candidate change that
+carries the record, with a ring and a "BLOCKED IN CI" label naming it. All text is drawn as outlines
+from the fonts in site/assets/fonts, so the file looks the same on every machine and holds no text
+that needs a font. People who have asked for less motion see one still picture.
 """
 
 from __future__ import annotations
@@ -33,20 +35,20 @@ OUT = ROOT / "docs" / "assets" / "brand" / "leakdiff-banner.svg"
 W, H = 1600, 620
 C = {"blue": "#3B7BFF", "violet": "#7C5CFF", "amber": "#F5A524", "green": "#22D39A", "teal": "#19C2B0", "red": "#D16262"}
 LANES = [420, 474.5, 529]
-GATE = 895          # x of the gate
-STOP = 850          # a forbidden record stops with its centre here
+GATE = 895          # x of the line where the CI check sits
+STOP = 850          # a forbidden record is shown held with its centre here
 PERIOD = 26.0       # seconds for a record to cross the banner
 FROM, TO = -120, 1720
 SPEED = (TO - FROM) / PERIOD
 
 # (code, colour, x in the still picture, seconds into its run when the banner loads)
-# The lanes are out of step, so no record crosses the gate while a forbidden one is being stopped.
+# The lanes are out of step, so no record crosses the line while a forbidden one is being held.
 PLAN = [
     [("R01", "blue", 160, 5.23), ("R05", "red", 600, 24.73), ("R11", "amber", 1487, 11.73), ("F12", "violet", 1215, 18.23)],
     [("R02", "red", 840, 7.4), ("R04", "blue", 1087, 13.9), ("R06", "red", 400, 20.4), ("R11", "amber", 1375, 0.9)],
     [("R08", "red", 470, 16.07), ("R07", "violet", 200, 22.57), ("F08", "green", 655, 3.07), ("R09", "teal", 1119, 9.57)],
 ]
-STILL_BLOCKED = "R02"  # the one shown stopped in the still picture
+STILL_BLOCKED = "R02"  # the one shown blocked in the still picture
 
 
 class Face:
@@ -130,7 +132,7 @@ def build() -> str:
                 f'fill-opacity="{".5" if red else ".33"}" stroke="{c}" stroke-width="1.6"/></g>'
                 f'<use href="#t-{code}" fill="#fff"/></g>')
             if red:
-                said = f"BLOCKED · {code}"
+                said = f"BLOCKED IN CI · {code}"
                 sx = GATE - mono.width(said, 15, .12) / 2 + 15 * .12 / 2
                 hidden = "" if code == STILL_BLOCKED else ' opacity="0"'
                 blocks.append(
@@ -141,7 +143,7 @@ def build() -> str:
                     f'<path class="said" style="animation-delay:-{d}s" fill="#e08a8a" d="{mono.path(said, 15, sx, 354, .12)}"{hidden}/>')
         lanes.append(f'<g transform="translate(0 {y})">' + "".join(parts) + "</g>")
 
-    ev = (STOP - FROM) / SPEED / PERIOD * 100  # percent of the run at which a forbidden record reaches the gate
+    ev = (STOP - FROM) / SPEED / PERIOD * 100  # percent of the run at which a forbidden record reaches the line
     css = (
         f".mv{{animation:mv {PERIOD}s linear infinite}}"
         f"@keyframes mv{{from{{transform:translateX({FROM}px)}}to{{transform:translateX({TO}px)}}}}"
