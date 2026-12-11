@@ -22,4 +22,4 @@ In the issue tracker, pull requests, discussions, and anywhere else you act on b
 
 ## Reporting
 
-Write to the maintainer through GitHub, or use the private security report form on the repository's Security tab if the matter is sensitive. Reports are handled in confidence. The maintainer may edit or remove contributions, or block people who break these rules, and will explain why to the person concerned where that is safe.
+Report a problem privately with the [private report form](https://github.com/Shizoqua/leakdiff/security/advisories/new) on the repository's Security tab. Only the maintainer can read what you send there. Say that it is a conduct report. Reports are handled in confidence. The maintainer may edit or remove contributions, or block people who break these rules, and will explain why to the person concerned where that is safe.

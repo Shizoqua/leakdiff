@@ -74,8 +74,9 @@ def is_item_id(value: Any) -> bool:
 def source_id(path: str, key: str) -> str:
     """Opaque ID for a source path, keyed by the labels digest so it is stable for one labels file.
 
-    It hides the name from readers of runs and reports; it is not a secret (anyone holding the labels
-    can recompute it, which is how a team maps an ID back to its file locally).
+    It hides the name from a casual reader of runs and reports. It is not a secret: the key is the
+    labels digest, which every run and report prints, so anyone with a run or report can test a
+    guessed file name. That is also how a team maps an ID back to its file locally.
     """
     digest = hmac.new(bytes.fromhex(key), path.encode("utf-8"), hashlib.sha256).hexdigest()
     return "s-" + digest[:16]

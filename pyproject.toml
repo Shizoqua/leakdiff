@@ -33,6 +33,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://shizoqua.github.io/leakdiff/"
+Documentation = "https://github.com/Shizoqua/leakdiff/tree/main/docs"
 Repository = "https://github.com/Shizoqua/leakdiff"
 Issues = "https://github.com/Shizoqua/leakdiff/issues"
 Changelog = "https://github.com/Shizoqua/leakdiff/blob/main/CHANGELOG.md"
