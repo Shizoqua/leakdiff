@@ -95,6 +95,6 @@ Three limits, so that nobody reads more into it:
 - **It catches mistakes.** The candidate run is recorded by the pull request's own code. A reviewer still has to read that code.
 - **Its scope is one pipeline change.** A change to the corpus, the labels or the questions is reported as INCOMPLETE, because the baseline no longer describes the same test.
 
-To use it in your own repository, copy this folder and the workflow file, then change one line of the workflow: the install line, which is marked. It becomes `python -m pip install leakdiff==0.2.0`.
+To use it in your own repository, copy this folder and the workflow file, then change one line of the workflow: the install line, which is marked. It becomes `python -m pip install leakdiff==0.3.0`.
 
 Raw captures of what a real pipeline retrieved are private. Review a run file or a report before you share it.
