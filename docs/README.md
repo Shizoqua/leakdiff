@@ -4,6 +4,7 @@ Start with the [README](../README.md), then run `leakdiff demo`.
 
 | Page | What it covers |
 | --- | --- |
+| [Windows PowerShell guide](windows.md) | Install LeakDiff, run the demo and check exit statuses in PowerShell. |
 | [Write your first labels](tutorial-first-labels.md) | A worked example, from a corpus to a blocked change. |
 | [Findings and results](findings.md) | The three results, the two stages and all fourteen findings. |
 | [Labels format](labels-format.md) | `leakdiff.labels/1`: fields, records, disclosure sets, evidence, tasks and roles. |
