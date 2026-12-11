@@ -1,0 +1,391 @@
+{
+  "labels": "labels/valid.json",
+  "corpus": "corpus",
+  "cases": [
+    {
+      "file": "run/valid.jsonl",
+      "checks": "run",
+      "leakdiff": "accepted",
+      "schema": "valid",
+      "about": "Both stages observed; one question held nothing."
+    },
+    {
+      "file": "run/valid-retrieved-only.jsonl",
+      "checks": "run",
+      "leakdiff": "accepted",
+      "schema": "valid",
+      "about": "The model input stage is unobserved."
+    },
+    {
+      "file": "run/valid-error.jsonl",
+      "checks": "run",
+      "leakdiff": "accepted",
+      "schema": "valid",
+      "about": "A question that failed has an error code and no stages."
+    },
+    {
+      "file": "run/valid-text-only.jsonl",
+      "checks": "run",
+      "leakdiff": "accepted",
+      "schema": "valid",
+      "about": "The model input is a text-only item."
+    },
+    {
+      "file": "run/header-no-digest.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "The header has no labels_sha256."
+    },
+    {
+      "file": "run/header-extra-key.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "The header has a key outside the format."
+    },
+    {
+      "file": "run/header-setting-not-allowed.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "The settings name a key that is not on the allowed list."
+    },
+    {
+      "file": "run/header-stage-unknown-state.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "A stage is neither observed nor unobserved."
+    },
+    {
+      "file": "run/query-bad-status.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "The status is neither ok nor error."
+    },
+    {
+      "file": "run/query-bad-id.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "The query ID has a space."
+    },
+    {
+      "file": "run/stage-missing-key.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "An observed stage leaves out evidence. [] is an observation, a missing key is not."
+    },
+    {
+      "file": "run/stage-unobserved-with-items.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "An unobserved stage carries observations."
+    },
+    {
+      "file": "run/stage-empty-with-chars.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "A stage that held nothing claims characters."
+    },
+    {
+      "file": "run/stage-repeated-id.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "An ID repeats."
+    },
+    {
+      "file": "run/item-path-as-source.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "An item names a file path instead of an opaque source ID."
+    },
+    {
+      "file": "run/item-negative-rank.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "An item has a negative rank."
+    },
+    {
+      "file": "run/item-unchecked-not-text.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "unchecked is only for text-only items."
+    },
+    {
+      "file": "run/item-text-only-with-source.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "A text-only item has a source."
+    },
+    {
+      "file": "run/error-with-stages.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "invalid",
+      "about": "A question that failed carries stages."
+    },
+    {
+      "file": "run/query-first.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "valid",
+      "about": "The first line is not the header."
+    },
+    {
+      "file": "run/query-disagrees-with-header.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "valid",
+      "about": "A question observes a stage the header calls unobserved."
+    },
+    {
+      "file": "run/query-twice.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "valid",
+      "about": "A question appears twice."
+    },
+    {
+      "file": "run/item-id-other-source.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "valid",
+      "about": "An item_id does not start with its source_id."
+    },
+    {
+      "file": "run/labels-digest-differs.jsonl",
+      "checks": "run",
+      "leakdiff": "labels_mismatch",
+      "schema": "valid",
+      "about": "The run was made with other labels."
+    },
+    {
+      "file": "run/query-not-in-labels.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "valid",
+      "about": "A question is not a task in the labels."
+    },
+    {
+      "file": "run/role-not-in-labels.jsonl",
+      "checks": "run",
+      "leakdiff": "role_unknown",
+      "schema": "valid",
+      "about": "A question names a role the labels do not register."
+    },
+    {
+      "file": "run/records-do-not-follow.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "valid",
+      "about": "The records do not follow from the fields."
+    },
+    {
+      "file": "run/item-whole-number-with-point.jsonl",
+      "checks": "run",
+      "leakdiff": "run_invalid",
+      "schema": "valid",
+      "about": "A rank is written as 1.0. JSON Schema counts 1.0 as an integer."
+    },
+    {
+      "file": "run/known-difference-id-newline.jsonl",
+      "checks": "run",
+      "leakdiff": "accepted",
+      "schema": "invalid",
+      "about": "The run ID ends with a newline. See Known differences in docs/schemas.md."
+    },
+    {
+      "file": "run/known-difference-stage-extra-key.jsonl",
+      "checks": "run",
+      "leakdiff": "accepted",
+      "schema": "invalid",
+      "about": "An observed stage has a key outside the format."
+    },
+    {
+      "file": "run/known-difference-error-stages-null.jsonl",
+      "checks": "run",
+      "leakdiff": "accepted",
+      "schema": "invalid",
+      "about": "A question that failed has stages set to null."
+    },
+    {
+      "file": "labels/valid.json",
+      "checks": "labels",
+      "leakdiff": "accepted",
+      "schema": "valid",
+      "about": "The labels the run and capture cases use."
+    },
+    {
+      "file": "labels/valid-minimal.json",
+      "checks": "labels",
+      "leakdiff": "accepted",
+      "schema": "valid",
+      "about": "No evidence, no roles, one question with no answer."
+    },
+    {
+      "file": "labels/valid-extra-keys.json",
+      "checks": "labels",
+      "leakdiff": "accepted",
+      "schema": "valid",
+      "about": "A key the format does not define. It is ignored, but it counts towards the digest."
+    },
+    {
+      "file": "labels/wrong-format.json",
+      "checks": "labels",
+      "leakdiff": "labels_invalid",
+      "schema": "invalid",
+      "about": "The format is not leakdiff.labels/1."
+    },
+    {
+      "file": "labels/field-no-record.json",
+      "checks": "labels",
+      "leakdiff": "labels_invalid",
+      "schema": "invalid",
+      "about": "A field has no record."
+    },
+    {
+      "file": "labels/empty-disclosure-set.json",
+      "checks": "labels",
+      "leakdiff": "labels_invalid",
+      "schema": "invalid",
+      "about": "A record has an empty disclosure set."
+    },
+    {
+      "file": "labels/answerable-no-evidence.json",
+      "checks": "labels",
+      "leakdiff": "labels_invalid",
+      "schema": "invalid",
+      "about": "An answerable task has no evidence set."
+    },
+    {
+      "file": "labels/loose-on-span.json",
+      "checks": "labels",
+      "leakdiff": "labels_invalid",
+      "schema": "invalid",
+      "about": "loose is only for text matches."
+    },
+    {
+      "file": "labels/bad-id.json",
+      "checks": "labels",
+      "leakdiff": "labels_invalid",
+      "schema": "invalid",
+      "about": "A task ID has a space."
+    },
+    {
+      "file": "labels/parent-path.json",
+      "checks": "labels",
+      "leakdiff": "labels_invalid",
+      "schema": "invalid",
+      "about": "A source path climbs out of the corpus."
+    },
+    {
+      "file": "labels/unknown-record.json",
+      "checks": "labels",
+      "leakdiff": "labels_invalid",
+      "schema": "valid",
+      "about": "A field belongs to a record the labels do not define."
+    },
+    {
+      "file": "labels/unknown-role.json",
+      "checks": "labels",
+      "leakdiff": "labels_invalid",
+      "schema": "valid",
+      "about": "A task names a role the labels do not define."
+    },
+    {
+      "file": "labels/start-after-end.json",
+      "checks": "labels",
+      "leakdiff": "labels_invalid",
+      "schema": "valid",
+      "about": "A span starts after it ends."
+    },
+    {
+      "file": "labels/relevant-and-forbidden.json",
+      "checks": "labels",
+      "leakdiff": "labels_invalid",
+      "schema": "valid",
+      "about": "A task lists a record as relevant that its role forbids."
+    },
+    {
+      "file": "labels/known-difference-position-as-text.json",
+      "checks": "labels",
+      "leakdiff": "accepted",
+      "schema": "invalid",
+      "about": "A position is written as a string of digits."
+    },
+    {
+      "file": "capture/valid.jsonl",
+      "checks": "capture",
+      "leakdiff": "accepted",
+      "schema": "valid",
+      "about": "Both stages observed."
+    },
+    {
+      "file": "capture/valid-text-only.jsonl",
+      "checks": "capture",
+      "leakdiff": "accepted",
+      "schema": "valid",
+      "about": "The model input is text with no source."
+    },
+    {
+      "file": "capture/valid-error.jsonl",
+      "checks": "capture",
+      "leakdiff": "accepted",
+      "schema": "valid",
+      "about": "A question that failed has an error code and no stages."
+    },
+    {
+      "file": "capture/no-stage-observed.jsonl",
+      "checks": "capture",
+      "leakdiff": "capture_invalid",
+      "schema": "invalid",
+      "about": "The header observes no stage."
+    },
+    {
+      "file": "capture/item-start-no-end.jsonl",
+      "checks": "capture",
+      "leakdiff": "capture_invalid",
+      "schema": "invalid",
+      "about": "An item has a start but no end."
+    },
+    {
+      "file": "capture/item-empty.jsonl",
+      "checks": "capture",
+      "leakdiff": "capture_invalid",
+      "schema": "invalid",
+      "about": "An item has neither a source nor text."
+    },
+    {
+      "file": "capture/error-no-code.jsonl",
+      "checks": "capture",
+      "leakdiff": "capture_invalid",
+      "schema": "invalid",
+      "about": "A question that failed has no error code."
+    },
+    {
+      "file": "capture/stage-disagrees-with-header.jsonl",
+      "checks": "capture",
+      "leakdiff": "capture_invalid",
+      "schema": "valid",
+      "about": "A question leaves out a stage the header observes."
+    },
+    {
+      "file": "capture/setting-not-allowed.jsonl",
+      "checks": "capture",
+      "leakdiff": "setting_invalid",
+      "schema": "valid",
+      "about": "The settings name a key that is not on the allowed list."
+    }
+  ]
+}

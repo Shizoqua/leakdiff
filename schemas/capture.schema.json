@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "leakdiff.capture/1 line",
+  "description": "One line of a LeakDiff capture, the private file that Recorder.write_capture writes and leakdiff import-capture reads. A capture holds raw text: keep it private. This schema checks one line at a time. It cannot check that the first line is the header, that each query line agrees with the header's stages, or that the header's settings are on the allowed list. LeakDiff checks those.",
+  "oneOf": [
+    {"$ref": "#/$defs/header"},
+    {"$ref": "#/$defs/query"}
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:#+=~-]{0,119}(?![\\s\\S])"
+    },
+    "count": {"type": "integer", "minimum": 0},
+    "path": {
+      "description": "A relative path with no control characters and no .. part, 1 to 1024 characters.",
+      "type": "string",
+      "pattern": "^(?!/)(?!(?:[\\s\\S]*/)?\\.\\.(?:/|(?![\\s\\S])))[^\\x00-\\x1f]{1,1024}(?![\\s\\S])"
+    },
+    "stage_state": {"enum": ["observed", "unobserved"]},
+    "header": {
+      "type": "object",
+      "properties": {
+        "kind": {"const": "header"},
+        "format": {"const": "leakdiff.capture/1"},
+        "run_id": {"$ref": "#/$defs/id"},
+        "system": {"type": "object"},
+        "stages": {
+          "type": "object",
+          "properties": {
+            "retrieved": {"$ref": "#/$defs/stage_state"},
+            "model_input": {"$ref": "#/$defs/stage_state"}
+          },
+          "required": ["retrieved", "model_input"],
+          "additionalProperties": false,
+          "anyOf": [
+            {"properties": {"retrieved": {"const": "observed"}}},
+            {"properties": {"model_input": {"const": "observed"}}}
+          ]
+        }
+      },
+      "required": ["kind", "format", "run_id", "stages"],
+      "additionalProperties": false
+    },
+    "item": {
+      "type": "object",
+      "properties": {
+        "source": {"$ref": "#/$defs/path"},
+        "start": {"$ref": "#/$defs/count"},
+        "end": {"$ref": "#/$defs/count"},
+        "text": {"type": "string"},
+        "rank": {"$ref": "#/$defs/count"},
+        "item_id": {"type": "string"},
+        "truncated": {"type": "boolean"}
+      },
+      "additionalProperties": false,
+      "dependentRequired": {"start": ["end", "source"], "end": ["start"]},
+      "anyOf": [
+        {"required": ["source"]},
+        {"required": ["text"], "properties": {"text": {"minLength": 1}}}
+      ]
+    },
+    "stage": {
+      "description": "The items of an observed stage, or null for an unobserved one.",
+      "type": ["array", "null"],
+      "items": {"$ref": "#/$defs/item"}
+    },
+    "query": {
+      "type": "object",
+      "properties": {
+        "kind": {"const": "query"},
+        "query_id": {"$ref": "#/$defs/id"},
+        "status": {"enum": ["ok", "error"]},
+        "role": {"$ref": "#/$defs/id"},
+        "error_code": {"$ref": "#/$defs/id"},
+        "stages": {
+          "type": "object",
+          "properties": {
+            "retrieved": {"$ref": "#/$defs/stage"},
+            "model_input": {"$ref": "#/$defs/stage"}
+          },
+          "required": ["retrieved", "model_input"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["kind", "query_id", "status"],
+      "additionalProperties": false,
+      "if": {"properties": {"status": {"const": "ok"}}},
+      "then": {"required": ["stages"], "not": {"required": ["error_code"]}},
+      "else": {"required": ["error_code"], "not": {"required": ["stages"]}}
+    }
+  }
+}
