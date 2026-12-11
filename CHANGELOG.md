@@ -2,6 +2,15 @@
 
 All notable changes to LeakDiff are listed here. Versions follow [Semantic Versioning](https://semver.org/); while the version starts with 0, a minor release may change formats or results.
 
+## Unreleased
+
+For the Hermes Agent plugin. Every run that 0.2.0 accepts gives the same result, report and printed lines: a regression set of 354 comparisons checks this against 0.2.0.
+
+- `Recorder` records a run from inside a Python application and writes a run file. Matching happens in memory, so the run file holds no text. `compare_files` returns the same report as `leakdiff compare --json`. [Record from Python](docs/python-api.md) shows both.
+- A run can hold text with no source, such as the request an agent sent to its model. Labels are looked for inside it, and the headline says the stage was matched by text. Text cut short, or text that position labels could not be looked for in, is incomplete (`partial_content`, the fourteenth finding). See decision 18.
+- `leakdiff import-capture` turns a private `leakdiff.capture/1` file, written by `Recorder.write_capture`, into a run file.
+- `leakdiff compare --json -` prints the JSON report instead of the Markdown one.
+
 ## 0.2.0 (11 December 2026)
 
 This release makes the demo, the docs and the website say only what the tool does, and adds a quickstart that anyone can run. `leakdiff compare` gives the same result and exit code as 0.1.1 for every valid input.

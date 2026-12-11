@@ -138,6 +138,14 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Cost.** Updates wait for the maintainer.
 
+## 18. Text with no source is matched by its passages, and says so
+
+**Decision.** A run may hold text with no source, such as the request an agent sent to its model. Text labels are looked for in it as usual. A position label is looked for by its passage, read from the corpus, after lower-casing and collapsing whitespace. Text cut short by its host, or text in which some position labels could not be looked for because their sources were missing from the corpus, makes the comparison of that question incomplete (`partial_content`). A stage that held such text is named in the report under `stages_matched_by_text` and in the headline.
+
+**Why.** Agents and hosted tools often show what went to the model only as text. Without this, every such run was incomplete, so LeakDiff could not be used where the model input matters most. Doubt still never passes: cut or unchecked text is incomplete.
+
+**Cost.** Matching by passage misses a value that the prompt rewrote, escaped, split or reordered. A value is found only as it appears in the corpus. The headline says when a stage was matched by text so that a reader does not take it for a match by position. Runs with no text-only items are compared exactly as before: the regression set in `tests/regression_0_2_0/` checks 354 comparisons against 0.2.0.
+
 ## Changes to results and printed lines
 
 | Release | Change | Decision |
@@ -145,3 +153,4 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 | 0.2.0 | The headline of a pass or a block names a stage that was unobserved in both runs. The result and the exit code are unchanged. | 12 |
 | 0.2.0 | A report path that can't be written exits 2 with a message. It was a traceback with exit code 1. | 13 |
 | 0.2.0 | `leakdiff demo` shows four scenarios with a computed ranking. `leakdiff compare` is unchanged for every valid input. | 14 |
+| Unreleased | Run files may hold text-only items, which 0.2.0 refuses as invalid. Every run that 0.2.0 accepts gives the same result, report and printed lines. | 18 |

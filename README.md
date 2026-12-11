@@ -140,7 +140,7 @@ They answer different questions, and LeakDiff does not replace the others.
 
 ## Findings
 
-The main findings are below. [docs/findings.md](https://github.com/Shizoqua/leakdiff/blob/main/docs/findings.md) lists all thirteen and says exactly what blocks and what does not.
+The main findings are below. [docs/findings.md](https://github.com/Shizoqua/leakdiff/blob/main/docs/findings.md) lists all fourteen and says exactly what blocks and what does not.
 
 | Finding | Result | When |
 | --- | --- | --- |
