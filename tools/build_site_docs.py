@@ -3,7 +3,9 @@
     python tools/build_site_docs.py
 
 Standard library only. It understands the small part of Markdown the docs use: headings, paragraphs,
-bold, inline code, links, bullet lists, tables and fenced code blocks. Links to other files in the
+bold, inline code, links, bullet lists, tables and fenced code blocks. Wide tables and code blocks
+scroll sideways inside their own box, with a shadow at the edge where more is hidden, and each code
+block gets a Copy button when JavaScript is on. Links to other files in the
 repository become links to them on GitHub. A test rebuilds each page and fails if the committed
 copy differs, so the website and docs/ can't drift apart.
 """
@@ -50,18 +52,32 @@ p,li{color:var(--ink-2)}
 strong{color:var(--ink)}
 code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em;color:var(--ink)}
 :not(pre)>code{background:var(--panel-2);border:1px solid var(--line-2);border-radius:6px;padding:1px 6px}
-pre{background:#060816;border:1px solid var(--line-2);border-radius:14px;padding:18px 20px;overflow-x:auto;line-height:1.6;
+pre,.table{--edge:#060816;background:
+  linear-gradient(to right,var(--edge) 40%,transparent) left/36px 100% no-repeat local,
+  linear-gradient(to left,var(--edge) 40%,transparent) right/36px 100% no-repeat local,
+  linear-gradient(to right,rgba(141,177,255,.42),transparent) left/16px 100% no-repeat scroll,
+  linear-gradient(to left,rgba(141,177,255,.42),transparent) right/16px 100% no-repeat scroll,var(--edge)}
+pre{border:1px solid var(--line-2);border-radius:14px;padding:18px 20px;overflow-x:auto;line-height:1.6;
   box-shadow:0 0 40px rgba(124,92,255,.10)}
+pre:focus-visible,.table:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.code{position:relative}
+.code pre{padding-right:92px}
+.copy{position:absolute;top:8px;right:8px;min-width:64px;min-height:44px;padding:6px 14px;cursor:pointer;
+  font:500 13px "JetBrains Mono",ui-monospace,monospace;color:var(--ink-2);background:var(--panel-2);
+  border:1px solid var(--line-2);border-radius:9px}
+.copy:hover{color:#fff;border-color:var(--violet)}
 pre code{font-size:14px;color:var(--ink-2)}
-.table{overflow-x:auto;border:1px solid var(--line-2);border-radius:14px;margin:16px 0;background:var(--panel)}
+.table{--edge:#0b0e24;overflow-x:auto;border:1px solid var(--line-2);border-radius:14px;margin:16px 0}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
 th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
 th{background:rgba(124,92,255,.10);color:var(--ink-2);font-weight:600}
+td code{white-space:nowrap}
 tbody tr:last-child td{border-bottom:0}
 td{color:var(--ink-2)}
 footer{border-top:1px solid var(--line);padding:28px 24px;font-size:14px;color:var(--ink-3)}
 footer div{max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
-footer a{color:var(--ink-3);text-decoration:none}footer a:hover{color:#fff}
+footer span{display:flex;flex-wrap:wrap;gap:4px 24px}
+footer a{color:var(--ink-3);text-decoration:none;padding:6px 0}footer a:hover{color:#fff}
 """.strip()
 
 _D = "M20 14H56a50 50 0 0 1 0 100H20ZM41 35V93H56a29 29 0 0 0 0-58Z"
@@ -139,7 +155,7 @@ def to_html(markdown: str, source: str) -> tuple[str, str]:
                 block.append(lines[i])
                 i += 1
             cls = f' class="language-{escape(lang)}"' if lang else ""
-            out.append(f"<pre><code{cls}>{escape(chr(10).join(block))}</code></pre>")
+            out.append(f'<pre tabindex="0"><code{cls}>{escape(chr(10).join(block))}</code></pre>')
             i += 1
             continue
         if line.startswith("# "):
@@ -183,7 +199,7 @@ def page(markdown: str, source: str) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)} · LeakDiff</title>
-<meta name="description" content="A step-by-step guide to writing LeakDiff labels, recording two runs and reading the report.">
+<meta name="description" content="A step-by-step guide to writing LeakDiff labels, recording two runs and reading the report. All data in it is made up.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070919">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -195,9 +211,10 @@ def page(markdown: str, source: str) -> str:
 <nav aria-label="Main">
   <a class="mark" href="index.html" aria-label="LeakDiff home">{MARK}LeakDiff</a>
   <div class="links">
-    <a href="index.html">Home</a>
+    <a href="index.html#checks">What it checks</a>
+    <a href="index.html#demo">Run the demo</a>
+    <a href="index.html#ci">Use it in CI</a>
     <a href="tutorial.html" aria-current="page">Tutorial</a>
-    <a href="{REPO}/blob/main/docs/labels-format.md">Labels format</a>
     <a href="{REPO}">GitHub</a>
   </div>
 </nav>
@@ -205,7 +222,27 @@ def page(markdown: str, source: str) -> str:
 <!-- Built by tools/build_site_docs.py from {escape(source)}. Edit the Markdown, then rebuild. -->
 {body}
 </main>
-<footer><div><span>LeakDiff · MIT licence · by Lanre Shittu</span><a href="{REPO}/edit/main/{escape(source)}">Suggest a change to this page</a></div></footer>
+<footer><div><span>LeakDiff · MIT licence · by Lanre Shittu</span><span>
+<a href="{REPO}/blob/main/docs/run-format.md">Run format</a>
+<a href="{REPO}/blob/main/docs/labels-format.md">Labels format</a>
+<a href="{REPO}/blob/main/docs/findings.md">Findings</a>
+<a href="{REPO}/blob/main/docs/privacy.md">Privacy</a>
+<a href="{REPO}/blob/main/docs/DECISIONS.md">Design decisions</a>
+<a href="{REPO}/blob/main/CHANGELOG.md">Changelog</a>
+<a href="{REPO}/blob/main/SECURITY.md">Security</a>
+<a href="{REPO}/edit/main/{escape(source)}">Suggest a change to this page</a></span></div></footer>
+<script>
+// Each code block gets a Copy button. Without JavaScript there is no button, and the text can still be selected.
+document.querySelectorAll('pre').forEach(pre => {{
+  const box = document.createElement('div'), button = document.createElement('button');
+  box.className = 'code'; button.type = 'button'; button.className = 'copy'; button.textContent = 'Copy';
+  button.addEventListener('click', async () => {{
+    try {{ await navigator.clipboard.writeText(pre.textContent); button.textContent = 'Copied'; }} catch {{ button.textContent = 'Select and copy'; }}
+    setTimeout(() => {{ button.textContent = 'Copy'; }}, 1800);
+  }});
+  pre.replaceWith(box); box.append(button, pre);
+}});
+</script>
 </body>
 </html>
 """
