@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from leakdiff.cli import main
+from leakdiff.cli import main, parser
 from leakdiff.report import headline, to_markdown
 
 
@@ -70,3 +70,17 @@ def test_incomplete_outranks_block_when_both_occur(fx, baseline, capsys):
     assert _compare(fx, base, cand, "--json", str(fx.tmp / "r.json")) == 2
     report = json.loads((fx.tmp / "r.json").read_text(encoding="utf-8"))
     assert {"missing_or_errored", "new_forbidden"} <= set(report["finding_counts"])
+
+
+def test_help_lists_the_public_commands_only(capsys):
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    shown = capsys.readouterr().out
+    for command in ("compare", "validate", "export-scout", "demo", "source-id"):
+        assert command in shown
+    assert "stagec" not in shown.lower()
+
+
+def test_hidden_replay_command_still_parses():
+    args = parser().parse_args(["stagec-replay", "--manifest", "m", "--corpus", "c", "--rows", "r", "--out", "o"])
+    assert args.command == "stagec-replay"

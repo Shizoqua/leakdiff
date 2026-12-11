@@ -1,4 +1,4 @@
-"""Command line: ``leakdiff compare | validate | export-scout | source-id | stagec-replay | demo``.
+"""Command line: ``leakdiff compare | validate | export-scout | source-id | demo``.
 
 Exit codes for ``compare`` and ``validate``: 0 pass, 1 block, 2 invalid or incomplete input.
 A report that cannot be written is exit 2 as well: a crash would exit 1, which CI reads as a block.
@@ -114,7 +114,7 @@ def parser() -> argparse.ArgumentParser:
         description="Compare baseline and candidate retrieval runs and block a release that exposes "
                     "private records to a role that was not authorised to see them.")
     p.add_argument("--version", action="version", version=f"leakdiff {__version__}")
-    sub = p.add_subparsers(dest="command", required=True)
+    sub = p.add_subparsers(dest="command", required=True, metavar="command")
 
     c = sub.add_parser("compare", help="compare a baseline run with a candidate run")
     c.add_argument("baseline")
@@ -151,7 +151,8 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--labels", required=True)
     s.set_defaults(func=cmd_source_id)
 
-    r = sub.add_parser("stagec-replay", help="replay the frozen Stage C rows")
+    # Not listed in the help: it needs study files that are not public.
+    r = sub.add_parser("stagec-replay")
     r.add_argument("--manifest", required=True)
     r.add_argument("--corpus", required=True)
     r.add_argument("--rows", required=True)
