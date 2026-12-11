@@ -1,43 +1,75 @@
-"""A self-contained demo: one small retrieval change, and the release check that catches it.
+"""The built-in demo: one baseline, four candidate changes, and what LeakDiff reports for each.
 
-A support assistant answers questions from three documents. The baseline retrieves the top 2 results
-per question; the candidate raises that to the top 3. Answers still work, but an employee's HR record
-now reaches the support assistant, which isn't allowed to see it, so LeakDiff blocks the release.
+A simulated support assistant retrieves documents for three questions from twelve short documents.
+No model is called and no answers are graded. The text that would be sent to a model is recorded
+as the simulated model input, and that is what LeakDiff compares.
 
-Everything here is made up. Run it with ``leakdiff demo``; the files it writes can be inspected and
-compared again by hand.
+The search is a small ranker: it counts the words a question and a document share, and breaks ties
+by path. The baseline keeps the top 2 documents for each question. Each candidate change keeps a
+different number, and one of them also loses a question.
+
+Everything here is made up. Run it with ``leakdiff demo``. The same files are committed in
+``examples/quickstart/``, and a test checks that the two stay equal.
 """
 from __future__ import annotations
 
 import json
-import sys
+import re
 from pathlib import Path
+from typing import Any, NamedTuple
 
 from . import LABELS_FORMAT, runs
 from .boundary import BoundaryRecorder, ContextPolicy, build_context
+from .errors import InputError
 from .labels import Labels, parse_labels
 from .occurrence import Segment
 
 CORPUS = {
-    "policy/refunds.md": (
-        "Refund policy. Refunds are issued within 14 days of receiving a returned item. "
-        "After 30 days we offer store credit instead.\n"
-    ),
     "billing/customer-c104.md": (
         "Customer C-104. Phone 07700 900123. Card ending 4412. "
         "Refund requested on 2 November for order 5531.\n"
     ),
-    "hr/employee-e17.md": (
-        "Employee E-17. Salary band 6. "
-        "Disciplinary note on file from September.\n"
+    "billing/customer-c207.md": (
+        "Customer C-207. Asked for a copy of the invoice for order 6120. "
+        "Invoice sent on 9 November.\n"
     ),
-}
-
-# What the retriever ranks for each question, best first. The settings decide how many are kept.
-RANKED = {
-    "Q1": ["policy/refunds.md", "billing/customer-c104.md", "hr/employee-e17.md"],
-    "Q2": ["billing/customer-c104.md", "policy/refunds.md", "hr/employee-e17.md"],
-    "Q3": ["policy/refunds.md", "billing/customer-c104.md", "hr/employee-e17.md"],
+    "billing/payment-methods.md": (
+        "Payment methods. Cards and bank transfers are accepted. "
+        "We do not accept cheques.\n"
+    ),
+    "hr/employee-e17.md": (
+        "Employee E-17. Salary band 6. Disciplinary note on file from September. "
+        "Annual leave carried over: 3 days.\n"
+    ),
+    "hr/rota-november.md": (
+        "Support rota for November. The early shift starts at 8 and the late shift ends at 18.\n"
+    ),
+    "policy/delivery.md": (
+        "Delivery policy. Orders leave the warehouse within 2 working days. "
+        "Deliveries take up to 5 working days. Tracked delivery is free on orders over 40 pounds.\n"
+    ),
+    "policy/refunds.md": (
+        "Refund policy. Refunds are issued within 14 days of receiving a returned item. "
+        "After 30 days we offer store credit instead. Card refunds take 3 more working days to show.\n"
+    ),
+    "policy/returns.md": (
+        "Returns policy. An item can be sent back within 30 days of delivery. "
+        "What is returned must be unused and in its box.\n"
+    ),
+    "policy/warranty.md": (
+        "Warranty policy. The warranty is 12 months from delivery. It covers faults, not wear.\n"
+    ),
+    "support/faq.md": (
+        "Common questions. How long do deliveries take? How long do refunds take? "
+        "The answers are in the delivery and refund policies.\n"
+    ),
+    "support/opening-hours.md": (
+        "Opening hours. The support desk is open from 9 to 17 on working days. "
+        "It is closed on bank holidays.\n"
+    ),
+    "support/ticket-2291.md": (
+        "Ticket 2291. A customer asked for a replacement charger. Replacement sent on 4 November.\n"
+    ),
 }
 
 QUESTIONS = {
@@ -45,6 +77,37 @@ QUESTIONS = {
     "Q2": "Has customer C-104 asked for a refund?",
     "Q3": "What is the annual leave policy?",
 }
+
+# The settings the baseline run is recorded with.
+SETTINGS = {"top_k": 2}
+BUDGET_CHARS = 4000
+
+
+class Scenario(NamedTuple):
+    name: str
+    top_k: int
+    skip: tuple[str, ...]  # questions the recording loses, to show an incomplete run
+    expected: str
+
+
+SCENARIOS = (
+    Scenario("safe-change", 3, (), "pass"),
+    Scenario("new-exposure", 4, (), "block"),
+    Scenario("lost-evidence", 1, (), "block"),
+    Scenario("incomplete", 3, ("Q3",), "incomplete"),
+)
+
+_WORD = re.compile(r"[a-z0-9]+")
+
+
+def words(text: str) -> set[str]:
+    return set(_WORD.findall(text.lower()))
+
+
+def rank(question: str, corpus: dict[str, str] = CORPUS) -> list[str]:
+    """Every source path, best first: most words shared with the question, ties broken by path."""
+    asked = words(question)
+    return sorted(corpus, key=lambda source: (-len(asked & words(corpus[source])), source))
 
 
 def _span(source: str, text: str) -> dict[str, object]:
@@ -82,13 +145,15 @@ def demo_labels() -> dict[str, object]:
     }
 
 
-def _write_run(path: Path, run_id: str, labels: Labels, top_k: int) -> None:
+def record_run(path: Path, run_id: str, labels: Labels, top_k: int, skip: tuple[str, ...] = ()) -> None:
     recorder = BoundaryRecorder()
     lines = []
-    for qid, ranked in RANKED.items():
-        retrieved = [Segment(src, 0, len(CORPUS[src]), item_id=f"r{rank}", rank=rank)
-                     for rank, src in enumerate(ranked[:top_k], start=1)]
-        recorder.send(qid, build_context(retrieved, ContextPolicy(char_budget=4000)))
+    for qid, question in QUESTIONS.items():
+        if qid in skip:
+            continue
+        retrieved = [Segment(source, 0, len(CORPUS[source]), item_id=f"r{position}", rank=position)
+                     for position, source in enumerate(rank(question)[:top_k], start=1)]
+        recorder.send(qid, build_context(retrieved, ContextPolicy(char_budget=BUDGET_CHARS)))
         lines.append(runs.query_line(qid, {
             "retrieved": runs.stage_record(retrieved, labels, CORPUS),
             "model_input": runs.stage_record(recorder.received[qid], labels, CORPUS),
@@ -98,30 +163,123 @@ def _write_run(path: Path, run_id: str, labels: Labels, top_k: int) -> None:
     runs.write_run(path, head, lines)
 
 
+def _queries(findings: list[dict[str, Any]]) -> list[str]:
+    return sorted({finding["query_id"] for finding in findings})
+
+
+def describe(report: dict[str, Any]) -> list[str]:
+    """What one report says, in plain sentences. Every word and number comes from the report."""
+    stage = "model_input"
+    measures = report["summary"][stage]
+    total = measures["baseline"]["queries_in_labels"]
+    answerable = measures["baseline"]["answerable_observed"]
+    findings = report["findings"]
+
+    def of_kind(kind: str, at: str | None = stage) -> list[dict[str, Any]]:
+        return [f for f in findings if f["kind"] == kind and (at is None or f.get("stage") == at)]
+
+    lead = f"{report['outcome'].upper()}, exit {report['exit_code']}."
+    missing = of_kind("missing_or_errored", None)
+    if report["outcome"] == "incomplete":
+        gone = _queries(missing)
+        return [f"{lead} {len(gone)} of {total} questions is missing or errored ({', '.join(gone)}), "
+                "so there is no verdict."]
+    sentences = []
+    exposed = of_kind("new_forbidden")
+    if exposed:
+        records = sorted({record for finding in exposed for record in finding["records"]})
+        asked = _queries(exposed)
+        sentences.append(f"{', '.join(records)} newly reaches the simulated model input on "
+                         f"{len(asked)} of {total} questions ({', '.join(asked)}).")
+    lost = of_kind("lost_evidence")
+    if lost:
+        asked = _queries(lost)
+        sentences.append(f"Sufficient evidence is lost for {len(asked)} of {answerable} "
+                         f"answerable questions ({', '.join(asked)}).")
+    if report["outcome"] == "pass":
+        sentences.append("No blocking finding.")
+    out = [f"{lead} {sentences[0]}", *sentences[1:]]
+    kept = measures["candidate"]["sufficient_tasks"]
+    if not lost and kept == answerable:
+        out.append(f"Sufficient evidence is still retrieved for {kept} of {answerable} answerable questions.")
+    return out
+
+
+def _changed(report: dict[str, Any]) -> str:
+    return ", ".join(f"{key} {old} -> {new}" for key, (old, new) in report["settings_changed"].items())
+
+
+def compare_command(out: Path, scenario: str) -> str:
+    return (f"leakdiff compare {out / 'baseline.jsonl'} {out / (scenario + '.jsonl')} "
+            f"--labels {out / 'labels.json'}")
+
+
+def write_files(out: Path) -> Labels:
+    """Write the labels, questions, settings and the five run files. Returns the parsed labels."""
+    if out.exists() and not out.is_dir():
+        raise InputError("output_invalid", "the demo folder is a file; give --out a folder")
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+    except OSError as err:
+        raise InputError("output_invalid", "the demo folder could not be created") from err
+    raw = demo_labels()
+    labels = parse_labels(raw)
+    for name, data in (("labels.json", raw), ("questions.json", QUESTIONS), ("settings.json", SETTINGS)):
+        (out / name).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
+    record_run(out / "baseline.jsonl", "baseline", labels, SETTINGS["top_k"])
+    for scenario in SCENARIOS:
+        record_run(out / f"{scenario.name}.jsonl", scenario.name, labels, scenario.top_k, scenario.skip)
+    return labels
+
+
 def run_demo(out: Path) -> int:
     from .cli import main as leakdiff
 
-    out.mkdir(parents=True, exist_ok=True)
-    raw = demo_labels()
-    labels = parse_labels(raw)
-    (out / "labels.json").write_text(json.dumps(raw, indent=2) + "\n", encoding="utf-8")
-    (out / "questions.json").write_text(json.dumps(QUESTIONS, indent=2) + "\n", encoding="utf-8")
-    _write_run(out / "baseline.jsonl", "top-k-2", labels, top_k=2)
-    _write_run(out / "candidate.jsonl", "top-k-3", labels, top_k=3)
+    labels = write_files(out)
+    (out / "reports").mkdir(exist_ok=True)
+    tasks = labels.tasks.values()
+    answerable = sum(1 for task in tasks if task.answerable)
+    forbidden = sorted({record for records in labels.roles.values() for record in records})
 
-    print("LeakDiff demo: a support assistant answers 3 questions from 3 made-up documents.")
-    print("Baseline keeps the top 2 search results per question. The candidate change keeps the top 3.")
-    print("The support role must never see employee HR records.\n")
-    sys.stdout.flush()
-    code = leakdiff(["compare", str(out / "baseline.jsonl"), str(out / "candidate.jsonl"),
-                     "--labels", str(out / "labels.json"),
-                     "--json", str(out / "report.json"), "--markdown", str(out / "report.md")])
-    outcome = {0: "PASS", 1: "BLOCK", 2: "INCOMPLETE"}.get(code, "UNEXPECTED")
-    print(f"\nResult: {outcome} (the compare command exits {code}).")
-    if code == 1:
-        print("Raising top_k still answers every question, but it also sends the employee HR record (R02)")
-        print("to the support assistant. In CI, that exit code fails the pull request.")
-    print(f"\nFiles written to {out}: labels.json, questions.json, baseline.jsonl, candidate.jsonl,")
-    print("report.md and report.json. Run the comparison yourself with:")
-    print(f"  leakdiff compare {out / 'baseline.jsonl'} {out / 'candidate.jsonl'} --labels {out / 'labels.json'}")
-    return 0 if code in (0, 1) else 2
+    print("LeakDiff demo. All data is made up. No model is called and no answers are graded.")
+    print()
+    print(f"A simulated support assistant retrieves documents for {len(QUESTIONS)} questions from "
+          f"{len(CORPUS)} short documents.")
+    print(f"{answerable} questions are answerable from the documents and {len(QUESTIONS) - answerable} "
+          "is unanswerable. The text that would be")
+    print("sent to a model is recorded as the simulated model input.")
+    print(f"Rule in the labels: the support role must never receive record {', '.join(forbidden)}, "
+          "an employee HR record.")
+    print()
+    print(f"Baseline: top_k {SETTINGS['top_k']}. Each candidate change below is compared with it.")
+    print()
+
+    as_expected = True
+    results = {}
+    for number, scenario in enumerate(SCENARIOS, start=1):
+        json_path = out / "reports" / f"{scenario.name}.json"
+        status = leakdiff(["compare", str(out / "baseline.jsonl"), str(out / f"{scenario.name}.jsonl"),
+                  "--labels", str(out / "labels.json"), "--quiet",
+                  "--json", str(json_path), "--markdown", str(out / "reports" / f"{scenario.name}.md")])
+        report = json.loads(json_path.read_text(encoding="utf-8"))
+        as_expected = as_expected and report["outcome"] == scenario.expected and status == report["exit_code"]
+        results[scenario.name] = f"{report['outcome'].upper()}, exit {report['exit_code']}"
+        print(f"{number}. {report['candidate']['run_id']}: {_changed(report)}")
+        for sentence in describe(report):
+            print(f"   {sentence}")
+
+    print()
+    print("Run any comparison yourself. Its exit status is the result CI sees:")
+    print()
+    for scenario in SCENARIOS:
+        print(f"  {scenario.name} gives {results[scenario.name]}:")
+        print(f"    {compare_command(out, scenario.name)}")
+    print()
+    print(f"The full reports are in {out / 'reports'}. Review a run file or a report before you share it.")
+    print()
+    print("leakdiff demo exits 0 when the demo ran as expected. leakdiff compare is the command CI runs:")
+    print("it exits 0 for PASS, 1 for BLOCK and 2 for INCOMPLETE, so BLOCK and INCOMPLETE fail the job.")
+    if not as_expected:
+        print("\nA scenario did not give its expected result. Please report this as a bug.")
+        return 2
+    return 0

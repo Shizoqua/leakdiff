@@ -1,11 +1,11 @@
-"""Regression tests for the second review (findings 2 to 5; finding 1 is in test_review_fixes.py)."""
+"""Empty observations, word boundaries in Scout text, replay inputs and the example workflow's wording."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
 import pytest
-from test_review_fixes import _compare_code, _lines, _mini_harness, _write
+from test_run_validation import _compare_code, _lines, _mini_harness, _write
 
 from leakdiff import runs
 from leakdiff.adapters.scout import result_segments, verify_span
@@ -145,8 +145,9 @@ def test_metric_mismatch_after_verified_inputs_exits_1(fx, tmp_path, capsys):
 # ------------------------------------------------- 5. stage-neutral workflow message
 
 def test_workflow_block_message_is_stage_neutral_and_scope_is_documented():
-    text = (ROOT / "examples" / "github-actions" / "leakdiff.yml").read_text()
-    block_line = next(line for line in text.splitlines() if "LeakDiff: BLOCK" in line)
-    assert "model" not in block_line.lower()
-    assert "observed stage" in block_line
-    assert "SAME corpus" in text and "not corpus changes" in text
+    text = (ROOT / "examples" / "github-actions" / "leakdiff.yml").read_text(encoding="utf-8")
+    block_line = next(line for line in text.splitlines() if line.startswith("#   1 BLOCK"))
+    assert "model" not in block_line.lower() and "newly retrieved" in block_line
+    assert "retrieval checked; model input unobserved" in text
+    assert "Both runs search that one corpus." in text
+    assert "A pull request that changes the corpus, the labels or the questions is outside" in text

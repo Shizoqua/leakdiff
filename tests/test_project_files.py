@@ -21,8 +21,60 @@ def test_citation_version_matches_the_package():
     assert match.group(1) == leakdiff.__version__, "update CITATION.cff when the version changes"
 
 
+def _workflows() -> list[Path]:
+    """The repository's own workflows and the example workflows people copy."""
+    return sorted((ROOT / ".github" / "workflows").glob("*.yml")) + sorted((ROOT / "examples").rglob("*.yml"))
+
+
 def test_workflow_actions_are_pinned_to_a_commit():
-    for workflow in (ROOT / ".github" / "workflows").glob("*.yml"):
+    names = {workflow.name for workflow in _workflows()}
+    assert {"tests.yml", "publish.yml", "pages.yml", "quickstart-check.yml", "leakdiff.yml"} <= names
+    for workflow in _workflows():
         for line in workflow.read_text(encoding="utf-8").splitlines():
             if line.strip().startswith(("- uses:", "uses:")):
-                assert re.search(r"@[0-9a-f]{40}\b", line), f"{workflow.name}: pin {line.strip()} to a commit"
+                assert re.search(r"@[0-9a-f]{40} # v\d+\.\d+\.\d+$", line), \
+                    f"{workflow.name}: pin {line.strip()} to a commit and name its release"
+
+
+def test_leakdiff_pins_name_this_version():
+    files = _workflows() + [ROOT / "README.md", ROOT / "site" / "index.html", ROOT / "examples" / "quickstart" / "README.md"]
+    found = 0
+    for path in files:
+        for version in re.findall(r"leakdiff==([0-9][0-9a-z.]*)", path.read_text(encoding="utf-8")):
+            found += 1
+            assert version == leakdiff.__version__, f"{path.relative_to(ROOT)} pins leakdiff=={version}"
+    assert found >= 5
+
+
+def test_no_workflow_runs_pull_request_code_with_a_write_token_or_secrets():
+    for workflow in _workflows():
+        text = workflow.read_text(encoding="utf-8")
+        if "pull_request" not in text:
+            continue
+        assert "pull_request_target" not in text, workflow.name
+        assert re.search(r"^permissions:\n  contents: read$", text, re.M), workflow.name
+        assert "${{ secrets" not in text, workflow.name
+
+
+def test_scout_example_workflow_uploads_nothing_unless_switched_on():
+    text = (ROOT / "examples" / "github-actions" / "leakdiff.yml").read_text(encoding="utf-8")
+    assert 'LEAKDIFF_UPLOAD_REPORT: "false"' in text
+    upload = text[text.index("- name: Upload the reports"):]
+    assert "if: always() && env.LEAKDIFF_UPLOAD_REPORT == 'true'" in upload
+    assert text.count("persist-credentials: false") == text.count("actions/checkout@") == 2
+    assert "ref: ${{ github.event.pull_request.base.sha }}" in text
+    assert "python base/.leakdiff/release_check.py" in text, "the check itself is read from the base branch"
+    assert "this workflow has not run on GitHub" in text
+
+
+def test_every_example_folder_has_a_readme():
+    examples = ROOT / "examples"
+    assert (examples / "README.md").is_file()
+    for folder in sorted(path for path in examples.iterdir() if path.is_dir() and path.name != "__pycache__"):
+        assert (folder / "README.md").is_file(), f"examples/{folder.name}/ has no README.md"
+        assert f"{folder.name}/" in (examples / "README.md").read_text(encoding="utf-8")
+
+
+def test_readme_status_line_names_this_version():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"Status: alpha, version {leakdiff.__version__}, one maintainer." in readme

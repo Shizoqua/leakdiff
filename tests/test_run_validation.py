@@ -1,4 +1,9 @@
-"""Regression tests for the Milestone 1 review findings, one group per fix."""
+"""Run files are validated before a comparison counts.
+
+Settings and identifiers come from allowlists, the labels digest is required, observations must be
+consistent, roles must be registered, Scout text must be tied to the corpus, and the replay checks
+its digests. Each group is a regression test for one of these.
+"""
 from __future__ import annotations
 
 import hashlib

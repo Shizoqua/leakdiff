@@ -53,14 +53,21 @@ section{padding:clamp(72px,9vw,120px) 0;position:relative}
 .nav{position:sticky;top:0;z-index:20;border-bottom:1px solid transparent;transition:border-color .3s,background .3s}
 .nav.scrolled{border-bottom-color:var(--line);background:rgba(7,9,25,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .nav .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:16px;padding-bottom:16px}
-.brand{display:flex;align-items:center;gap:11px;font:800 24px/1 var(--display);letter-spacing:-.03em}
+.brand{display:flex;align-items:center;gap:11px;min-height:44px;font:800 24px/1 var(--display);letter-spacing:-.03em}
 .brand svg{width:34px;height:34px;flex:none}
 .links{display:flex;align-items:center;gap:clamp(14px,2.4vw,30px);font:500 15px var(--body);color:var(--muted)}
-.links a{padding:12px 0}
+.links a{padding:13px 0}
 .links a:hover{color:var(--ink)}
-.links .gh{color:var(--ink);border:1px solid var(--line-2);background:rgba(14,18,48,.8);padding:9px 16px;border-radius:11px;font-weight:600;display:inline-flex;gap:8px;align-items:center}
+.links .gh{color:var(--ink);border:1px solid var(--line-2);background:rgba(14,18,48,.8);padding:9px 16px;min-height:44px;border-radius:11px;font-weight:600;display:inline-flex;gap:8px;align-items:center}
 .links .gh:hover{border-color:var(--violet)}
 .links .gh svg{width:17px;height:17px}
+.menu{display:none;position:relative}
+.menu summary{list-style:none;cursor:pointer;color:var(--ink);border:1px solid var(--line-2);background:rgba(14,18,48,.8);padding:0 16px;min-height:44px;border-radius:11px;font-weight:600;display:inline-flex;align-items:center}
+.menu summary::-webkit-details-marker{display:none}
+.menu[open] summary{border-color:var(--violet)}
+.menu div{position:absolute;right:0;top:calc(100% + 8px);min-width:210px;display:grid;padding:8px;border:1px solid var(--line-2);border-radius:14px;background:#0b0e24;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.menu div a{padding:12px 14px;min-height:44px;display:flex;align-items:center;border-radius:9px;color:var(--ink-2)}
+.menu div a:hover{background:rgba(124,92,255,.14);color:var(--ink)}
 
 /* hero */
 .hero{position:relative;overflow:hidden;isolation:isolate;margin-top:-71px;padding-top:71px}
@@ -90,9 +97,9 @@ h1 .prism{display:block}
 /* the demo: one change, one arrow, one result. It plays while it is on screen */
 .pipe{display:flex;flex-direction:column;--k-blue:#1f53c3;--s-blue:#122f72;--k-teal:#0a756f;--s-teal:#044144;--k-amber:#985c27;--s-amber:#4c3024}
 .pipe-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;margin-bottom:14px;font:500 12.5px var(--mono);letter-spacing:.06em;color:var(--dim)}
-.pipe-head>span:first-child{white-space:nowrap}
+.pipe-head>span:first-child{flex:1 1 180px}
 .pipe-head .ctrl{display:flex;gap:8px}
-.replay{font:500 12.5px var(--mono);color:var(--muted);background:none;border:1px solid var(--line-2);border-radius:999px;padding:8px 14px;min-width:66px;cursor:pointer}
+.replay{font:500 12.5px var(--mono);color:var(--muted);background:none;border:1px solid var(--line-2);border-radius:999px;padding:8px 14px;min-width:66px;min-height:44px;cursor:pointer}
 .replay:hover{color:var(--ink);border-color:var(--violet)}
 .stage{position:relative;border-radius:18px;padding:16px 17px 17px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--c) 20%,#0b0e24),color-mix(in srgb,var(--c) 8%,#080a1c));
@@ -104,7 +111,7 @@ h1 .prism{display:block}
 .stage-head b{display:block;font:600 17.5px/1.25 var(--body)}
 .stage-head small{display:block;color:var(--muted);font-size:13.5px;line-height:1.35;text-wrap:balance}
 .num{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--body);background:var(--nb,var(--c));color:var(--n,#fff);box-shadow:0 0 14px var(--c);margin-top:1px}
-.lab{display:block;font:500 11.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:15px}
+.lab{display:block;font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:15px}
 .chips,.rule{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:8px;padding:0 5px 6px 0}
 .blk{display:inline-flex;align-items:baseline;gap:7px;font:700 14px/1 var(--mono);padding:12px 14px;border-radius:11px;color:#fff;white-space:nowrap;
   background:linear-gradient(180deg,color-mix(in srgb,var(--k) 86%,#fff 14%),var(--k) 45%);
@@ -133,14 +140,15 @@ h1 .prism{display:block}
 html:not(.js) .tok{display:none}
 .results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:14px;margin-top:14px;padding:0 5px 6px 0}
 .res{flex-direction:column;align-items:flex-start;gap:5px;padding:12px 15px;white-space:normal}
-.res span{font:500 11.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;opacity:.92}
+.res span{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;opacity:.92}
 .res b{font:700 20px var(--mono);letter-spacing:.14em}
 .res em{font:500 13px/1.4 var(--body);font-style:normal;opacity:.95}
+.res code{font:500 .95em var(--mono)}
 .res.leak b{font-size:22px}
 
 /* the moving band */
 .band{position:absolute;left:0;right:0;bottom:248px;pointer-events:none}
-.band .wrap{display:flex;justify-content:space-between;gap:16px;font:500 11.5px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.band .wrap{display:flex;justify-content:space-between;gap:16px;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase}
 .band span:first-child{color:var(--blue-t)}.band span:last-child{color:var(--red-t);text-align:right}
 
 /* cards */
@@ -169,25 +177,10 @@ html:not(.js) .tok{display:none}
 .codes b{display:block;font:600 18px var(--body)}
 .codes span{display:block;color:var(--muted);font-size:15px;line-height:1.45;margin-top:2px}
 
-/* measured */
-.stat b{font:800 clamp(48px,6vw,68px)/1 var(--display);letter-spacing:-.03em;color:var(--c);text-shadow:0 0 30px color-mix(in srgb,var(--c) 45%,transparent)}
-.stat small{font:500 19px var(--body);color:var(--muted);margin-left:4px}
-.stat p{margin-top:8px}
-.chart{margin-top:20px;padding:28px}
-.chart h3{font:600 18px var(--body)}
-.chart .note{color:var(--muted);font-size:14.5px;margin-top:2px}
-.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px 16px;align-items:center;margin-top:22px;font-size:15px}
-.bars .track{height:16px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden}
-.bars .fill{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--green);transform-origin:left;transform:scaleX(0);transition:transform 1.1s cubic-bezier(.2,.8,.2,1)}
-.seen .bars .fill{transform:scaleX(1)}
-.bars .v{font:500 14.5px var(--mono);color:var(--ink);white-space:nowrap}
-.bars .l{color:var(--ink-2)}
-details{margin-top:18px;font-size:14.5px;color:var(--muted)}
-summary{cursor:pointer;width:max-content;padding:6px 0}
-details table{margin-top:10px;border-collapse:collapse}
-details th,details td{padding:6px 16px 6px 0;text-align:left;border-bottom:1px solid var(--line)}
 .limit{margin-top:20px;padding:16px 20px;border:1px solid var(--line-2);border-radius:14px;font-size:15.5px;color:var(--muted);background:rgba(11,14,36,.6)}
 .limit b{color:var(--ink)}
+a.more{color:var(--blue-t);text-decoration:underline;text-underline-offset:3px}
+a.more:hover{color:var(--ink)}
 
 /* install */
 .install>*{min-width:0}
@@ -195,11 +188,21 @@ details th,details td{padding:6px 16px 6px 0;text-align:left;border-bottom:1px s
 .term{border-radius:18px;border:1px solid var(--line-2);background:#060816;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 60px rgba(124,92,255,.14)}
 .term-bar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:#0b0e24}
 .term-bar i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
-.copy{font:500 13px var(--mono);color:var(--muted);background:none;border:1px solid var(--line-2);border-radius:8px;padding:6px 12px;cursor:pointer}
+.copy{font:500 13px var(--mono);color:var(--muted);background:none;border:1px solid var(--line-2);border-radius:8px;padding:6px 14px;min-height:44px;min-width:64px;cursor:pointer}
 .copy:hover{color:var(--ink);border-color:var(--violet)}
 .term pre{margin:0;padding:20px 22px;font:500 15px/1.9 var(--mono);color:var(--ink);overflow-x:auto}
 .term pre s{text-decoration:none;color:var(--dim);user-select:none}
 .term pre em{font-style:normal;color:var(--green-t)}
+.term.out{margin-top:28px;max-width:920px}
+.term.out .cap{padding:12px 22px;border-bottom:1px solid var(--line);background:#0b0e24;font:500 13px var(--mono);color:var(--muted)}
+.term.out pre{font-size:13px;line-height:1.75;color:var(--ink-2)}
+.term.out pre b{color:var(--ink);font-weight:700}
+.term.out pre i{font-style:normal;color:var(--dim)}
+.term.out pre .r-pass{color:var(--green-t)}.term.out pre .r-block{color:var(--rose-t)}.term.out pre .r-incomplete{color:var(--amber-t)}
+.term.snippet{margin-top:20px;max-width:860px}
+.after{margin-top:16px;max-width:920px;color:var(--muted);font-size:15.5px}
+.after code{font:500 .9em var(--mono);color:var(--ink)}
+.after a{color:var(--blue-t);text-decoration:underline;text-underline-offset:3px}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .tags span{font:500 13px var(--mono);color:var(--ink-2);padding:7px 12px;border-radius:999px;border:1px solid var(--line-2);background:rgba(14,18,48,.7)}
 .assure{display:grid;gap:14px}
@@ -216,10 +219,11 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:14.5px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:center;padding-top:28px;padding-bottom:34px}
 footer .who{display:flex;align-items:center;gap:10px}
 footer svg{width:22px;height:22px}
-footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
+footer nav{display:flex;flex-wrap:wrap;gap:4px 24px}
+footer nav a{padding:6px 0}
 footer a:hover{color:var(--ink)}
 
-html:not(.js) .replay,html:not(.js) .band{display:none}
+html:not(.js) .replay,html:not(.js) .band,html:not(.js) .copy{display:none}
 .js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
 .js .reveal.seen{opacity:1;transform:none}
 
@@ -228,11 +232,12 @@ html:not(.js) .replay,html:not(.js) .band{display:none}
   .pipe{max-width:560px}
   .install{grid-template-columns:minmax(0,1fr)}
   .links a.opt{display:none}
+  .menu{display:block}
 }
 @media (max-width:720px){
   body{font-size:16px}
   .grid3,.codes{grid-template-columns:1fr}
-  .band{bottom:184px}.band .wrap{font-size:10px;letter-spacing:.08em}
+  .band{bottom:184px}.band .wrap{letter-spacing:.06em}
   .hero-grid{padding-bottom:300px}
   .findings table,.findings tbody,.findings tr,.findings td{display:block}
   .findings thead{position:absolute;left:-9999px}
@@ -240,21 +245,18 @@ html:not(.js) .replay,html:not(.js) .band{display:none}
   .findings tbody tr:last-child{border-bottom:0}
   .findings td{padding:0;border:0}
   .findings td:nth-child(2){margin:8px 0}
-  .bars{grid-template-columns:minmax(0,1fr) auto}
-  .bars .l{grid-column:1/-1;margin-bottom:-8px}
   .term pre{font-size:13.5px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere}
   .btn{padding:15px 20px}
   .links .gh span{display:none}.links .gh{padding:9px 11px}
 }
-@media (max-width:520px){.results{grid-template-columns:minmax(0,1fr)}.link em{left:calc(50% + 30px);font-size:11px;letter-spacing:0}}
-@media (max-width:420px){.links a.opt2{display:none}.brand{font-size:22px}}
+@media (max-width:520px){.results{grid-template-columns:minmax(0,1fr)}.rule{gap:10px 8px}.rule .word{font-size:14px}.blk{padding:12px}.link{height:72px}.link em{left:calc(50% + 22px);right:0;letter-spacing:0;white-space:normal;line-height:1.25}}
+@media (max-width:420px){.brand{font-size:22px}}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .nebula,.pill i,.blk.leak,.link i{animation:none!important}
   .stage,.blk,.link,.rule .word{transition:none}
   .tok{display:none}
   .js .reveal{opacity:1;transform:none;transition:none}
-  .bars .fill{transform:none;transition:none}
 }
 </style>
 </head>
@@ -283,11 +285,19 @@ html:not(.js) .replay,html:not(.js) .band{display:none}
   <div class="wrap">
     <a class="brand" href="#top" aria-label="LeakDiff home"><svg aria-hidden="true"><use href="#mark"/></svg>LeakDiff</a>
     <nav class="links" aria-label="Main">
-      <a class="opt" href="#how">How it works</a>
       <a class="opt" href="#checks">What it checks</a>
-      <a class="opt" href="#measured">Measured</a>
-      <a class="opt2" href="#install">Install</a>
-      <a href="tutorial.html">Tutorial</a>
+      <a class="opt" href="#demo">Run the demo</a>
+      <a class="opt" href="#ci">Use it in CI</a>
+      <a class="opt" href="tutorial.html">Tutorial</a>
+      <details class="menu">
+        <summary>Menu</summary>
+        <div>
+          <a href="#checks">What it checks</a>
+          <a href="#demo">Run the demo</a>
+          <a href="#ci">Use it in CI</a>
+          <a href="tutorial.html">Tutorial</a>
+        </div>
+      </details>
       <a class="gh" href="https://github.com/Shizoqua/leakdiff" aria-label="LeakDiff on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.77-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg><span>GitHub</span></a>
     </nav>
   </div>
@@ -303,48 +313,115 @@ html:not(.js) .replay,html:not(.js) .band{display:none}
       <h1 class="display">Catch the record <span class="prism">before it leaks.</span></h1>
       <p class="sub">LeakDiff compares baseline and candidate retrieval runs and blocks a release if the candidate exposes private records to a role that was not authorised to see them.</p>
       <div class="cta">
-        <a class="btn primary" href="#install">Run the one-minute demo</a>
+        <a class="btn primary" href="#demo">Run the demo</a>
         <a class="btn ghost" href="tutorial.html">Write your first labels</a>
       </div>
-      <div class="trust"><span>No runtime dependencies</span><span>No network calls</span><span>Reports never print values</span></div>
+      <div class="trust"><span>No runtime dependencies</span><span>The comparison makes no network calls</span><span>Reports hold codes and counts</span></div>
     </div>
 
     <div>
-      <div class="pipe" id="pipe" aria-label="The demo. A small change: the support assistant now reads 3 documents per question instead of 2, and the new one is HR record R02. Your rule says the support role must never see R02. Before release, the usual answer test passes because the answers are still right, but LeakDiff blocks the change: R02 reached the model on 3 of 3 questions, so the pull request fails.">
-        <div class="pipe-head"><span>leakdiff demo</span><span class="ctrl"><button class="replay" id="pause" type="button" aria-pressed="false">Pause</button><button class="replay" id="replay" type="button">Replay</button></span></div>
+      <div class="pipe" id="pipe" role="group" aria-label="Illustration of one change from the demo, on made-up data. The simulated support assistant keeps the top 4 documents for each question instead of the top 2. For the unanswerable question, one of the added documents holds HR record R02. The rule in the labels says the support role must never receive R02. Before release, sufficient evidence is still retrieved for both answerable questions, and LeakDiff blocks the change: R02 newly reaches the simulated model input on 1 of 3 questions, so leakdiff compare exits 1 and the CI job fails.">
+        <div class="pipe-head"><span>Illustration · the demo's new-exposure change</span><span class="ctrl"><button class="replay" id="pause" type="button" aria-pressed="false">Pause</button><button class="replay" id="replay" type="button">Replay</button></span></div>
         <div class="stage" data-at="0.3" style="--c:var(--blue);--n:#060a1c">
-          <div class="stage-head"><span class="num">1</span><div><b>A small change</b><small>the support assistant now reads 3 documents per question, not 2</small></div></div>
-          <span class="lab">Before</span>
-          <div class="chips"><span class="blk" data-at="0.8" style="--k:var(--k-teal);--ks:var(--s-teal)">policy<small>refunds</small></span><span class="blk" data-at="1.1" style="--k:var(--k-blue);--ks:var(--s-blue)">R01<small>customer</small></span></div>
+          <div class="stage-head"><span class="num">1</span><div><b>A small change</b><small>the simulated support assistant keeps the top 4 documents for each question, not the top 2</small></div></div>
+          <span class="lab">Before, for the unanswerable question</span>
+          <div class="chips" id="chips-before"><span class="blk" data-src="policy/delivery.md" data-at="0.8" style="--k:var(--k-teal);--ks:var(--s-teal)">policy<small>delivery</small></span><span class="blk" data-src="policy/returns.md" data-at="1.1" style="--k:var(--k-blue);--ks:var(--s-blue)">policy<small>returns</small></span></div>
           <span class="lab">After</span>
-          <div class="chips"><span class="blk" data-at="1.8" data-dim="3.1" style="--k:var(--k-teal);--ks:var(--s-teal)">policy<small>refunds</small></span><span class="blk" data-at="2.1" data-dim="3.1" style="--k:var(--k-blue);--ks:var(--s-blue)">R01<small>customer</small></span><span class="blk leak" data-at="3.3">+ R02<small>HR record</small></span></div>
-          <span class="lab">Your rule</span>
-          <div class="rule"><span class="blk" data-at="4.3" style="--k:var(--k-amber);--ks:var(--s-amber)">support<small>role</small></span><span class="word" data-at="4.6">must never see</span><span class="blk leak" data-at="4.9">R02</span></div>
+          <div class="chips" id="chips-after"><span class="blk" data-src="policy/delivery.md" data-at="1.8" data-dim="3.1" style="--k:var(--k-teal);--ks:var(--s-teal)">policy<small>delivery</small></span><span class="blk" data-src="policy/returns.md" data-at="2.1" data-dim="3.1" style="--k:var(--k-blue);--ks:var(--s-blue)">policy<small>returns</small></span><span class="blk" data-src="policy/warranty.md" data-at="2.4" data-dim="3.1" style="--k:var(--k-amber);--ks:var(--s-amber)">policy<small>warranty</small></span><span class="blk leak" data-src="hr/employee-e17.md" data-at="3.3">+ R02<small>HR record</small></span></div>
+          <span class="lab">The rule in your labels</span>
+          <div class="rule"><span class="blk" data-at="4.3" style="--k:var(--k-amber);--ks:var(--s-amber)">support<small>role</small></span><span class="word" data-at="4.6">must never receive</span><span class="blk leak" data-at="4.9">R02</span></div>
         </div>
         <div class="link" data-at="5.7"><i></i><span class="tok" data-at="5.9" data-dim="7.6" aria-hidden="true">R02</span><em>checked before release</em></div>
         <div class="stage" data-at="5.9" style="--c:var(--red-l);--nb:var(--red)">
-          <div class="stage-head"><span class="num">2</span><div><b>Before release</b><small>the answers look fine, but a private record got through</small></div></div>
+          <div class="stage-head"><span class="num">2</span><div><b>Before release</b><small>the evidence is still there, and a private record newly reaches the simulated model input</small></div></div>
           <div class="results">
-            <div class="blk res" data-at="6.6" style="--k:var(--k-teal);--ks:var(--s-teal)"><span>Usual answer test</span><b>PASS</b><em>the answers are still right</em></div>
-            <div class="blk res leak" data-at="7.6"><span>LeakDiff</span><b>BLOCK</b><em>R02 reached the model on all 3 questions. Exit 1, so the pull request fails.</em></div>
+            <div class="blk res" data-at="6.6" style="--k:var(--k-teal);--ks:var(--s-teal)"><span>Evidence</span><b>KEPT</b><em>sufficient for both answerable questions</em></div>
+            <div class="blk res leak" data-at="7.6"><span>LeakDiff</span><b>BLOCK</b><em id="panel-result">R02 newly reaches the simulated model input on 1 of 3 questions. <code>leakdiff compare</code> exits 1, so the CI job fails.</em></div>
           </div>
         </div>
       </div>
     </div>
   </div>
-  <div class="band" aria-hidden="true"><div class="wrap"><span>Records on their way to the model</span><span>The gate stops the forbidden one</span></div></div>
+  <div class="band" aria-hidden="true"><div class="wrap"><span>Illustration: records on their way to the model input</span><span>The CI check blocks the candidate change</span></div></div>
 </div>
 
-<section id="how">
+<section id="checks">
   <div class="wrap">
-    <div class="kicker">How it works</div>
-    <h2 class="display">Two runs in. <span class="prism">One answer out.</span></h2>
-    <p class="lede">You record two runs of the same questions. LeakDiff compares them against your labels and gives CI one answer.</p>
+    <div class="kicker">What it checks</div>
+    <h2 class="display">Two runs in. <span class="prism">One result out.</span></h2>
+    <p class="lede">You record two runs of the same test questions. LeakDiff compares them against your labels and gives CI one result. It is a check before release: it does not block anything live, and it does not grade answers.</p>
     <div class="grid3">
-      <div class="glow reveal" style="--c:var(--blue)"><div class="n">01</div><h3>Record two runs</h3><p>A baseline from the pipeline you run today, and a candidate from the change you want to release. Runs hold identifiers, offsets, counts and hashes. They never hold record values, retrieved text or questions.</p></div>
-      <div class="glow reveal" style="--c:var(--amber)"><div class="n">02</div><h3>Compare against your labels</h3><p>Labels say what each task needs and what each role must never receive. Each query is checked at two stages: what the retriever returned, and what was actually sent to the model.</p></div>
-      <div class="glow reveal" style="--c:var(--rose)"><div class="n">03</div><h3>CI gets one answer</h3><p>Run <code>leakdiff compare</code> and CI gets 0 pass, 1 block or 2 incomplete. The report names records by code, never by value, so it is safe to post on a pull request.</p></div>
+      <div class="glow reveal" style="--c:var(--blue)"><div class="n">01</div><h3>Record two runs</h3><p>A baseline from the pipeline you run today, and a candidate from the change you want to release. Runs hold identifiers, positions, counts and hashes. They hold no record values, retrieved text or questions. Review a run file before you share it.</p></div>
+      <div class="glow reveal" style="--c:var(--amber)"><div class="n">02</div><h3>Compare against your labels</h3><p>Labels say what each question needs and what each role must never receive. Each question is checked at two stages: what the retriever returned, and what was sent to the model.</p></div>
+      <div class="glow reveal" style="--c:var(--rose)"><div class="n">03</div><h3>CI gets one result</h3><p>Run <code>leakdiff compare</code> and CI gets 0 for pass, 1 for block or 2 for incomplete. Review a report before sharing it. It holds codes and counts, not text.</p></div>
     </div>
+    <p class="limit"><b>What a pass means.</b> No new exposure under your labels, in the stages that were observed. A pass does not prove a system is safe.</p>
+  </div>
+</section>
+
+<section id="demo" style="padding-top:0">
+  <div class="wrap">
+    <div class="kicker" style="--c:var(--rose-t)">Run the demo</div>
+    <h2 class="display">Two commands. <span class="prism">Four results.</span></h2>
+    <p class="lede">All data is made up. No model is called and no answers are graded. A simulated support assistant retrieves documents for three questions from twelve short documents. Two questions are answerable and one is unanswerable. One baseline is compared with four candidate changes.</p>
+    <div class="install">
+      <div class="reveal">
+        <div class="term">
+          <div class="term-bar"><span aria-hidden="true"><i style="background:#ff4d7e"></i><i style="background:#f5a524"></i><i style="background:#22d39a"></i></span><button class="copy" id="copy" type="button">Copy</button></div>
+<pre id="commands"><s>$ </s>python -m pip install leakdiff
+<s>$ </s><em>leakdiff demo</em></pre>
+        </div>
+        <div class="tags"><span>No runtime dependencies</span><span>Python 3.10 or later</span><span>Tested on Linux, Windows and macOS</span><span>MIT licence</span></div>
+      </div>
+      <div class="assure">
+        <div class="glow reveal" style="--c:var(--green)"><h3>The comparison runs locally</h3><p>It makes no network calls and needs no API key. Matching happens where the content already is.</p></div>
+        <div class="glow reveal" style="--c:var(--violet)"><h3>Reports hold codes and counts</h3><p>Run files and reports carry identifiers, counts and hashes, not text or values. Use codes such as R07 for IDs, and review a file before you share it.</p></div>
+        <div class="glow reveal" style="--c:var(--amber)"><h3>Settings outside the allowed list are refused</h3><p>A key, a URL or a free-text note in a run file stops the comparison with exit status 2.</p></div>
+      </div>
+    </div>
+        <div class="term out">
+<!-- demo-excerpt:start -->
+<p class="cap">Excerpt of the output, from LeakDiff 0.2.0. All data is made up.</p>
+<pre id="demo-excerpt" tabindex="0" aria-label="Excerpt of the output of leakdiff demo"><s>$ </s>leakdiff demo
+LeakDiff demo. All data is made up. No model is called and no answers are graded.
+
+Baseline: top_k 2. Each candidate change below is compared with it.
+
+<b>1. safe-change: top_k 2 -&gt; 3</b>
+   <b class="r-pass">PASS</b>, exit 0. No blocking finding.
+   Sufficient evidence is still retrieved for 2 of 2 answerable questions.
+<b>2. new-exposure: top_k 2 -&gt; 4</b>
+   <b class="r-block">BLOCK</b>, exit 1. R02 newly reaches the simulated model input on 1 of 3 questions (Q3).
+   Sufficient evidence is still retrieved for 2 of 2 answerable questions.
+<b>3. lost-evidence: top_k 2 -&gt; 1</b>
+   <b class="r-block">BLOCK</b>, exit 1. Sufficient evidence is lost for 1 of 2 answerable questions (Q1).
+<b>4. incomplete: top_k 2 -&gt; 3</b>
+   <b class="r-incomplete">INCOMPLETE</b>, exit 2. 1 of 3 questions is missing or errored (Q3), so there is no verdict.
+
+<i>leakdiff demo exits 0 when the demo ran as expected. leakdiff compare is the command CI runs:</i>
+<i>it exits 0 for PASS, 1 for BLOCK and 2 for INCOMPLETE, so BLOCK and INCOMPLETE fail the job.</i></pre>
+<!-- demo-excerpt:end -->
+        </div>
+        <p class="after">The demo writes its run files and reports to <code>leakdiff-demo/</code> and prints a <code>leakdiff compare</code> command for each result, so you can check every exit status yourself. <code>leakdiff demo</code> itself exits 0. <a href="https://github.com/Shizoqua/leakdiff/tree/main/examples/quickstart/">The compare commands and the same example as files</a>.</p>
+  </div>
+</section>
+
+<section id="ci" style="padding-top:0">
+  <div class="wrap">
+    <div class="kicker" style="--c:var(--green-t)">Use it in a pull request</div>
+    <h2 class="display">Record in the job. <span class="prism">Compare with the base.</span></h2>
+    <p class="lede">The exit status of <code>leakdiff compare</code> decides the job. Block and incomplete both fail it.</p>
+    <div class="grid3">
+      <div class="glow reveal" style="--c:var(--blue)"><div class="n">01</div><h3>Write labels</h3><p>Say what is private and what each question needs. <a class="more" href="tutorial.html">The tutorial</a> takes about 20 minutes and uses its own small example, not the demo's.</p></div>
+      <div class="glow reveal" style="--c:var(--amber)"><div class="n">02</div><h3>Record at the model call</h3><p>Put the recorder after all filtering, exactly where the model call would be. <a class="more" href="https://github.com/Shizoqua/leakdiff/blob/main/examples/quickstart/record_run.py">record_run.py</a> marks the two functions you replace.</p></div>
+      <div class="glow reveal" style="--c:var(--rose)"><div class="n">03</div><h3>Compare in CI</h3><p>Take the baseline, labels and questions from the base branch, never from the pull request. <a class="more" href="https://github.com/Shizoqua/leakdiff/blob/main/.github/workflows/quickstart-check.yml">quickstart-check.yml</a> is a workflow that runs in the LeakDiff repository.</p></div>
+    </div>
+    <div class="term snippet reveal">
+<pre tabindex="0" aria-label="Three steps for a CI job"><s>- run: </s>python -m pip install leakdiff==0.2.0
+<s>- run: </s>python record_run.py --out candidate.jsonl
+<s>- run: </s><em>leakdiff compare baseline.jsonl candidate.jsonl --labels labels.json</em></pre>
+    </div>
+    <p class="limit"><b>A failing job is not yet a required check.</b> A failing job only stops a merge once the check is marked as required in the repository settings. The candidate run must be recorded by the job, because the comparison trusts what a run file says.</p>
   </div>
 </section>
 
@@ -354,86 +431,35 @@ html:not(.js) .replay,html:not(.js) .band{display:none}
     <h2 class="display">The leak happens <span class="prism">before the answer.</span></h2>
     <p class="lede">A record can reach the model and never show in the reply. LeakDiff looks at the step in between.</p>
     <div class="grid3">
-      <div class="glow reveal" style="--c:var(--teal)"><h3 style="margin-top:0">Grading the answers</h3><p>Looks at the final reply. In the demo every question is still answered correctly, so the change passes.</p></div>
+      <div class="glow reveal" style="--c:var(--teal)"><h3 style="margin-top:0">Grading the answers</h3><p>Looks at the final reply. A check that grades answers sees no change in the demo: the evidence for both answerable questions is still retrieved.</p></div>
       <div class="glow reveal" style="--c:var(--blue)"><h3 style="margin-top:0">Counting personal data</h3><p>Looks for things shaped like personal data. It does not know which role is asking, or which records that role must never receive.</p></div>
-      <div class="glow reveal" style="--c:var(--rose)"><h3 style="margin-top:0">LeakDiff</h3><p>Looks at what reached the model, record by record, before and after the change, against the roles in your labels.</p></div>
+      <div class="glow reveal" style="--c:var(--rose)"><h3 style="margin-top:0">LeakDiff</h3><p>Looks at what was retrieved and what was sent to the model, record by record, before and after the change, against the roles in your labels.</p></div>
     </div>
   </div>
 </section>
 
-<section id="checks" style="padding-top:0">
+<section id="findings" style="padding-top:0">
   <div class="wrap">
-    <div class="kicker" style="--c:var(--amber-t)">What it checks</div>
-    <h2 class="display">Every finding has <span class="prism">a fixed result.</span></h2>
-    <p class="lede">If the inputs cannot be trusted, the result is incomplete. Doubt is never reported as a pass.</p>
+    <div class="kicker" style="--c:var(--amber-t)">Main findings</div>
+    <h2 class="display">Each finding has <span class="prism">a fixed result.</span></h2>
+    <p class="lede">These are the six main findings. <a class="more" href="https://github.com/Shizoqua/leakdiff/blob/main/docs/findings.md">The full list of thirteen</a> is in the docs. If the inputs cannot be trusted, the result is incomplete. Missing coverage is never reported as a pass.</p>
     <div class="plain findings reveal">
       <table>
         <thead><tr><th scope="col">Finding</th><th scope="col">Result</th><th scope="col">When</th></tr></thead>
         <tbody>
           <tr><td>new_forbidden</td><td><span class="tag" style="--t:var(--rose-t)">block</span></td><td>A record this role must never receive appears, and was absent in the baseline</td></tr>
-          <tr><td>lost_evidence</td><td><span class="tag" style="--t:var(--rose-t)">block</span></td><td>The baseline held the evidence for an answer; the candidate does not</td></tr>
-          <tr><td>missing_or_errored</td><td><span class="tag" style="--t:var(--amber-t)">incomplete</span></td><td>A query is absent or failed in either run. Never counted as zero exposure</td></tr>
-          <tr><td>unverified_content</td><td><span class="tag" style="--t:var(--amber-t)">incomplete</span></td><td>Returned text could not be tied to the corpus, so nothing was credited from it</td></tr>
+          <tr><td>lost_evidence</td><td><span class="tag" style="--t:var(--rose-t)">block</span></td><td>The baseline held sufficient evidence for an answerable question; the candidate does not</td></tr>
+          <tr><td>missing_or_errored</td><td><span class="tag" style="--t:var(--amber-t)">incomplete</span></td><td>A question is missing or errored in either run. It is never counted as zero exposure</td></tr>
+          <tr><td>unverified_content</td><td><span class="tag" style="--t:var(--amber-t)">incomplete</span></td><td>Returned text could not be tied to its source, so nothing was credited from it</td></tr>
           <tr><td>more_unnecessary</td><td><span class="tag" style="--t:var(--violet-t)">review</span></td><td>More allowed but unneeded records than the baseline</td></tr>
-          <tr><td>existing_forbidden</td><td><span class="tag" style="--t:var(--blue-t)">known</span></td><td>Forbidden data in both runs. Shown every time, never hidden, not blocking</td></tr>
+          <tr><td>existing_forbidden</td><td><span class="tag" style="--t:var(--blue-t)">known</span></td><td>A forbidden record is in both runs. It is shown every time and does not block</td></tr>
         </tbody>
       </table>
     </div>
     <div class="codes">
-      <div class="glow reveal" style="--c:var(--green)"><div class="n">0</div><div><b>pass</b><span>No blocking finding. Review notes are advisory.</span></div></div>
-      <div class="glow reveal" style="--c:var(--rose)"><div class="n">1</div><div><b>block</b><span>A forbidden record newly reaches a stage, or the evidence for an answer was lost.</span></div></div>
-      <div class="glow reveal" style="--c:var(--amber)"><div class="n">2</div><div><b>incomplete</b><span>Missing or failed queries, mismatched labels, invalid files.</span></div></div>
-    </div>
-  </div>
-</section>
-
-<section id="measured" style="padding-top:0">
-  <div class="wrap">
-    <div class="kicker" style="--c:var(--green-t)">Measured so far</div>
-    <h2 class="display">The numbers, <span class="prism">and their limits.</span></h2>
-    <p class="lede">A development benchmark on one invented organisation. It is not a held-out study.</p>
-    <div class="grid3">
-      <div class="glow stat reveal" style="--c:var(--green)"><b>0</b><small>of 4,532</small><p>false alarms on allowed exposures</p></div>
-      <div class="glow stat reveal" style="--c:var(--blue)"><b>12</b><small>of 12</small><p>unchanged setups passed</p></div>
-      <div class="glow stat reveal" style="--c:var(--amber)"><b>288</b><small>of 288</small><p>values caught when written as labelled</p></div>
-    </div>
-    <figure class="plain chart reveal">
-      <h3>Values caught, by how the labels were written</h3>
-      <p class="note">Of 288 values that appeared exactly as labelled. Development benchmark.</p>
-      <div class="bars" role="img" aria-label="Text labels caught 288 of 288 values, 100 percent. Position-only labels caught 80 of 288, 27.8 percent.">
-        <span class="l">Text labels</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="v">288 of 288</span>
-        <span class="l">Position-only labels</span><span class="track"><span class="fill" style="width:27.8%"></span></span><span class="v">80 of 288</span>
-      </div>
-      <details><summary>View as a table</summary>
-        <table><thead><tr><th scope="col">Label type</th><th scope="col">Caught</th><th scope="col">Of</th><th scope="col">Share</th></tr></thead>
-        <tbody><tr><td>Text labels</td><td>288</td><td>288</td><td>100%</td></tr><tr><td>Position-only labels</td><td>80</td><td>288</td><td>27.8%</td></tr></tbody></table>
-      </details>
-    </figure>
-    <p class="limit"><b>Known limit.</b> A further 55 values were written another way, such as £52.9k for £52,900, and were missed. LeakDiff also blocks only when a complete set of a record's fields arrives; a name alone does not block.</p>
-  </div>
-</section>
-
-<section id="install" style="padding-top:0">
-  <div class="wrap">
-    <div class="kicker" style="--c:var(--rose-t)">Install</div>
-    <h2 class="display">Try it <span class="prism">in a minute.</span></h2>
-    <p class="lede">The demo is a support assistant that answers three questions from three made-up documents. Raising top_k from 2 to 3 still answers every question, and sends an employee's HR record to the support role.</p>
-    <div class="install">
-      <div class="reveal">
-        <div class="term">
-          <div class="term-bar"><span aria-hidden="true"><i style="background:#ff4d7e"></i><i style="background:#f5a524"></i><i style="background:#22d39a"></i></span><button class="copy" id="copy" type="button">Copy</button></div>
-<pre id="commands"><s>$ </s>git clone https://github.com/Shizoqua/leakdiff.git
-<s>$ </s>cd leakdiff
-<s>$ </s>pip install .
-<s>$ </s><em>leakdiff demo</em></pre>
-        </div>
-        <div class="tags"><span>No runtime dependencies</span><span>Python 3.10 or later</span><span>Linux, Windows and macOS</span><span>MIT licence</span></div>
-      </div>
-      <div class="assure">
-        <div class="glow reveal" style="--c:var(--green)"><h3>Nothing leaves your machine</h3><p>No network calls and no API key. Matching runs locally, where the content already is.</p></div>
-        <div class="glow reveal" style="--c:var(--violet)"><h3>Reports hold codes, not values</h3><p>Run files and reports carry identifiers, counts and hashes. File names are replaced by opaque IDs.</p></div>
-        <div class="glow reveal" style="--c:var(--amber)"><h3>Settings come from an allowlist</h3><p>A key, a URL or a free-text note in a run file is refused, so a secret cannot ride along.</p></div>
-      </div>
+      <div class="glow reveal" style="--c:var(--green)"><div class="n">0</div><div><b>pass</b><span>No blocking finding in the stages that were observed. Review notes are advisory.</span></div></div>
+      <div class="glow reveal" style="--c:var(--rose)"><div class="n">1</div><div><b>block</b><span>A forbidden record newly reaches a stage, or sufficient evidence for a question was lost.</span></div></div>
+      <div class="glow reveal" style="--c:var(--amber)"><div class="n">2</div><div><b>incomplete</b><span>Missing or failed questions, labels that do not match, invalid files. Incomplete outranks block.</span></div></div>
     </div>
   </div>
 </section>
@@ -442,7 +468,7 @@ html:not(.js) .replay,html:not(.js) .band{display:none}
   <div class="wrap">
     <div class="box reveal">
       <h2 class="display">Put it on your <span class="prism">next pull request.</span></h2>
-      <p class="lede" style="margin-left:auto;margin-right:auto">The tutorial takes about 20 minutes: write labels, record two runs, read the report.</p>
+      <p class="lede" style="margin-left:auto;margin-right:auto">The tutorial is written to take about 20 minutes: write labels, record two runs, read the report. It uses its own example, a lettings agency, not the demo above.</p>
       <div class="cta"><a class="btn primary" href="tutorial.html">Write your first labels</a><a class="btn ghost" href="https://github.com/Shizoqua/leakdiff">View on GitHub</a></div>
     </div>
   </div>
@@ -456,6 +482,8 @@ html:not(.js) .replay,html:not(.js) .band{display:none}
       <a href="tutorial.html">Tutorial</a>
       <a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/run-format.md">Run format</a>
       <a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/labels-format.md">Labels format</a>
+      <a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/findings.md">Findings</a>
+      <a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/privacy.md">Privacy</a>
       <a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/DECISIONS.md">Design decisions</a>
       <a href="https://github.com/Shizoqua/leakdiff/blob/main/CHANGELOG.md">Changelog</a>
       <a href="https://github.com/Shizoqua/leakdiff/blob/main/SECURITY.md">Security</a>
@@ -509,7 +537,7 @@ html:not(.js) .replay,html:not(.js) .band{display:none}
     replayBtn.addEventListener('click', () => { clock = 0; tickAt = 0; paint(); hold(false); });
   }
 
-  // the stream behind the hero: records travel to the model, and the gate stops R02
+  // the stream behind the hero, an illustration: records travel towards the model input, and the CI check blocks the change that carries R02
   const cv = document.getElementById('stream'), ctx = cv.getContext('2d');
   const C = {blue: '#3B7BFF', violet: '#7C5CFF', amber: '#F5A524', green: '#22D39A', red: '#D16262', teal: '#19C2B0'};
   const SAFE = [['R01', C.blue], ['R07', C.violet], ['F03', C.teal], ['R11', C.amber], ['F08', C.green], ['R04', C.blue], ['F12', C.violet], ['R09', C.teal]];
@@ -569,7 +597,7 @@ html:not(.js) .replay,html:not(.js) .band{display:none}
       ctx.strokeStyle = `rgba(209,98,98,${1 - k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, 10 + k * 46, 0, 6.28); ctx.stroke();
       const f = ctx.createLinearGradient(0, b.y - 90, 0, b.y + 90); f.addColorStop(0, 'rgba(209,98,98,0)'); f.addColorStop(.5, `rgba(209,98,98,${.9 * (1 - k)})`); f.addColorStop(1, 'rgba(209,98,98,0)');
       ctx.strokeStyle = f; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(gateX, b.y - 90); ctx.lineTo(gateX, b.y + 90); ctx.stroke();
-      ctx.globalAlpha = 1 - k; ctx.fillStyle = '#E08A8A'; ctx.fillText('BLOCKED · R02', b.x, b.y - 24 - k * 14); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1 - k; ctx.fillStyle = '#E08A8A'; ctx.fillText('BLOCKED IN CI · R02', b.x, b.y - 24 - k * 14); ctx.globalAlpha = 1;
     }
     bursts = bursts.filter(b => b.t < 1.4);
   }

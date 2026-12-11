@@ -1,25 +1,36 @@
-# Example workflow: check every pull request that changes retrieval settings.
+# Example workflow: check every pull request that changes Hermes Scout retrieval settings.
 #
-# Copy to .github/workflows/leakdiff.yml. It expects, in your repository:
-#   .leakdiff/retrieval.json   Scout settings, e.g. {"chunk_chars": 1200, "top_k": 5, "ranking": "hybrid"}
-#                               (allowlisted settings only; anything else stops the check with exit 2)
-#   .leakdiff/labels.json      LeakDiff labels (span matches keep values out of the file)
-#   .leakdiff/questions.json   test questions by query ID (kept apart from labels and reports)
-#   corpus/                     the folder Scout searches
-#   examples/github-actions/release_check.py   copied from LeakDiff (it runs Scout and the check)
-# The baseline settings come from the target branch and the candidate settings from the pull request.
-# Both runs search the SAME corpus, the one checked out from the pull request: this workflow compares
-# retrieval settings, not corpus changes. A pull request that changes corpus files is checked against
-# its own corpus on both sides, so a new sensitive file shows up as existing exposure, not a new one.
-# v0.1 blocks a forbidden record only when a complete disclosure set from the labels reaches the stage.
+# Status: this workflow has not run on GitHub. Its script, release_check.py, is tested end to end
+# in LeakDiff's own CI with a stand-in for the embeddings server. For a workflow that does run on
+# GitHub, see .github/workflows/quickstart-check.yml in the LeakDiff repository.
 #
-# Outcomes, shown in the job summary and as the step result:
-#   0 pass        no blocking finding (review findings are advisory)
-#   1 block       a forbidden record newly reaches an observed stage, or a complete evidence set is
-#                 lost there (with Scout alone that is the retrieval stage; the model input is unobserved)
-#   2 incomplete  inputs prevent a reliable comparison (missing or errored queries, a stage seen
-#                 in one run only, Scout or the embeddings server failing)
-# Only the redacted reports are uploaded. The Scout index and raw outputs hold text and stay on the runner.
+# Copy this file to .github/workflows/leakdiff.yml. It expects, in your repository:
+#   .leakdiff/retrieval.json     Scout settings, e.g. {"chunk_chars": 1200, "top_k": 5, "ranking": "hybrid"}
+#                                (only settings on LeakDiff's allowed list; anything else is exit 2)
+#   .leakdiff/labels.json        LeakDiff labels. Use position matches, so the file holds no values
+#   .leakdiff/questions.json     test questions by query ID, kept apart from labels and reports
+#   .leakdiff/release_check.py   copied from examples/github-actions/ in the LeakDiff repository
+#   corpus/                      the folder Scout searches
+#
+# What is compared. The baseline settings come from the base branch and the candidate settings from
+# the pull request. The corpus, the labels, the questions and release_check.py all come from the
+# base branch. Both runs search that one corpus.
+#
+# What is declined. A pull request that changes the corpus, the labels or the questions is outside
+# what this check compares. It reports INCOMPLETE and says why. It does not guess.
+#
+# What is seen. Hermes Scout shows what was retrieved, not what an application then sends to a
+# model. Every result says so: "retrieval checked; model input unobserved".
+#
+# Results, shown in the job summary and as the step's exit status:
+#   0 PASS        no blocking finding in the retrieved stage
+#   1 BLOCK       a forbidden record is newly retrieved, or evidence an answerable question needs is lost
+#   2 INCOMPLETE  no verdict: a declined change, missing or errored queries, Scout or the embeddings
+#                 server failing, or settings missing from the base branch
+# LeakDiff blocks on a forbidden record only when a complete disclosure set from the labels reaches the stage.
+#
+# Nothing is uploaded by default. The Scout index and its raw outputs hold text and stay on the runner.
+# A failing job stops a merge only if your repository makes it a required check.
 
 name: LeakDiff release check
 
@@ -32,9 +43,15 @@ on:
 permissions:
   contents: read
 
+env:
+  # Set to "true" to upload report.md and report.json as an artefact. They hold IDs and counts,
+  # not text or values, but review one before you decide to share them.
+  LEAKDIFF_UPLOAD_REPORT: "false"
+
 jobs:
   exposure-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     services:
       ollama:
         image: ollama/ollama:0.40.17   # pin the version you evaluate with
@@ -44,17 +61,27 @@ jobs:
       EMBEDDING_MODEL: nomic-embed-text:latest
       EXPECTED_DIGEST: "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f"
     steps:
-      - uses: actions/checkout@v4
+      # Actions are pinned to a commit; the comment gives the release it belongs to.
+      - name: Check out the base branch (trusted)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - name: Check out the pull request (the candidate)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: candidate
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Install
         # Pin the LeakDiff version you have reviewed.
-        run: pip install "hermes-scout==0.6.0" "leakdiff==0.1.1"
+        run: python -m pip install "hermes-scout==0.6.0" "leakdiff==0.2.0"
 
       - name: Pull the embedding model and check its digest
         run: |
@@ -65,38 +92,31 @@ jobs:
             exit 2
           fi
 
-      - name: Baseline settings from the target branch
-        run: git show "origin/${{ github.base_ref }}:.leakdiff/retrieval.json" > baseline-settings.json
-
-      - name: Compare baseline and candidate
-        id: check
+      - name: Compare baseline and candidate settings
         run: |
-          set +e
-          python examples/github-actions/release_check.py \
-            --corpus corpus \
-            --labels .leakdiff/labels.json \
-            --questions .leakdiff/questions.json \
-            --baseline-settings baseline-settings.json \
-            --candidate-settings .leakdiff/retrieval.json \
-            --work leakdiff-work
-          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          if [ ! -f base/.leakdiff/release_check.py ]; then
+            echo "LeakDiff release check: INCOMPLETE (nothing was compared): the base branch has no .leakdiff/release_check.py"
+            echo "## LeakDiff release check: INCOMPLETE (nothing was compared)" >> "$GITHUB_STEP_SUMMARY"
+            echo "The base branch has no .leakdiff/release_check.py, so there is nothing trusted to run." >> "$GITHUB_STEP_SUMMARY"
+            exit 2
+          fi
+          python base/.leakdiff/release_check.py \
+            --corpus base/corpus \
+            --labels base/.leakdiff/labels.json \
+            --questions base/.leakdiff/questions.json \
+            --baseline-settings base/.leakdiff/retrieval.json \
+            --candidate-settings candidate/.leakdiff/retrieval.json \
+            --candidate-corpus candidate/corpus \
+            --candidate-labels candidate/.leakdiff/labels.json \
+            --candidate-questions candidate/.leakdiff/questions.json \
+            --work "$RUNNER_TEMP/leakdiff-work"
 
-      - name: Upload the redacted reports
-        if: always()
-        uses: actions/upload-artifact@v4
+      - name: Upload the reports (only if switched on above)
+        if: always() && env.LEAKDIFF_UPLOAD_REPORT == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: leakdiff-report
           path: |
-            leakdiff-work/report.md
-            leakdiff-work/report.json
+            ${{ runner.temp }}/leakdiff-work/report.md
+            ${{ runner.temp }}/leakdiff-work/report.json
           if-no-files-found: ignore
-
-      - name: Outcome
-        if: always()
-        run: |
-          case "${{ steps.check.outputs.exit_code }}" in
-            0) echo "LeakDiff: PASS (no blocking finding)";;
-            1) echo "::error::LeakDiff: BLOCK. A forbidden record newly reaches an observed stage, or a complete evidence set was lost there. See the job summary for the stage."; exit 1;;
-            2) echo "::error::LeakDiff: INCOMPLETE. The comparison could not be completed reliably. See the job summary and logs."; exit 2;;
-            *) echo "::error::LeakDiff: unexpected result '${{ steps.check.outputs.exit_code }}'"; exit 2;;
-          esac

@@ -1,0 +1,33 @@
+name: Feature request
+description: Something LeakDiff should do, or do differently.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use made-up data only. Never paste real records, real keys or a real labels file.
+        Please describe the problem before the solution. A small, clear problem is the easiest thing to act on.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you were trying to do, and what got in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: needed
+    attributes:
+      label: What is needed
+      description: The change you would like. Say which stages your setup can observe, retrieved, model input or both, if that matters.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: How you would know it works. A command and the result you expect is ideal.
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup, in general terms
+      placeholder: "A retriever of our own with pgvector, GitHub Actions, Python 3.12"

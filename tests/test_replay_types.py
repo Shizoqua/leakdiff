@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from test_review_fixes import _mini_harness
+from test_run_validation import _mini_harness
 
 from leakdiff.cli import main
 

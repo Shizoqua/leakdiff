@@ -49,10 +49,98 @@ def test_fonts_ship_with_their_licences():
         "LICENSE-BricolageGrotesque.txt", "LICENSE-Inter.txt", "LICENSE-JetBrainsMono.txt"]
 
 
-def test_benchmark_numbers_are_labelled_as_development():
+def _tool(name: str):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(name, SITE.parent / "tools" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_demo_excerpt_on_the_readme_and_the_home_page_is_rebuilt_from_the_demo():
+    for name, text in _tool("sync_demo_text").build().items():
+        committed = (SITE.parent / name).read_text(encoding="utf-8").replace("\r\n", "\n")
+        assert committed == text, f"run tools/sync_demo_text.py and commit {name}"
+
+
+def test_readme_and_home_page_show_the_same_excerpt_and_say_it_is_one():
+    import leakdiff
+
+    sync = _tool("sync_demo_text")
+    lines = [text for _kind, text in sync.excerpt(sync.demo_output())]
+    readme = (SITE.parent / "README.md").read_text(encoding="utf-8")
+    page = re.sub(r"<[^>]+>", "", _page()).replace("&gt;", ">")
+    for line in lines:
+        assert line in readme and line in page
+    caption = f"Excerpt of the output, from LeakDiff {leakdiff.__version__}"
+    assert caption in readme and caption in page
+
+
+def test_illustration_shows_what_the_demo_retrieves(tmp_path, capsys):
+    import json
+
+    from leakdiff import demo
+    from leakdiff.cli import main
+
     page = _page()
-    assert "development benchmark" in page.lower()
-    assert "not a held-out study" in page
+    ranked = demo.rank(demo.QUESTIONS["Q3"])
+
+    def chips(name: str) -> list[str]:
+        block = re.search(rf'<div class="chips" id="{name}">(.*?)</div>', page, re.S).group(1)
+        return re.findall(r'data-src="([^"]+)"', block)
+
+    new_exposure = next(scenario for scenario in demo.SCENARIOS if scenario.name == "new-exposure")
+    assert chips("chips-before") == ranked[:demo.SETTINGS["top_k"]]
+    assert chips("chips-after") == ranked[:new_exposure.top_k]
+    assert main(["demo", "--out", str(tmp_path / "demo")]) == 0
+    capsys.readouterr()
+    report = json.loads((tmp_path / "demo" / "reports" / "new-exposure.json").read_text(encoding="utf-8"))
+    said = demo.describe(report)[0]
+    assert said.startswith("BLOCK, exit 1. R02 newly reaches the simulated model input on 1 of 3 questions")
+    result = re.search(r'<em id="panel-result">(.*?)</em>', page, re.S).group(1)
+    assert result.startswith("R02 newly reaches the simulated model input on 1 of 3 questions.")
+    assert "sufficient for both answerable questions" in page
+
+
+def test_drawings_are_labelled_as_illustrations():
+    page = _page()
+    assert "Illustration · the demo's new-exposure change" in page
+    assert "Illustration: records on their way to the model input" in page
+    assert "The CI check blocks the candidate change" in page
+    assert 'aria-label="Illustration of one change from the demo, on made-up data.' in page
+
+
+def test_install_steps_are_the_same_everywhere():
+    import leakdiff
+
+    root = SITE.parent
+    for name in ("README.md", "site/index.html", "site/tutorial.html", "docs/tutorial-first-labels.md",
+                 "examples/quickstart/README.md"):
+        text = (root / name).read_text(encoding="utf-8")
+        assert "python -m pip install leakdiff" in text, name
+        assert not re.search(r"(?<!-m )pip install (?:\.|leakdiff)", text), f"{name} installs another way"
+    for name in ("README.md", "site/index.html"):
+        text = (root / name).read_text(encoding="utf-8")
+        assert "pip install ." not in text and "git clone" not in text, name
+        assert set(re.findall(r"leakdiff==([0-9.]+)", text)) == {leakdiff.__version__}, name
+
+
+def test_both_pages_have_the_same_menu():
+    def menu(page: str) -> list[str]:
+        nav = re.search(r'<nav[^>]*aria-label="Main".*?</nav>', page, re.S).group(0)
+        nav = re.sub(r"<details.*?</details>", "", nav, flags=re.S)
+        return [label for label in re.findall(r"<a [^>]*>([^<]+)</a>", nav) if label != "GitHub"]
+
+    home = menu(_page())
+    assert home == ["What it checks", "Run the demo", "Use it in CI", "Tutorial"]
+    assert menu((SITE / "tutorial.html").read_text(encoding="utf-8")) == home
+
+
+def test_both_pages_say_they_use_different_examples():
+    assert "not the demo above" in _page()
+    tutorial = (SITE / "tutorial.html").read_text(encoding="utf-8")
+    assert "leakdiff demo" in tutorial and "different example" in tutorial
 
 
 def test_page_states_the_description_and_the_demo_command():

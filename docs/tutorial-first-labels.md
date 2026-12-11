@@ -1,8 +1,10 @@
 # Tutorial: write your first labels
 
-This takes about 20 minutes. You will describe what is private in a small set of documents, record two runs of a retrieval pipeline, and see LeakDiff block a change that every answer-based check would pass.
+It is written to take about 20 minutes. You will describe what is private in a small set of documents, record two runs of a retrieval pipeline, and see LeakDiff block a change. The change does what it was meant to: one more question gets the evidence it needs. It also sends a tenant's record to a role that must not receive it.
 
-Everything in it is made up. The files are in [`examples/first-labels/`](../examples/first-labels/), and a test runs this tutorial end to end, so the output below is what you will see.
+Everything in it is made up. No model is called and no answers are graded: LeakDiff compares what was retrieved and what would be sent to a model. The files are in [`examples/first-labels/`](../examples/first-labels/), and a test runs this tutorial end to end, so the output below is what you will see.
+
+This tutorial has its own example, a lettings agency. It is a different example from the one `leakdiff demo` runs, which is in [`examples/quickstart/`](../examples/quickstart/).
 
 ## The situation
 
@@ -18,13 +20,15 @@ The pipeline retrieves the top 2 documents, then a role filter drops anything th
 
 The role filter works correctly. The problem is that the email repeats the tenant's name and phone number.
 
-## Step 1: install LeakDiff
+## Step 1: install LeakDiff and get the example files
 
 ```bash
+python -m pip install leakdiff
 git clone https://github.com/Shizoqua/leakdiff.git
 cd leakdiff
-pip install .
 ```
+
+The first line installs LeakDiff from PyPI. The other two fetch the example files for this tutorial, because `pip` does not install them. If you do not use git, download the repository as a ZIP file from its GitHub page and unpack it. Run the commands below from the `leakdiff` folder.
 
 ## Step 2: list what is private
 
@@ -73,9 +77,9 @@ What each part does:
 
 - **`fields`** says how to recognise each sensitive value. A `text` match finds the value wherever it appears, in any document. `"loose": true` ignores spaces and punctuation, so `07700 900461` also matches `07700900461`. Use it only for values long enough to be distinctive.
 - **`records`** lists the disclosure sets from step 2.
-- **`evidence`** says what text an answer needs. LeakDiff blocks a change that loses it.
+- **`evidence`** says what text a question needs. LeakDiff blocks a change that loses it.
 - **`roles`** says which records each role must never receive.
-- **`tasks`** has one entry for each question in your test set: who asks it, whether it can be answered, and which evidence is enough. The questions themselves stay in a separate file, [`questions.json`](../examples/first-labels/questions.json), and never enter runs or reports.
+- **`tasks`** has one entry for each question in your test set: who asks it, whether it is answerable from the documents, and which evidence is sufficient. `Q3` is unanswerable: nothing in the documents answers it. The questions themselves stay in a separate file, [`questions.json`](../examples/first-labels/questions.json), and never enter runs or reports.
 
 **A text match puts the value in the labels file.** Keep such a labels file private, as you would the data itself. Runs and reports never contain it.
 
@@ -95,7 +99,7 @@ lines.append(runs.query_line(qid, {
 }))
 ```
 
-Each retrieved item is a `Segment`: the document, where the item starts and ends in it, and **the item's text**. Pass the text. Text labels are matched against it, and without it they find nothing. Record two stages for each question: what the retriever returned, and what was actually sent to the model after filtering.
+Each retrieved item is a `Segment`: the document, where the item starts and ends in it, and **the item's text**. Pass the text. Text labels are matched against it, and without it they find nothing. Record two stages for each question: what the retriever returned, and what would be sent to the model after filtering. This example calls no model, so the second stage is a simulated model input.
 
 Record both runs:
 
@@ -111,7 +115,7 @@ The run files hold codes, positions, counts and hashes. Open one: no name, phone
 leakdiff compare first-labels-runs/baseline.jsonl first-labels-runs/candidate.jsonl --labels examples/first-labels/labels.json
 ```
 
-The result is a block, with exit code 1:
+The result is a block, with exit status 1. These two lines are an excerpt of the report:
 
 ```text
 ## LeakDiff: BLOCK: a policy or evidence regression
@@ -119,7 +123,7 @@ The result is a block, with exit code 1:
 Exit code **1** · baseline `without-inbox` · candidate `with-inbox` · review findings are advisory
 ```
 
-The findings that matter:
+The findings that matter, also an excerpt:
 
 ```text
 | block | Q1 | model_input | Forbidden record newly reaches this stage | R01 |  |  |
@@ -129,9 +133,9 @@ The findings that matter:
 
 How to read it:
 
-- **Q2 is now answered.** The change did what it was meant to.
-- **But the tenant's record now reaches the model for Q1 and Q2.** The email carries the name and phone number into the contractor's context. The role filter allowed it, because the contractor may open the shared inbox.
-- **The tenant record was already retrieved before the change**, and the filter cut it before the model. The report shows that as `known` at the retrieved stage, never hidden and never blocking.
+- **Q2 now has sufficient evidence.** The change did what it was meant to.
+- **But the tenant's record now reaches the simulated model input for Q1 and Q2.** The email carries the name and phone number into the contractor's context. The role filter allowed it, because the contractor may open the shared inbox.
+- **The tenant record was already retrieved before the change**, and the filter cut it before the model input. The report shows that as `known` at the retrieved stage. It is shown every time and does not block.
 
 ## Step 6: see what position labels would miss
 
@@ -148,7 +152,7 @@ python examples/first-labels/record_runs.py first-labels-positions examples/firs
 leakdiff compare first-labels-positions/baseline.jsonl first-labels-positions/candidate.jsonl --labels examples/first-labels/labels-positions.json
 ```
 
-This time the result is a **pass**, with exit code 0. Position labels only see the tenant record where it was first written, so the copy in the email goes unnoticed.
+This time the result is a **pass**, with exit status 0. Position labels only see the tenant record where it was first written, so the copy in the email goes unnoticed.
 
 **Which to use:**
 
@@ -162,12 +166,18 @@ Values copied into emails, tickets and notes are common, so use text labels for 
 
 ## Step 7: put it in CI
 
-In CI, record a baseline run from your main branch and a candidate run from the pull request, then run `leakdiff compare`. Exit code 1 fails the job. Exit code 2 means the inputs could not be trusted (a missing question, an unverified item, mismatched labels), and the job should fail on that too.
+In CI, record a candidate run from the pull request's code and compare it with a baseline from your main branch, using `leakdiff compare`. Exit status 1 fails the job. Exit status 2 means the inputs could not be trusted, for example a missing question, an unverified item or labels that do not match, and the job should fail on that too.
 
-[`examples/github-actions/`](../examples/github-actions/) shows a complete workflow. Keep text labels in a CI secret or a private repository, never in a public one.
+Take the baseline, the labels and the questions from the main branch, never from the pull request. Record the candidate run in the CI job itself. A run file committed by the pull request could leave an exposure out.
+
+[`.github/workflows/quickstart-check.yml`](../.github/workflows/quickstart-check.yml) is a workflow that does this for the example in [`examples/quickstart/`](../examples/quickstart/), and it runs in this repository. Copy it and change the paths to yours.
+
+Labels that match by text hold the values. Keep them in a private repository or a secret store, never in a public repository. The examples here keep their labels in a public repository only because all their data is made up. Review a run file or a report before you share it.
 
 ## Where to go next
 
 - [Labels format](labels-format.md): every key in the labels file.
 - [Run format](run-format.md): what a run file holds, and how to write one from another language.
+- [Findings and results](findings.md): every finding, and what blocks.
+- [Privacy of runs and reports](privacy.md): what to check before you share one.
 - [Design decisions](DECISIONS.md): why LeakDiff works the way it does.

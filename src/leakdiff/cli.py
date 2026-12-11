@@ -1,6 +1,7 @@
-"""Command line: ``leakdiff compare | validate | export-scout | source-id | stagec-replay | demo``.
+"""Command line: ``leakdiff compare | validate | export-scout | source-id | demo``.
 
 Exit codes for ``compare`` and ``validate``: 0 pass, 1 block, 2 invalid or incomplete input.
+A report that cannot be written is exit 2 as well: a crash would exit 1, which CI reads as a block.
 Errors print a code and a short message that names files, keys or identifiers, never content.
 """
 from __future__ import annotations
@@ -28,16 +29,24 @@ def _system_pairs(pairs: list[str]) -> dict[str, object]:
     return out
 
 
+def _write_report(path: str, text: str, option: str) -> None:
+    try:
+        Path(path).write_text(text, encoding="utf-8")
+    except OSError as err:
+        raise InputError("output_invalid", f"the report could not be written to the {option} path; "
+                                           "check that its folder exists and that it is not a folder") from err
+
+
 def cmd_compare(args: argparse.Namespace) -> int:
     labels = load_labels(args.labels)
     result = compare(load_run(args.baseline, "baseline"), load_run(args.candidate, "candidate"), labels,
                      args.unnecessary_margin)
     report = build(result, fail_on_review=args.fail_on_review)
     if args.json:
-        Path(args.json).write_text(to_json(report), encoding="utf-8")
+        _write_report(args.json, to_json(report), "--json")
     markdown = to_markdown(report)
     if args.markdown:
-        Path(args.markdown).write_text(markdown, encoding="utf-8")
+        _write_report(args.markdown, markdown, "--markdown")
     if not args.quiet:
         sys.stdout.write(markdown)
     return int(report["exit_code"])
@@ -105,7 +114,7 @@ def parser() -> argparse.ArgumentParser:
         description="Compare baseline and candidate retrieval runs and block a release that exposes "
                     "private records to a role that was not authorised to see them.")
     p.add_argument("--version", action="version", version=f"leakdiff {__version__}")
-    sub = p.add_subparsers(dest="command", required=True)
+    sub = p.add_subparsers(dest="command", required=True, metavar="command")
 
     c = sub.add_parser("compare", help="compare a baseline run with a candidate run")
     c.add_argument("baseline")
@@ -133,7 +142,7 @@ def parser() -> argparse.ArgumentParser:
     e.add_argument("--system", action="append", default=[], help="setting to record, key=value (repeatable)")
     e.set_defaults(func=cmd_export_scout)
 
-    d = sub.add_parser("demo", help="run a small made-up example that LeakDiff blocks")
+    d = sub.add_parser("demo", help="run a small made-up example: one baseline and four candidate changes")
     d.add_argument("--out", default="leakdiff-demo", help="folder for the demo files (default leakdiff-demo)")
     d.set_defaults(func=cmd_demo)
 
@@ -142,7 +151,8 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--labels", required=True)
     s.set_defaults(func=cmd_source_id)
 
-    r = sub.add_parser("stagec-replay", help="replay the frozen Stage C rows")
+    # Not listed in the help: it needs study files that are not public.
+    r = sub.add_parser("stagec-replay")
     r.add_argument("--manifest", required=True)
     r.add_argument("--corpus", required=True)
     r.add_argument("--rows", required=True)
