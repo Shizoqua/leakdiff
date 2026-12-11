@@ -1,0 +1,116 @@
+# A LeakDiff release check that needs no retriever product. It runs on pull requests that change
+# examples/quickstart/ and compares the pull request's pipeline with a baseline from the base branch.
+#
+# What is trusted, and where it comes from:
+#   - baseline.jsonl, labels.json, questions.json, corpus/ and ci_check.py (the comparison policy)
+#     are read from the base branch, never from the pull request.
+#   - The pull request supplies only record_run.py and settings.json: the pipeline under test.
+#   - LeakDiff is installed from the base branch too.
+#
+# The job has read-only permissions and uses no secrets. It uploads no artefact and posts no comment.
+#
+# It always reports a result: PASS, BLOCK or INCOMPLETE. A missing baseline, a missing stage or a
+# change to the corpus, labels or questions is INCOMPLETE, and INCOMPLETE fails the job.
+#
+# A failing job is not the same as a required check. This job stops a merge only if the repository
+# lists it as a required check in a ruleset or a branch protection rule. On a pull_request event
+# GitHub also runs this file as the pull request has it, so the file itself needs that protection.
+#
+# To use it in your own repository: copy examples/quickstart/ and this file, then change ONE line,
+# the install line marked below.
+name: Quickstart check
+
+on:
+  pull_request:
+    paths:
+      - "examples/quickstart/**"
+
+permissions:
+  contents: read
+
+env:
+  # Bootstrap is for the first pull request only, when the base branch has no baseline yet.
+  # Off: a missing baseline is INCOMPLETE and the job fails. This is the default.
+  # On: a missing baseline is reported as NOT RUN and the job succeeds. NOT RUN is not a pass.
+  # In this repository it is on only while the repository variable LEAKDIFF_QUICKSTART_BOOTSTRAP is "true".
+  LEAKDIFF_BOOTSTRAP: ${{ vars.LEAKDIFF_QUICKSTART_BOOTSTRAP == 'true' && 'true' || 'false' }}
+  # Set to "true" to add the full report to the job summary. Review a report before you share it.
+  LEAKDIFF_PUBLISH_REPORT: "false"
+
+jobs:
+  compare:
+    name: LeakDiff quickstart
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Actions are pinned to a commit; the comment gives the release it belongs to.
+      - name: Check out the base branch (trusted)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+
+      - name: Check out the pull request (the candidate)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: candidate
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install LeakDiff
+        # THE ONE LINE TO CHANGE in your own repository:
+        #   run: python -m pip install leakdiff==0.2.0
+        # Here LeakDiff is installed from the base branch, so the check runs before a release exists.
+        run: python -m pip install ./base
+
+      - name: Compare the candidate with the baseline
+        id: check
+        run: |
+          base=base/examples/quickstart
+          status=0
+          if [ -f "$base/ci_check.py" ] && [ -f "$base/baseline.jsonl" ]; then
+            publish=""
+            if [ "$LEAKDIFF_PUBLISH_REPORT" = "true" ]; then publish="--publish-report"; fi
+            python "$base/ci_check.py" --base "$base" --candidate candidate/examples/quickstart \
+              --work "$RUNNER_TEMP/leakdiff-quickstart" --summary "$GITHUB_STEP_SUMMARY" $publish || status=$?
+          elif [ "$LEAKDIFF_BOOTSTRAP" = "true" ]; then
+            {
+              echo "## LeakDiff quickstart check: NOT RUN"
+              echo
+              echo "NOT RUN. The base branch has no baseline yet and bootstrap is on, so nothing was compared."
+              echo "This is not a pass. The check starts with the next pull request, once this one is merged."
+              echo
+              echo "- \`leakdiff compare\` exit status: not run"
+              echo "- This step's exit status: 0"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "LeakDiff quickstart check: NOT RUN (no baseline on the base branch; bootstrap is on)"
+          else
+            status=2
+            {
+              echo "## LeakDiff quickstart check: INCOMPLETE"
+              echo
+              echo "INCOMPLETE. The base branch has no baseline to compare with, so there is no verdict."
+              echo "A missing baseline is never counted as a pass."
+              echo
+              echo "- \`leakdiff compare\` exit status: not run"
+              echo "- This step's exit status: 2"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "LeakDiff quickstart check: INCOMPLETE (no baseline on the base branch)"
+          fi
+          exit "$status"
+
+      - name: Record the job conclusion
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo
+            echo "GitHub job conclusion: **$JOB_STATUS**"
+            echo
+            echo "This is a CI job. It stops a merge only where the repository makes it a required check."
+          } >> "$GITHUB_STEP_SUMMARY"

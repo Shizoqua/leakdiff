@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples" / "quickstart"
 BUILDER = ROOT / "tools" / "build_quickstart.py"
 RUNS = ["baseline", *(scenario.name for scenario in demo.SCENARIOS)]
-BY_HAND = {"README.md", "record_run.py"}
+BY_HAND = {"README.md", "record_run.py", "ci_check.py"}
 
 pytestmark = pytest.mark.skipif(not EXAMPLE.is_dir(), reason="examples/ is only in a repository checkout")
 
