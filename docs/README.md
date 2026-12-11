@@ -11,7 +11,7 @@ Start with the [README](../README.md), then run `leakdiff demo`.
 | [Record from Python](python-api.md) | The `Recorder`, text with no source, captures and `compare_files`. |
 | [Privacy of runs and reports](privacy.md) | What each file holds, what to check before sharing, and the allowed settings. |
 | [Hermes Scout](hermes-scout.md) | Turning saved Hermes Scout searches into a run file. |
-| [Hermes Agent plugin](../hermes_leakdiff/README.md) | Recording runs inside Hermes Agent with `/leakdiff record`, and comparing them. Not released yet. |
+| [Hermes Agent plugin](../hermes_leakdiff/README.md) | Recording runs inside Hermes Agent with `/leakdiff record`, and comparing them. |
 | [Design decisions](DECISIONS.md) | The main choices, why each was made and what it costs. |
 
 Runnable examples are in [`examples/`](../examples/).
