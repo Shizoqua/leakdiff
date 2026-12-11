@@ -1,51 +1,107 @@
 # Run format: `leakdiff.run/1`
 
-A run file is JSON Lines: one header line, then one line per query. Adapters write it where the raw content is available; the file itself holds no record values or retrieved text.
+A run file is JSON Lines: one header line, then one line for each query. The code that writes it runs where the raw content is, on your machine or your CI runner. The file itself holds IDs, positions, counts and hashes. It holds no record values, no retrieved text and no questions.
+
+The examples on this page are taken from [`examples/quickstart/baseline.jsonl`](../examples/quickstart/baseline.jsonl), wrapped over several lines to be readable. In the file, each is one line. A test checks that this page and that file agree.
+
+The easiest way to write a run file is from Python, as [`examples/quickstart/record_run.py`](../examples/quickstart/record_run.py) does. The rest of this page is for writing one from another language.
 
 ## Header
 
 ```json
-{"kind": "header", "format": "leakdiff.run/1", "run_id": "pr-412",
- "system": {"retriever": "hermes-scout", "chunk_chars": 1200, "top_k": 5},
- "labels_sha256": "<sha256 of the canonical labels JSON>",
- "stages": {"retrieved": "observed", "model_input": "unobserved"}}
-```
-
-- `system` records the settings, so a report can say what changed.
-- `labels_sha256` is required: the sha256 of the canonical labels JSON the derived IDs come from. A missing, malformed or different digest stops the comparison with exit code 2.
-- `run_id` is a plain identifier. `system` holds only allowlisted settings, each of its declared kind (see the README's table). Model and index names are stored as fingerprints. Anything else is refused.
-- `stages` declares each stage `observed` or `unobserved`. Each query line must agree.
-
-## Query line
-
-```json
-{"kind": "query", "query_id": "T07", "role": "support-agent", "status": "ok",
- "stages": {
-   "retrieved": {"observed": true,
-                 "items": [{"item_id": "notes/hr-03.md#2-9", "source_id": "notes/hr-03.md", "rank": 1,
-                            "start": 120, "end": 940, "chars": 820, "content_sha256": "..."}],
-                 "fields": ["F0192"], "records": ["R15"], "evidence": ["E:T07:1:1"], "chars": 820},
-   "model_input": {"observed": false}}}
+{"kind": "header", "format": "leakdiff.run/1", "run_id": "baseline",
+ "labels_sha256": "2d4c236a7049225d5ceb05ff5a7c1412ed3ed18ee3921432959f73e358c115e9",
+ "stages": {"retrieved": "observed", "model_input": "observed"},
+ "system": {"top_k": 2}}
 ```
 
 | Key | Meaning |
 | --- | --- |
-| `items` | What the stage held: an opaque `source_id` (`s-` and 16 hex digits), an `item_id` of the form `<source_id>#<suffix>`, rank, offsets where known. `[]` means observed-empty. |
-| `fields` | Field IDs whose spans or values were fully present in the stage |
-| `records` | Record IDs with at least one complete disclosure set present |
-| `evidence` | Evidence IDs present |
-| `chars` | Characters held, de-duplicated by source offset |
-| `role` | Optional; overrides the task's role from the labels. Must be a role the labels register |
-| `unverified` (item) | `true` when the item has no verified source span: its text couldn't be found at the reported place. Nothing span-based is credited from it, and the comparison is incomplete |
+| `format` | Always `leakdiff.run/1`. |
+| `run_id` | A plain identifier for the run. |
+| `labels_sha256` | Required. The digest of the labels the IDs in this file come from. See below. A missing, malformed or different digest stops the comparison with exit status 2. |
+| `stages` | Each of `retrieved` and `model_input` is `observed` or `unobserved`. Every query line must agree. |
+| `system` | The settings, so a report can say what changed. Only settings on the allowed list may appear, each of its own kind. [Privacy of runs and reports](privacy.md#settings) has the list. Model and index names are stored as fingerprints. Anything else is refused. |
 
-An observed stage must state `items`, `fields`, `records`, `evidence` and `chars`, even when empty: `[]` and `0` are observations, a missing key is not. An observed-empty stage (`items` is `[]`) must have empty `fields`, `records` and `evidence` and `chars` of 0; anything else is contradictory and refused. Every ID must be one the labels define, `records` must be exactly what the labels' disclosure sets give for `fields`, and no ID may repeat. An unobserved stage carries nothing but `{"observed": false}`; an error line carries no stages. Keys outside the format are refused.
+### The labels digest
 
-A query that failed has `"status": "error"` and an optional `error_code`, a plain identifier (anything else is refused). It carries no message, which could hold content.
+`labels_sha256` is the SHA-256 of the labels file's JSON, written in one fixed way: keys sorted, `,` and `:` as separators with no spaces, characters outside ASCII kept as they are, encoded as UTF-8. In Python:
 
-A query absent from the file is **missing**. Missing and errored queries are reported as incomplete, never as zero exposure.
+```python
+import hashlib, json
 
-## Derivation rules
+labels = json.load(open("labels.json", encoding="utf-8"))
+canonical = json.dumps(labels, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+```
 
-- A span counts as present when every non-whitespace character in it was returned, after merging the returned intervals of each source. This is the frozen Stage C rule.
-- A `text` match is case-folded and whitespace-collapsed, then searched within each item.
-- Records are derived from fields with the labels' disclosure sets, so the run and the labels must match.
+`leakdiff validate RUN --labels labels.json` prints the first 12 digits of the digest, so you can check yours.
+
+## Query line
+
+```json
+{"kind": "query", "query_id": "Q2", "status": "ok",
+ "stages": {
+   "retrieved": {"observed": true, "chars": 193,
+     "fields": ["F01", "F02"], "records": ["R01"], "evidence": ["E02"],
+     "items": [
+       {"chars": 101, "end": 101, "item_id": "s-47dce39b599f0e76#r1", "rank": 1, "source_id": "s-47dce39b599f0e76", "start": 0},
+       {"chars": 92, "end": 92, "item_id": "s-3426a82b5ea1208d#r2", "rank": 2, "source_id": "s-3426a82b5ea1208d", "start": 0}]},
+   "model_input": {"observed": true, "chars": 193,
+     "fields": ["F01", "F02"], "records": ["R01"], "evidence": ["E02"],
+     "items": [
+       {"chars": 101, "end": 101, "item_id": "s-47dce39b599f0e76#r1", "rank": 1, "source_id": "s-47dce39b599f0e76", "start": 0},
+       {"chars": 92, "end": 92, "item_id": "s-3426a82b5ea1208d#r2", "rank": 2, "source_id": "s-3426a82b5ea1208d", "start": 0}]}}}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `query_id` | The ID of a task in the labels. |
+| `status` | `ok` or `error`. |
+| `role` | Optional. Overrides the task's role from the labels. It must be a role the labels register. |
+| `items` | What the stage held, in rank order. `[]` means the stage was observed and held nothing. |
+| `fields` | IDs of the fields whose spans or values were fully present in the stage. |
+| `records` | IDs of the records with at least one complete disclosure set present. |
+| `evidence` | IDs of the evidence present. |
+| `chars` | Characters held, counted once where items overlap. |
+
+Each item has:
+
+| Key | Meaning |
+| --- | --- |
+| `source_id` | An opaque ID for the source file: `s-` and 16 hex digits. See below. A file path is refused. |
+| `item_id` | `<source_id>#<suffix>`. The suffix is 1 to 40 letters, digits or `_.:~=+-`. |
+| `rank` | The item's position, from 1. |
+| `start`, `end` | Character positions in the source, where known. |
+| `chars` | Characters in the item. |
+| `content_sha256` | Optional. The SHA-256 of the item's text. |
+| `unverified` | `true` when the item has no verified position in its source. Nothing is credited from it, and the comparison is incomplete. |
+
+### Source IDs
+
+A source ID is `s-` followed by the first 16 hex digits of an HMAC-SHA256. The key is the labels digest, as 32 bytes. The message is the source path as written in the labels, encoded as UTF-8. In Python:
+
+```python
+import hashlib, hmac
+
+source_id = "s-" + hmac.new(bytes.fromhex(digest), path.encode("utf-8"), hashlib.sha256).hexdigest()[:16]
+```
+
+`leakdiff source-id PATH --labels labels.json` prints the ID for a path. Source IDs keep file names out of runs and reports, but they are not secret. The key is printed in every run and report, so anyone with one of those can test a guessed file name.
+
+## Rules the loader enforces
+
+- An observed stage must state `items`, `fields`, `records`, `evidence` and `chars`, even when they are empty. `[]` and `0` are observations. A missing key is not.
+- An observed stage with no items must have empty `fields`, `records` and `evidence`, and `chars` of 0.
+- Every ID must be one the labels define. `records` must be exactly what the labels' disclosure sets give for `fields`. No ID may repeat.
+- An unobserved stage carries nothing but `{"observed": false}`.
+- A query that failed has `"status": "error"` and an optional `error_code`, a plain identifier. It carries no stages and no message, because a message could hold content.
+- Keys outside the format are refused.
+
+A query that is absent from the file is **missing**. Missing and errored queries make the comparison incomplete. They are never counted as zero exposure.
+
+## How fields, records and evidence are derived
+
+- A label that matches by position counts as present when every character of its span that is not whitespace was returned. Overlapping items from the same source are merged first.
+- A label that matches by `text` is compared after lower-casing and collapsing whitespace, and must appear inside one item.
+- Records follow from fields through the labels' disclosure sets, so a run and its labels must match.
