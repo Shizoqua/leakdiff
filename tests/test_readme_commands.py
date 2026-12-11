@@ -22,7 +22,8 @@ def test_readme_compare_commands_give_the_result_written_beside_them(tmp_path, m
         ("PASS", "0"), ("BLOCK", "1"), ("BLOCK", "1"), ("INCOMPLETE", "2")]
     monkeypatch.chdir(tmp_path)
     assert main(["demo"]) == 0
-    printed = capsys.readouterr().out
+    # The demo prints paths in the form of the platform it runs on. The README shows them with "/".
+    printed = capsys.readouterr().out.replace("\\", "/")
     for command, word, code in advertised:
         assert f"    {command}\n" in printed, "the README shows a command the demo does not print"
         assert main(shlex.split(command)[1:]) == int(code)
