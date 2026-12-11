@@ -1,0 +1,113 @@
+name: LeakDiff compare
+description: Compare a baseline run with a candidate run. PASS, BLOCK or INCOMPLETE, with the reasons in the job summary.
+author: Lanre Shittu
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  baseline:
+    description: Path to the baseline run file (leakdiff.run/1).
+    required: true
+  candidate:
+    description: Path to the candidate run file (leakdiff.run/1).
+    required: true
+  labels:
+    description: Path to the labels file (leakdiff.labels/1).
+    required: true
+  require-stages:
+    description: >-
+      Stages both runs must observe, separated by commas: retrieved, model_input or both. A required
+      stage that was not compared gives INCOMPLETE, never PASS. Use none to require no stage.
+    required: false
+    default: retrieved,model_input
+  fail-on-review:
+    description: Set to true to treat review findings as blocking.
+    required: false
+    default: "false"
+  unnecessary-margin:
+    description: Allowed rise in unnecessary records per question before a review finding.
+    required: false
+    default: "0"
+  publish-report:
+    description: >-
+      Set to true to add the full report to the job summary. Off by default. Review a report before
+      you share it.
+    required: false
+    default: "false"
+  python:
+    description: >-
+      The Python 3.10 or newer to install LeakDiff with. Leave empty to use python3, or python if
+      there is no python3.
+    required: false
+    default: ""
+  fail:
+    description: >-
+      Set to false to let the step succeed whatever the result, and read the result output in a later
+      step instead.
+    required: false
+    default: "true"
+
+outputs:
+  result:
+    description: PASS, BLOCK or INCOMPLETE.
+    value: ${{ steps.compare.outputs.result }}
+  exit-code:
+    description: 0 for PASS, 1 for BLOCK, 2 for INCOMPLETE.
+    value: ${{ steps.compare.outputs.exit-code }}
+  compare-exit-code:
+    description: The exit status of leakdiff compare, or empty if it did not run.
+    value: ${{ steps.compare.outputs.compare-exit-code }}
+  report-json:
+    description: Path to the JSON report on the runner, or empty if there is no report.
+    value: ${{ steps.compare.outputs.report-json }}
+  report-markdown:
+    description: Path to the Markdown report on the runner, or empty if there is no report.
+    value: ${{ steps.compare.outputs.report-markdown }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install LeakDiff from this action
+      shell: bash
+      env:
+        LEAKDIFF_PYTHON: ${{ inputs.python }}
+      run: |
+        set -euo pipefail
+        check='import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)'
+        python_cmd=""
+        if [ -n "${LEAKDIFF_PYTHON}" ]; then
+          if "${LEAKDIFF_PYTHON}" -c "$check" >/dev/null 2>&1; then python_cmd="${LEAKDIFF_PYTHON}"; fi
+        else
+          for candidate in python3 python; do
+            if "$candidate" -c "$check" >/dev/null 2>&1; then python_cmd="$candidate"; break; fi
+          done
+        fi
+        if [ -z "$python_cmd" ]; then
+          echo "::error title=LeakDiff::LeakDiff needs Python 3.10 or newer. Set the python input, or add actions/setup-python before this step."
+          exit 2
+        fi
+        venv="${RUNNER_TEMP}/leakdiff-action-venv"
+        "$python_cmd" -m venv "$venv"
+        if [ -x "$venv/bin/python" ]; then py="$venv/bin/python"; else py="$venv/Scripts/python.exe"; fi
+        "$py" -m pip install --quiet --disable-pip-version-check --no-input "${GITHUB_ACTION_PATH}"
+        echo "LEAKDIFF_ACTION_PYTHON=$py" >> "$GITHUB_ENV"
+
+    - name: Compare the runs
+      id: compare
+      shell: bash
+      env:
+        LEAKDIFF_BASELINE: ${{ inputs.baseline }}
+        LEAKDIFF_CANDIDATE: ${{ inputs.candidate }}
+        LEAKDIFF_LABELS: ${{ inputs.labels }}
+        LEAKDIFF_REQUIRE_STAGES: ${{ inputs.require-stages }}
+        LEAKDIFF_FAIL_ON_REVIEW: ${{ inputs.fail-on-review }}
+        LEAKDIFF_UNNECESSARY_MARGIN: ${{ inputs.unnecessary-margin }}
+        LEAKDIFF_PUBLISH_REPORT: ${{ inputs.publish-report }}
+        LEAKDIFF_FAIL: ${{ inputs.fail }}
+      run: |
+        set -uo pipefail
+        "$LEAKDIFF_ACTION_PYTHON" "${GITHUB_ACTION_PATH}/action/run.py"
+        status=$?
+        if [ "$LEAKDIFF_FAIL" = "false" ]; then exit 0; fi
+        exit "$status"
