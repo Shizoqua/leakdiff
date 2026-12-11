@@ -1,0 +1,44 @@
+# Copy to .gitlab-ci.yml in the root of a GitLab project.
+leakdiff:
+  image: python:3.12-slim
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  allow_failure: false
+  timeout: 10m
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - |
+      set -eu
+      incomplete() {
+        printf '%s\n' 'INCOMPLETE: trusted checkout or setup unavailable.'
+        exit 2
+      }
+
+      # This example supports merge requests within the same project only.
+      [ "$CI_MERGE_REQUEST_SOURCE_PROJECT_ID" = "$CI_PROJECT_ID" ] || incomplete
+      [ "$CI_MERGE_REQUEST_TARGET_PROJECT_ID" = "$CI_PROJECT_ID" ] || incomplete
+
+      apt-get update -qq || incomplete
+      apt-get install -y -qq git >/dev/null || incomplete
+
+      git fetch --no-tags origin "refs/heads/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" || incomplete
+      base_commit=$(git rev-parse FETCH_HEAD) || incomplete
+      work=$(mktemp -d) || incomplete
+      trap 'rm -rf "$work"' EXIT
+      git worktree add --detach "$work/base" "$base_commit" >/dev/null || incomplete
+
+      base="$work/base/examples/quickstart"
+      [ -f "$base/ci_check.py" ] || incomplete
+      python -m pip install "$work/base" || incomplete
+
+      # The target checkout supplies the baseline, labels and check policy.
+      # The merge request supplies the recorder and its settings.
+      status=0
+      python "$base/ci_check.py" --base "$base" \
+        --candidate "$CI_PROJECT_DIR/examples/quickstart" \
+        --work "$work/run" || status=$?
+      case "$status" in
+        0|1|2) exit "$status" ;;
+        *) incomplete ;;
+      esac
