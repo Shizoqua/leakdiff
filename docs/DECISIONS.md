@@ -146,6 +146,14 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Cost.** Matching by passage misses a value that the prompt rewrote, escaped, split or reordered. A value is found only as it appears in the corpus. The headline says when a stage was matched by text so that a reader does not take it for a match by position. Runs with no text-only items are compared exactly as before: the regression set in `tests/regression_0_2_0/` checks 354 comparisons against 0.2.0.
 
+## 19. The CLI refuses negative unnecessary margins
+
+**Decision.** The `compare` command refuses a negative `--unnecessary-margin` with a clear message and exit 2, before reading the runs.
+
+**Why.** A margin is an allowed rise in unnecessary records. A negative margin used to produce review findings even on identical runs, which could give BLOCK, exit 1, with `--fail-on-review`. This is invalid input, not a regression.
+
+**Cost.** Scripts that supplied a negative margin now receive exit 2 instead of a comparison report. Zero and positive margins retain their previous behaviour. Non-integer arguments are still refused by the argument parser.
+
 ## Changes to results and printed lines
 
 | Release | Change | Decision |
@@ -154,3 +162,4 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 | 0.2.0 | A report path that can't be written exits 2 with a message. It was a traceback with exit code 1. | 13 |
 | 0.2.0 | `leakdiff demo` shows four scenarios with a computed ranking. `leakdiff compare` is unchanged for every valid input. | 14 |
 | Unreleased | Run files may hold text-only items, which 0.2.0 refuses as invalid. Every run that 0.2.0 accepts gives the same result, report and printed lines. | 18 |
+| Unreleased | The CLI refuses negative unnecessary margins with exit 2 instead of comparing the runs. Non-negative margins are unchanged. | 19 |

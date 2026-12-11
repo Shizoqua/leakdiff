@@ -8,6 +8,7 @@ All data in these folders is made up. None of them calls a model or needs a key.
 | [`first-labels/`](first-labels/) | The example for the tutorial, [Write your first labels](../docs/tutorial-first-labels.md). A different example from the quickstart. | LeakDiff |
 | [`boundary/`](boundary/) | Recording what crosses the model boundary: the same retrieval, with and without a role filter in the prompt assembly. | LeakDiff |
 | [`github-actions/`](github-actions/) | A release check for Hermes Scout retrieval settings, with a workflow to copy. | LeakDiff, Hermes Scout, an embeddings server |
+| [`gitlab-ci/`](gitlab-ci/) | Run the quickstart release check in a GitLab merge request pipeline. | GitLab CI |
 | [`scout-demo/`](scout-demo/) | A small corpus, labels and questions used by the two folders above and by the tests, and a local stand-in for an embeddings server. | Nothing to run on its own |
 
 Run the commands in each README from the root of the repository. Install LeakDiff first:
