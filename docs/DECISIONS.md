@@ -1,6 +1,6 @@
 # Design decisions
 
-The main choices behind LeakDiff, why each was made, and what it costs. They hold for version 0.1.0; a change to any of them is recorded here and in the [changelog](../CHANGELOG.md).
+The main choices behind LeakDiff, why each was made, and what it costs. They hold for the current release. A change to any of them is recorded here and in the [changelog](../CHANGELOG.md), and changes that alter a result or a printed line are listed at the end of this page.
 
 ## 1. Compare two runs, not score one
 
@@ -14,9 +14,9 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Decision.** Content is matched against the labels on the team's own machine or CI runner. Run files keep record, field and evidence IDs, offsets, counts and content hashes. Reports, logs and error messages never contain record values, retrieved text, questions or source paths.
 
-**Why.** A tool that checks for leaks must not become one. Reports are meant to be posted on pull requests and kept as CI artifacts, so they must be safe to share.
+**Why.** A tool that checks for leaks must not become one. Reports are read by reviewers and kept as CI artefacts, so they hold as little as the check needs.
 
-**Cost.** Reports name records by code (`R02`), not by value, so a reader needs the labels to see what a code means. A content hash is an identity check, not a detector.
+**Cost.** Reports name records by code (`R02`), not by value, so a reader needs the labels to see what a code means. A content hash is an identity check, not a detector, and a hash of a short or common text can be guessed. Record codes can themselves give something away if a team names them after people. So use codes that say nothing, and review a run file or a report before sharing it. [Privacy](privacy.md) lists what each file holds.
 
 ## 3. Block only on a complete disclosure set
 
@@ -24,7 +24,7 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Why.** One field alone, such as a first name, usually doesn't disclose anyone. Requiring a complete set keeps false alarms down, which matters for a check that fails builds.
 
-**Cost.** Partial exposure doesn't block, so disclosure sets must be chosen with care. This is the same rule as the frozen Stage C study.
+**Cost.** Partial exposure doesn't block, so disclosure sets must be chosen with care.
 
 ## 4. Losing evidence blocks too
 
@@ -38,7 +38,7 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Decision.** Three exit codes: 0 pass, 1 block, 2 incomplete. Missing or errored queries, a stage observed in one run only, mismatched labels, text that can't be tied to the corpus, and settings or identifiers outside the allowed forms all give 2.
 
-**Why.** A check that couldn't see should never say "pass". A missing query is never counted as zero exposure.
+**Why.** A check that couldn't see should never say "pass". A missing query is never counted as zero exposure. Incomplete outranks block: a comparison with a missing query and a new exposure exits 2, and the report still lists the exposure. A result nobody can rely on is reported as that first.
 
 **Cost.** Inputs have to be complete and well formed before a comparison counts.
 
@@ -54,9 +54,9 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Decision.** Run settings come from a fixed list of keys, each with a type or a set of allowed values. Identifiers are short plain codes, and sources appear only as opaque IDs derived from their paths and the labels digest.
 
-**Why.** Free-form fields are how secrets, URLs and personal names end up in artifacts. Anything outside the lists is refused with exit 2.
+**Why.** Free-form fields are how secrets, URLs and personal names end up in artefacts. Anything outside the lists is refused with exit 2.
 
-**Cost.** A new setting needs a code change. The opaque IDs hide names from readers but aren't secrets: anyone with the labels can recompute them.
+**Cost.** A new setting needs a code change. The opaque IDs hide names from a casual reader but aren't secrets. The key used to make them is the labels digest, which is printed in every run and report, so anyone with a run or report can test a guessed file name. Model and index fingerprints are plain hashes, so a short or common value can be guessed in the same way.
 
 ## 8. Span matches preferred; text matches allowed
 
@@ -64,7 +64,7 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Why.** Span labels keep values out of the labels file, so it can live in the repository. Text labels are quicker to write and work where a retriever returns text without exact offsets, though a value split across two items isn't matched. Loose matching is opt-in so existing labels keep their results, and short loose values can match inside longer ones.
 
-**Cost.** A file with text labels contains the values and must stay private. Neither kind catches a value that is rewritten or reordered.
+**Cost.** A file with text labels contains the values and must stay private. A text label is matched against the text of each recorded item, so the recorder must be given that text; an item recorded without it matches nothing. Neither kind catches a value that is rewritten or reordered.
 
 ## 9. One frozen labels file per comparison
 
@@ -78,14 +78,70 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Decision.** The core uses the Python standard library only, makes no network calls and needs no API key or account.
 
-**Why.** It runs where the private data already is, installs in seconds in any CI, and has nothing to configure or leak.
+**Why.** It runs where the private data already is, installs without building anything, and has no account or key to manage.
 
 **Cost.** Retrievers are reached through run files and adapters rather than built-in integrations.
 
 ## 11. Development data is not a test set
 
-**Decision.** The frozen Stage C study was used to build and check LeakDiff, so its results are reported as a replay of development material, not as an evaluation.
+**Decision.** LeakDiff was built and checked against a private development study. Results on that material are not published as an evaluation, and no accuracy figure appears in the README, the website or the docs.
 
-**Why.** Results on data used to build a tool overstate how well it works. Claims about accuracy need data kept apart from development.
+**Why.** Results on data used to build a tool overstate how well it works. A reader can't check a figure without the data, the runner and the results behind it.
 
-**Cost.** Accuracy claims wait for separate, held-out evaluation.
+**Cost.** There are no published accuracy figures. They return only when the data, the runner and the results needed to reproduce them are public.
+
+## 12. The headline says what was observed
+
+**Decision.** When a stage was not observed in either run, the headline of a pass or a block says so, for example `PASS (retrieved only; model input unobserved): no blocking finding`.
+
+**Why.** A pass means no new exposure in the stages that were observed. A reader who sees only the first line should not take it for more.
+
+**Cost.** The first line is longer, and a script that matched the old line exactly must match the result word and the exit code instead.
+
+## 13. A report that can't be written is incomplete
+
+**Decision.** If `--json` or `--markdown` can't be written, or `leakdiff demo --out` points at a file, the command prints a short message and exits 2.
+
+**Why.** Before 0.2.0 this was a traceback with exit code 1, which CI reads as a block. A check that couldn't finish its work is incomplete.
+
+**Cost.** None known.
+
+## 14. The demo computes its search and claims only what it measures
+
+**Decision.** `leakdiff demo` ranks twelve made-up documents by the words they share with each question, with ties broken by path. It calls no model and grades no answers. The lines it prints after each comparison are read back from the report file. It shows four candidate changes: one that passes, one that newly exposes a forbidden record, one that loses evidence, and one that is incomplete.
+
+**Why.** A demo with a hand-written ranking can't fail to show the leak, and a line typed in beside a report can drift from it. The demo should show the tool's real results, including a pass.
+
+**Cost.** The model input in the demo is simulated: it is the text the example would send, built by the example itself. One question has no answer in the corpus on purpose.
+
+## 15. Public examples come from fixtures
+
+**Decision.** Every snippet in the README, the website and the docs is taken from a file in the repository. The demo, the README excerpt, the homepage excerpt and the terminal recording share `examples/quickstart/`. The tutorial has its own example in `examples/first-labels/`. Tests rebuild each generated file and fail if it differs, parse the JSON in the docs with the real parser, and run the advertised commands.
+
+**Why.** Examples that are typed by hand drift. Two of the format examples in 0.1.1 were refused by the tool's own parser.
+
+**Cost.** A change to the demo means regenerating several files. [CONTRIBUTING.md](../CONTRIBUTING.md) lists the commands.
+
+## 16. The website loads nothing from other sites
+
+**Decision.** The website is static files in `site/`. Fonts, images and scripts are served from the site itself, and the fonts ship with their licences. There is no analytics and no cookie.
+
+**Why.** A privacy tool's page should not report its readers to anyone, and it should work offline and without JavaScript.
+
+**Cost.** The fonts add to the repository's size. The tools that draw the banner need `fonttools`, `brotli` and `uharfbuzz`. These are build tools for the maintainer only and are never installed with the package.
+
+## 17. Actions are pinned and updated by hand
+
+**Decision.** Every action in every workflow, and in the example workflows, is pinned to the commit of an official release tag, with the release in a comment. A test fails on an unpinned action. There are no automatic update pull requests.
+
+**Why.** A tag can be moved; a commit can't. Every commit in this repository is made by the maintainer, so updates are made by hand: look up the newest release tag, pin its commit, run the tests, open a pull request.
+
+**Cost.** Updates wait for the maintainer.
+
+## Changes to results and printed lines
+
+| Release | Change | Decision |
+|---|---|---|
+| 0.2.0 | The headline of a pass or a block names a stage that was unobserved in both runs. The result and the exit code are unchanged. | 12 |
+| 0.2.0 | A report path that can't be written exits 2 with a message. It was a traceback with exit code 1. | 13 |
+| 0.2.0 | `leakdiff demo` shows four scenarios with a computed ranking. `leakdiff compare` is unchanged for every valid input. | 14 |
