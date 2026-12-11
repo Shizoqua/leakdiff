@@ -6,6 +6,7 @@ All notable changes to LeakDiff are listed here. Versions follow [Semantic Versi
 
 - `action.yml` makes this repository a GitHub Action. It compares a baseline run with a candidate run and reports PASS, BLOCK or INCOMPLETE in the job summary. Both stages are required by default, so a stage that was not observed gives INCOMPLETE, never PASS. The full report is in the summary only when `publish-report` is `true`. See [the GitHub Action](docs/github-action.md).
 - `action-check.yml` runs the Action from this repository on Linux, Windows and macOS.
+- `schemas/` holds a JSON Schema for the run, labels, report and capture formats. `conformance/` holds 55 small made-up files, each with what LeakDiff does with it and whether its schema accepts it. Four cases where LeakDiff accepts what the schema refuses are listed in [Schemas and conformance](docs/schemas.md). LeakDiff's own results are unchanged.
 
 ## 0.3.0 (11 December 2026)
 

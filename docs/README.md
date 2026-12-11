@@ -8,6 +8,7 @@ Start with the [README](../README.md), then run `leakdiff demo`.
 | [Findings and results](findings.md) | The three results, the two stages and all fourteen findings. |
 | [Labels format](labels-format.md) | `leakdiff.labels/1`: fields, records, disclosure sets, evidence, tasks and roles. |
 | [Run format](run-format.md) | `leakdiff.run/1`: what a run file holds and how to write one from any language. |
+| [Schemas and conformance](schemas.md) | A JSON Schema for each format, the conformance set, and what a schema cannot check. |
 | [Record from Python](python-api.md) | The `Recorder`, text with no source, captures and `compare_files`. |
 | [Privacy of runs and reports](privacy.md) | What each file holds, what to check before sharing, and the allowed settings. |
 | [GitHub Action](github-action.md) | Comparing two runs in a workflow, with the result in the job summary. |
