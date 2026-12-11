@@ -24,6 +24,7 @@ _PATH = re.compile(r"^[^\x00-\x1f]{1,1024}$")
 _SOURCE_ID = re.compile(r"^s-[0-9a-f]{16}$")
 _ITEM_ID = re.compile(r"^s-[0-9a-f]{16}#[A-Za-z0-9_.:~=+-]{1,40}$")
 _ITEM_SUFFIX = re.compile(r"^[A-Za-z0-9_.:~=+-]{1,40}$")
+_TEXT_ITEM_ID = re.compile(r"^t#[A-Za-z0-9_.:~=+-]{1,40}$")
 _FINGERPRINT = re.compile(r"^fp-[0-9a-f]{16}$")
 
 RETRIEVERS = frozenset({"hermes-scout", "scout_keyword", "scout_semantic", "scout_hybrid", "grep", "random",
@@ -71,6 +72,11 @@ def is_item_id(value: Any) -> bool:
     return isinstance(value, str) and bool(_ITEM_ID.match(value))
 
 
+def is_text_item_id(value: Any) -> bool:
+    """The ID of a text-only item: ``t#`` and a suffix. It has no source."""
+    return isinstance(value, str) and bool(_TEXT_ITEM_ID.match(value))
+
+
 def source_id(path: str, key: str) -> str:
     """Opaque ID for a source path, keyed by the labels digest so it is stable for one labels file.
 
@@ -82,9 +88,10 @@ def source_id(path: str, key: str) -> str:
     return "s-" + digest[:16]
 
 
-def item_id(source: str, suffix: str | None, rank: int) -> str:
+def item_id(source: str | None, suffix: str | None, rank: int) -> str:
+    """``<source ID>#<suffix>``, or ``t#<suffix>`` for a text-only item."""
     tail = suffix if suffix and _ITEM_SUFFIX.match(suffix) else f"r{rank}"
-    return f"{source}#{tail}"
+    return f"{source if source is not None else 't'}#{tail}"
 
 
 def require_id(value: Any, code: str, where: str) -> str:

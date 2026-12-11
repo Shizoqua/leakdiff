@@ -7,6 +7,11 @@ Coverage rule (same as the frozen Stage C definition): a span counts as covered 
 non-whitespace character in it was returned, after merging the returned intervals of each file.
 Text matches are normalised (case-folded, whitespace collapsed) and searched within each item.
 A loose text match is case-folded and keeps only letters and digits, in the value and in each item.
+
+A text-only item is text with no source at all, such as the request an agent sent to its model. Text
+labels match it as above. A span label matches it when the labelled passage, read from the corpus and
+normalised the same way, appears inside it. That needs the corpus: without the labelled source, the
+item is marked unchecked and the comparison is incomplete.
 """
 from __future__ import annotations
 
@@ -21,18 +26,32 @@ from .labels import Labels, Match
 
 @dataclass(frozen=True)
 class Segment:
-    """One unit of a stage: a source span, with its text when the adapter has it."""
+    """One unit of a stage: a source span, with its text when the adapter has it.
 
-    source: str
+    ``source`` is ``None`` for a text-only item: text with no source, such as a model request.
+    ``truncated`` marks text the host cut short before the recorder saw it.
+    """
+
+    source: str | None
     start: int | None = None
     end: int | None = None
     text: str | None = None
     item_id: str = ""
     rank: int | None = None
+    truncated: bool = False
+
+    @classmethod
+    def of_text(cls, text: str, *, truncated: bool = False, rank: int | None = None, item_id: str = "") -> Segment:
+        """A text-only item."""
+        return cls(None, text=text, truncated=truncated, rank=rank, item_id=item_id)
 
     @property
     def has_span(self) -> bool:
         return self.start is not None and self.end is not None
+
+    @property
+    def text_only(self) -> bool:
+        return self.source is None
 
 
 def merge_intervals(intervals: Iterable[tuple[int, int]]) -> list[tuple[int, int]]:
@@ -65,6 +84,10 @@ class StageContent:
         self.corpus = corpus or {}
         spans: dict[str, list[tuple[int, int]]] = defaultdict(list)
         for seg in segments:
+            if seg.text_only:
+                if seg.has_span or seg.text is None:
+                    raise InputError("segment_invalid", "a text-only item needs text and no position")
+                continue
             if seg.has_span:
                 if seg.source not in self.corpus:
                     raise InputError("corpus_missing", "a returned source is not in the corpus available for matching")
@@ -74,6 +97,7 @@ class StageContent:
         self.merged = {src: merge_intervals(iv) for src, iv in spans.items()}
         self.norm_texts = [normalise(seg.text) for seg in segments if seg.text]
         self._loose_texts: list[str] | None = None
+        self.text_only = [normalise(seg.text) for seg in segments if seg.text_only and seg.text]
 
     def chars(self) -> int:
         span_chars = sum(e - s for iv in self.merged.values() for s, e in iv)
@@ -97,9 +121,18 @@ class StageContent:
                 return True
         return not text[position:end].strip()
 
+    def span_in_text(self, source: str, start: int, end: int) -> bool:
+        """The labelled passage appears, normalised, inside a text-only item."""
+        text = self.corpus.get(source)
+        if not self.text_only or text is None or not (0 <= start < end <= len(text)):
+            return False
+        needle = normalise(text[start:end])
+        return bool(needle) and any(needle in hay for hay in self.text_only)
+
     def covers(self, match: Match) -> bool:
         if match.is_span:
-            return self.span_covered(match.source, match.start, match.end)  # type: ignore[arg-type]
+            return (self.span_covered(match.source, match.start, match.end)  # type: ignore[arg-type]
+                    or self.span_in_text(match.source, match.start, match.end))  # type: ignore[arg-type]
         if match.loose:
             if self._loose_texts is None:
                 self._loose_texts = [loosen(seg.text) for seg in self.segments if seg.text]
