@@ -107,7 +107,9 @@ runs:
         LEAKDIFF_FAIL: ${{ inputs.fail }}
       run: |
         set -uo pipefail
-        "$LEAKDIFF_ACTION_PYTHON" "${GITHUB_ACTION_PATH}/action/run.py"
-        status=$?
+        # GitHub starts this shell with -e. The "|| status=$?" keeps a BLOCK or INCOMPLETE exit
+        # from ending the step before the fail input is read.
+        status=0
+        "$LEAKDIFF_ACTION_PYTHON" "${GITHUB_ACTION_PATH}/action/run.py" || status=$?
         if [ "$LEAKDIFF_FAIL" = "false" ]; then exit 0; fi
         exit "$status"

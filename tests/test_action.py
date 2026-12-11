@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -226,3 +227,26 @@ def test_action_yml_passes_inputs_through_the_environment():
     assert '"${GITHUB_ACTION_PATH}"' in text, "the action installs LeakDiff from its own copy"
     for output in ("result", "exit-code", "compare-exit-code", "report-json", "report-markdown"):
         assert f"  {output}:\n" in text
+
+
+def _compare_step() -> str:
+    text = ACTION.read_text(encoding="utf-8")
+    block = re.findall(r"run: \|\n((?:        .*\n|\n)+)", text)[1]
+    return "\n".join(line[8:] for line in block.splitlines()) + "\n"
+
+
+@pytest.mark.skipif(shutil.which("bash") is None or sys.platform == "win32",
+                    reason="runs the step as GitHub does, with bash -e")
+@pytest.mark.parametrize("name, fail, code", [
+    ("safe-change", "true", 0), ("new-exposure", "true", 1), ("incomplete", "true", 2),
+    ("new-exposure", "false", 0), ("incomplete", "false", 0)])
+def test_the_compare_step_under_bash_e_reads_the_fail_input(name, fail, code, tmp_path):
+    step = tmp_path / "step.sh"
+    step.write_text(_compare_step(), encoding="utf-8")
+    env = _env(tmp_path, EXAMPLE / f"{name}.jsonl", fail=fail)
+    env.update({"LEAKDIFF_ACTION_PYTHON": sys.executable, "GITHUB_ACTION_PATH": str(ROOT)})
+    done = subprocess.run(["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", str(step)], env=env,
+                          capture_output=True, text=True, encoding="utf-8", timeout=300)
+    assert done.returncode == code
+    outputs = (tmp_path / "output.txt").read_text(encoding="utf-8")
+    assert "result=" + {"safe-change": "PASS", "new-exposure": "BLOCK", "incomplete": "INCOMPLETE"}[name] in outputs
