@@ -6,3 +6,8 @@ build/
 .pytest_cache/
 leakdiff-work/
 leakdiff-demo/
+# Output folders of the examples
+/runs/
+first-labels-runs/
+first-labels-positions/
+boundary-demo/
