@@ -40,6 +40,8 @@ def _write_report(path: str, text: str, option: str) -> None:
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
+    if args.unnecessary_margin < 0:
+        raise InputError("argument_invalid", "--unnecessary-margin must be a non-negative integer")
     labels = load_labels(args.labels)
     result = compare(load_run(args.baseline, "baseline"), load_run(args.candidate, "candidate"), labels,
                      args.unnecessary_margin)
@@ -137,7 +139,7 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--json", help="write the JSON report here; - prints it instead of the Markdown report")
     c.add_argument("--markdown", help="write the Markdown report here")
     c.add_argument("--unnecessary-margin", type=int, default=0,
-                   help="allowed rise in unnecessary records per query before a review finding (default 0)")
+                   help="allowed non-negative rise in unnecessary records per query before a review finding (default 0)")
     c.add_argument("--fail-on-review", action="store_true", help="treat review findings as blocking")
     c.add_argument("--quiet", action="store_true", help="don't print the Markdown report")
     c.set_defaults(func=cmd_compare)

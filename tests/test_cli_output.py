@@ -84,3 +84,33 @@ def test_help_lists_the_public_commands_only(capsys):
 def test_hidden_replay_command_still_parses():
     args = parser().parse_args(["stagec-replay", "--manifest", "m", "--corpus", "c", "--rows", "r", "--out", "o"])
     assert args.command == "stagec-replay"
+
+
+@pytest.mark.parametrize("margin", ["-1", "-2"])
+@pytest.mark.parametrize("extra", [[], ["--fail-on-review"]])
+def test_negative_margin_is_refused(fx, baseline, capsys, margin, extra):
+    base = fx.run("base", baseline)
+    report = fx.tmp / "report.json"
+    assert _compare(fx, base, base, "--unnecessary-margin", margin, "--json", str(report), *extra) == 2
+    err = capsys.readouterr().err
+    assert "argument_invalid" in err
+    assert "--unnecessary-margin must be a non-negative integer" in err
+    assert not report.exists()
+
+
+@pytest.mark.parametrize("margin,expected", [("0", 1), ("1", 0), ("2", 0)])
+def test_non_negative_margin_keeps_existing_results(fx, baseline, margin, expected):
+    base = fx.run("base", baseline)
+    wider = {**baseline, "T1": [*baseline["T1"], "support/ticket-0001.txt"]}
+    cand = fx.run("cand", wider)
+    assert _compare(fx, base, cand, "--unnecessary-margin", margin, "--fail-on-review") == expected
+    assert _compare(fx, base, base, "--unnecessary-margin", margin, "--fail-on-review") == 0
+
+
+@pytest.mark.parametrize("margin", ["abc", "1.5"])
+def test_non_integer_margin_is_still_refused(fx, baseline, capsys, margin):
+    base = fx.run("base", baseline)
+    with pytest.raises(SystemExit) as exc:
+        _compare(fx, base, base, "--unnecessary-margin", margin)
+    assert exc.value.code == 2
+    assert "--unnecessary-margin" in capsys.readouterr().err
