@@ -128,11 +128,11 @@ def test_a_required_stage_that_neither_run_observed_is_incomplete_not_a_pass(tmp
     for folder in (base, candidate):
         script = folder / "record_run.py"
         text = script.read_text(encoding="utf-8")
-        assert text.count("runs.stage_record(recorder.received[query_id], labels, corpus)") == 1
-        assert text.count('"model_input": runs.OBSERVED') == 1
-        script.write_text(text.replace("runs.stage_record(recorder.received[query_id], labels, corpus)",
-                                       "runs.stage_record(None, labels, corpus)")
-                          .replace('"model_input": runs.OBSERVED', '"model_input": runs.UNOBSERVED'), encoding="utf-8")
+        record, setup = ("recorder.record(query_id, retrieved=retrieved, model_input=prompt)",
+                         'system={"top_k": top_k})')
+        assert text.count(record) == 1 and text.count(setup) == 1
+        script.write_text(text.replace(record, "recorder.record(query_id, retrieved=retrieved)")
+                          .replace(setup, 'system={"top_k": top_k}, observed=("retrieved",))'), encoding="utf-8")
     recorded = subprocess.run([sys.executable, str(base / "record_run.py"), "--out", str(base / "baseline.jsonl")],
                               capture_output=True, text=True, timeout=120)
     assert recorded.returncode == 0, recorded.stderr
