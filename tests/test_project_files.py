@@ -28,9 +28,11 @@ def _workflows() -> list[Path]:
 
 def test_workflow_actions_are_pinned_to_a_commit():
     names = {workflow.name for workflow in _workflows()}
-    assert {"tests.yml", "publish.yml", "pages.yml", "quickstart-check.yml", "leakdiff.yml"} <= names
+    assert {"tests.yml", "publish.yml", "pages.yml", "quickstart-check.yml", "leakdiff.yml", "action-check.yml"} <= names
     for workflow in _workflows():
         for line in workflow.read_text(encoding="utf-8").splitlines():
+            if line.strip() in ("uses: ./", "- uses: ./"):
+                continue  # this repository's own action, at the commit under test
             if line.strip().startswith(("- uses:", "uses:")):
                 assert re.search(r"@[0-9a-f]{40} # v\d+\.\d+\.\d+$", line), \
                     f"{workflow.name}: pin {line.strip()} to a commit and name its release"

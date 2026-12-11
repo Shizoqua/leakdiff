@@ -117,6 +117,8 @@ The same example is in [`examples/quickstart/`](https://github.com/Shizoqua/leak
 - run: leakdiff compare baseline.jsonl candidate.jsonl --labels labels.json --markdown "$GITHUB_STEP_SUMMARY"
 ```
 
+The [LeakDiff GitHub Action](https://github.com/Shizoqua/leakdiff/blob/main/docs/github-action.md) runs the compare step for you. It reports PASS, BLOCK or INCOMPLETE in the job summary, and a required stage that was not observed is never a pass.
+
 Take the baseline, the labels and the questions from the base branch, never from the pull request. The comparison trusts what is written in a run file, so the candidate run must be recorded by the CI job, not committed by the pull request.
 
 This repository runs that check on pull requests that change `examples/quickstart/`: see [`.github/workflows/quickstart-check.yml`](https://github.com/Shizoqua/leakdiff/blob/main/.github/workflows/quickstart-check.yml). It needs no retriever product. A failing job only stops a merge once the check is marked as required in the repository settings.
