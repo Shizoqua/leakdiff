@@ -67,6 +67,22 @@ _KIND_TEXT = {
 }
 
 
+_STAGE_NAME = {"retrieved": "retrieved", "model_input": "model input"}
+
+
+def headline(report: dict[str, Any]) -> str:
+    """The result in one line. A pass or block that covers one stage only says so, next to the result."""
+    text = _HEADLINE[report["outcome"]]
+    compared = report["stages_compared"]
+    unobserved = [stage for stage in report["stage_notes"] if stage not in compared]
+    if report["outcome"] == "incomplete" or not compared or not unobserved:
+        return text
+    word, _, rest = text.partition(": ")
+    seen = " and ".join(_STAGE_NAME.get(stage, stage) for stage in compared)
+    unseen = " and ".join(_STAGE_NAME.get(stage, stage) for stage in unobserved)
+    return f"{word} ({seen} only; {unseen} unobserved): {rest}"
+
+
 def _fmt(value: Any) -> str:
     if value is None:
         return "n/a"
@@ -84,7 +100,7 @@ def _ids(values: list[str], limit: int = 8) -> str:
 
 def to_markdown(report: dict[str, Any]) -> str:
     out: list[str] = []
-    out.append(f"## LeakDiff: {_HEADLINE[report['outcome']]}")
+    out.append(f"## LeakDiff: {headline(report)}")
     out.append("")
     out.append(f"Exit code **{report['exit_code']}** · baseline `{report['baseline']['run_id']}` · "
                f"candidate `{report['candidate']['run_id']}` · review findings are "

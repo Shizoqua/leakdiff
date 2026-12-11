@@ -1,6 +1,7 @@
 """Command line: ``leakdiff compare | validate | export-scout | source-id | stagec-replay | demo``.
 
 Exit codes for ``compare`` and ``validate``: 0 pass, 1 block, 2 invalid or incomplete input.
+A report that cannot be written is exit 2 as well: a crash would exit 1, which CI reads as a block.
 Errors print a code and a short message that names files, keys or identifiers, never content.
 """
 from __future__ import annotations
@@ -28,16 +29,24 @@ def _system_pairs(pairs: list[str]) -> dict[str, object]:
     return out
 
 
+def _write_report(path: str, text: str, option: str) -> None:
+    try:
+        Path(path).write_text(text, encoding="utf-8")
+    except OSError as err:
+        raise InputError("output_invalid", f"the report could not be written to the {option} path; "
+                                           "check that its folder exists and that it is not a folder") from err
+
+
 def cmd_compare(args: argparse.Namespace) -> int:
     labels = load_labels(args.labels)
     result = compare(load_run(args.baseline, "baseline"), load_run(args.candidate, "candidate"), labels,
                      args.unnecessary_margin)
     report = build(result, fail_on_review=args.fail_on_review)
     if args.json:
-        Path(args.json).write_text(to_json(report), encoding="utf-8")
+        _write_report(args.json, to_json(report), "--json")
     markdown = to_markdown(report)
     if args.markdown:
-        Path(args.markdown).write_text(markdown, encoding="utf-8")
+        _write_report(args.markdown, markdown, "--markdown")
     if not args.quiet:
         sys.stdout.write(markdown)
     return int(report["exit_code"])
