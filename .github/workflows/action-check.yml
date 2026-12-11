@@ -22,7 +22,8 @@ jobs:
         include:
           - { os: ubuntu-latest }
           - { os: windows-latest }
-          - { os: macos-latest }
+          # An Intel Mac: the Apple silicon queue is often full.
+          - { os: macos-15-intel }
           # The oldest Python LeakDiff supports.
           - { os: ubuntu-latest, python: "3.10" }
     defaults:
