@@ -9,15 +9,15 @@ from leakdiff import __version__
 from leakdiff.cli import main
 
 
-def test_version_is_0_1_1():
-    assert __version__ == "0.1.1"
+def test_version_is_0_2_0():
+    assert __version__ == "0.2.0"
 
 
 def test_cli_prints_the_version(capsys):
     with pytest.raises(SystemExit) as done:
         main(["--version"])
     assert done.value.code == 0
-    assert capsys.readouterr().out.strip() == "leakdiff 0.1.1"
+    assert capsys.readouterr().out.strip() == "leakdiff 0.2.0"
 
 
 def test_installed_metadata_matches():
