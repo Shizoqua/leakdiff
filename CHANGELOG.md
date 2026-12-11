@@ -2,12 +2,47 @@
 
 All notable changes to LeakDiff are listed here. Versions follow [Semantic Versioning](https://semver.org/); while the version starts with 0, a minor release may change formats or results.
 
-## Unreleased
+## 0.2.0 (11 December 2026)
 
-- The website demo is simpler: two panels joined by one arrow. The first shows what the support assistant reads before and after the change, and the rule that the support role must never see R02. The second shows the usual answer test passing while LeakDiff blocks. It plays while it is on screen, pauses when it is not, and has Pause and Replay buttons.
-- The records in the website's moving background travel more slowly, and the forbidden one is drawn in the same red as in the demo.
-- The README banner moves. Records travel to a gate that stops four forbidden ones in turn. It is built by `tools/make_banner_svg.py`, and people who have asked for less motion see a still picture.
+This release makes the demo, the docs and the website say only what the tool does, and adds a quickstart that anyone can run. `leakdiff compare` gives the same result and exit code as 0.1.1 for every valid input.
+
+### The demo
+
+- `leakdiff demo` now shows four candidate changes against one baseline: a safe change (PASS, exit 0), a newly exposed record (BLOCK, exit 1), lost evidence (BLOCK, exit 1) and a run with a query missing (INCOMPLETE, exit 2).
+- The demo's search is computed. It ranks twelve made-up documents by the words they share with each question. One question has no answer in the corpus.
+- The demo says that the data is made up, that no model is called and that no answers are graded. What it calls the model input is simulated: the text the example would send.
+- Every line printed after a comparison is read back from the report file. The demo prints the `leakdiff compare` command for each scenario, and says that `leakdiff demo` itself exits 0 when all four behave as expected.
+
+### Quickstart and CI
+
+- `examples/quickstart/` holds the demo's corpus, labels, questions, settings and run files, and a self-contained `record_run.py`. Two comments mark the places to replace with your own retriever and your own prompt assembly, and the recorder sits where the model call would be.
+- A workflow in this repository, `quickstart-check.yml`, runs the comparison on pull requests that touch the quickstart. It takes the baseline, labels, questions and corpus from the base branch, runs with read-only permissions, and always reports a result.
+- The Hermes Scout example workflow declines a pull request that changes the corpus or the labels, says "retrieval checked; model input unobserved" in its result, uploads no report unless asked, and pins its actions to a commit.
+
+### Results and messages
+
+- The headline of a pass or a block names a stage that was unobserved in both runs, for example `PASS (retrieved only; model input unobserved): no blocking finding`. The result and the exit code are unchanged.
+- A report path that can't be written, and `leakdiff demo --out` pointing at a file, exit 2 with a short message. Before, each was a traceback with exit code 1.
+- `leakdiff --help` no longer lists `stagec-replay`, a development command that needs private files. The command still exists.
+
+### Docs and website
+
+- The README is shorter: what LeakDiff checks, the demo, use in a pull request, then formats. It has a "what it is not" list, a comparison table and a status line.
+- New pages: [findings and results](docs/findings.md), with all thirteen findings and the rule that incomplete outranks block; [privacy of runs and reports](docs/privacy.md); [Hermes Scout](docs/hermes-scout.md); and a [docs index](docs/README.md).
+- The examples in the run format and labels format pages are taken from the quickstart and are accepted by the real parser. The run format page says how to compute the labels digest and a source ID.
+- Install steps read `python -m pip install leakdiff` everywhere. Development setup moved to `CONTRIBUTING.md`.
+- Privacy wording is more careful. The comparison runs locally. Reports hold IDs and counts, not text or values. Source IDs are not secrets: anyone with a run or report can test a guessed file name. Review a run file or a report before sharing it.
+- The website's drawings are labelled as illustrations and its output as an excerpt. The figures section is removed; no accuracy figures are published until the data, the runner and the results behind them are public.
+- The website has a menu on phones, larger buttons and no text smaller than 12 pixels. The tutorial page has Copy buttons and a hint where a table or a code block scrolls sideways.
+- The README banner moves, and people who have asked for less motion see a still picture. It is an illustration of the CI check and is built by `tools/make_banner_svg.py`.
 - The downloads badge is removed from the README.
+
+### Project
+
+- Working notes in `docs/dev-notes/` are folded into [docs/DECISIONS.md](docs/DECISIONS.md), which gains decisions 12 to 17 and a table of changes to results and printed lines.
+- Three test files are renamed after what they test.
+- CI lints `tools` as well as `src` and `tests`, and the publish workflow runs the tests before it uploads.
+- A feature request form, a documentation link on PyPI, and a `README.md` in each example folder.
 
 ## 0.1.1 (9 December 2026)
 
@@ -17,7 +52,7 @@ The first release on PyPI: `pip install leakdiff`. The package code is the same 
 - The README opens with an animated recording of `leakdiff demo`, built from the command's real output and checked by a test (#21).
 - A project website at https://shizoqua.github.io/leakdiff/, published from `site/` with GitHub Pages. It loads nothing from other sites (#23).
 - A tutorial, "Write your first labels", in `docs/` and on the website, with a worked example in `examples/first-labels/`. A test runs it as written.
-- A new look: a logo (a D with one piece slipped out), a banner at the top of the README, and a rebuilt website with a moving background that shows records travelling to the model and the forbidden one being stopped. The site has a phone layout and a still version for people who have asked for less motion. Brand files and colours are in `docs/assets/brand/`.
+- A new look: a logo (a D with one piece slipped out), a banner at the top of the README, and a rebuilt website with a moving background. The site has a phone layout and a still version for people who have asked for less motion. Brand files and colours are in `docs/assets/brand/`.
 - Badges, issue and pull request templates, a code of conduct, a citation file, package links and classifiers, CI actions pinned to a commit and updated to `actions/checkout` 7.0.1 and `actions/setup-python` 7.1.0, and a coverage report on one CI job.
 
 ## 0.1.0 (9 December 2026)
@@ -34,18 +69,11 @@ The first release, tagged on GitHub. It was not published on PyPI; 0.1.1 is the 
 - `leakdiff export-scout` turns saved Hermes Scout `search --json` outputs into a run file, crediting only text it can tie to the corpus.
 - `leakdiff.boundary` records what actually crosses the model boundary, so an application can supply a real `model_input` stage.
 - `leakdiff stagec-replay` reproduces the frozen Stage C development study from its private harness.
-- `leakdiff demo` runs a small made-up example that LeakDiff blocks.
+- `leakdiff demo` runs a small made-up example and compares two runs of it.
 - Formats: `leakdiff.run/1` (JSON Lines) and `leakdiff.labels/1` (JSON). A `text` match can add `"loose": true` to ignore spacing and punctuation (#11).
 - No runtime dependencies. Python 3.10 or later. Tested on Linux, Windows and macOS with Python 3.10 and 3.14 on every pull request and every push to `main` (#13).
 
-### Fixed during development
-
-- The Stage C replay exits 2, not 1 with a traceback, on wrong JSON types in rows or the manifest (#1).
-- Malformed `evidence` or `roles` sections in labels exit 2 with a clear message (#3).
-- Reports no longer crash when printed through a Windows pipe, and the tests load on Windows (#7).
-- The release check test builds its environment for Windows too (#9), and finds `hermes-scout` in a Windows `Scripts` folder (#15).
-
-### Added for the release
+### Also in this release
 
 - The GitHub Actions example's `release_check.py` is tested end to end in CI on Linux, Windows and macOS (#15).
 - `SECURITY.md`, `CONTRIBUTING.md` and `docs/DECISIONS.md`.
@@ -56,5 +84,4 @@ The first release, tagged on GitHub. It was not published on PyPI; 0.1.1 is the 
 - A forbidden record whose fields arrive without a complete disclosure set (a name alone, say) doesn't block.
 - A `text` match doesn't catch a value that is rewritten (`£52.9k` for `£52,900`) or reordered (a surname first), even with `loose`.
 - Only stages observed in both runs are compared. With Hermes Scout alone, only the retrieved stage is observed.
-- The example workflow file itself, with Ollama and a real embedding model, hasn't run on GitHub.
-- No outside user has run the tool yet.
+- The Hermes Scout example workflow, with Ollama and a real embedding model, hasn't run on GitHub.
