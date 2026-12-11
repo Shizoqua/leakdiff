@@ -1,0 +1,43 @@
+name: leakdiff
+version: 0.1.0
+description: Record what the agent retrieved and sent to its model, and check a change with LeakDiff before it ships
+author: Lanre Shittu
+manifest_version: 2
+api_version: 1
+license: MIT
+homepage: https://github.com/Shizoqua/leakdiff
+tags: [privacy, testing, retrieval, rag, release-check]
+requires_hermes: ">=0.22.0"
+python_dependencies:
+  - "leakdiff>=0.3,<0.4"
+provides_tools:
+  - leakdiff_compare
+provides_hooks:
+  - pre_api_request
+  - post_tool_call
+config_schema:
+  labels:
+    type: str
+    default: "leakdiff/labels.json"
+    label: Labels file
+    description: "The leakdiff.labels/1 file: records, the roles that must not see them, and the evidence each question needs. Relative paths start at the working directory"
+  questions:
+    type: str
+    default: "leakdiff/questions.json"
+    label: Questions file
+    description: "A JSON object of question IDs and question text. A turn is recorded when its message matches one of these questions (case and spacing ignored)"
+  corpus:
+    type: str
+    default: ""
+    label: Corpus folder
+    description: "The folder of source documents the position labels point into. Without it, position labels cannot be looked for in text and the comparison is INCOMPLETE"
+  retrieval_tools:
+    type: str
+    default: ""
+    label: Retrieval tools
+    description: "Comma-separated names of the tools that retrieve documents, e.g. scout_search. Their results are recorded as the retrieved stage. Empty: retrieval is not observed"
+  keep_text:
+    type: bool
+    default: false
+    label: Keep raw text
+    description: "Also write a private capture file with the raw text, for leakdiff import-capture. Off by default: only identifiers, counts and hashes are saved"

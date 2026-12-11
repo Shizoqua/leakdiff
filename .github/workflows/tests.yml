@@ -51,7 +51,7 @@ jobs:
         run: python -c "import shutil, sys; sys.exit(shutil.which('hermes-scout') is None)"
 
       - name: Lint
-        run: ruff check src tests tools
+        run: ruff check src tests tools hermes_leakdiff
 
       - name: Test
         run: python -m pytest -q -rs
