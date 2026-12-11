@@ -1,0 +1,94 @@
+name: Action check
+
+# Runs the LeakDiff Action in this repository (uses: ./) on the quickstart run files, and checks that
+# each run gets the result LeakDiff gives. No report is shared: publish-report stays off.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  action:
+    name: ${{ matrix.os }}, ${{ matrix.python || 'runner Python' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest }
+          - { os: windows-latest }
+          # An Intel Mac: the Apple silicon queue is often full.
+          - { os: macos-15-intel }
+          # The oldest Python LeakDiff supports.
+          - { os: ubuntu-latest, python: "3.10" }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Actions are pinned to a commit; the comment gives the release it belongs to.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.python
+        id: python
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: A safe change passes
+        uses: ./
+        with:
+          baseline: examples/quickstart/baseline.jsonl
+          candidate: examples/quickstart/safe-change.jsonl
+          labels: examples/quickstart/labels.json
+          python: ${{ steps.python.outputs.python-path }}
+
+      - name: A new exposure blocks
+        id: block
+        uses: ./
+        with:
+          baseline: examples/quickstart/baseline.jsonl
+          candidate: examples/quickstart/new-exposure.jsonl
+          labels: examples/quickstart/labels.json
+          python: ${{ steps.python.outputs.python-path }}
+          fail: "false"
+
+      - name: A missing question gives no verdict
+        id: incomplete
+        uses: ./
+        with:
+          baseline: examples/quickstart/baseline.jsonl
+          candidate: examples/quickstart/incomplete.jsonl
+          labels: examples/quickstart/labels.json
+          python: ${{ steps.python.outputs.python-path }}
+          fail: "false"
+
+      - name: A missing file gives no verdict
+        id: missing
+        uses: ./
+        with:
+          baseline: examples/quickstart/baseline.jsonl
+          candidate: examples/quickstart/no-such-run.jsonl
+          labels: examples/quickstart/labels.json
+          python: ${{ steps.python.outputs.python-path }}
+          fail: "false"
+
+      - name: Check the results
+        env:
+          BLOCK: ${{ steps.block.outputs.result }}/${{ steps.block.outputs.exit-code }}
+          INCOMPLETE: ${{ steps.incomplete.outputs.result }}/${{ steps.incomplete.outputs.exit-code }}
+          MISSING: ${{ steps.missing.outputs.result }}/${{ steps.missing.outputs.compare-exit-code }}
+          BLOCK_REPORT: ${{ steps.block.outputs.report-json }}
+        run: |
+          set -euo pipefail
+          echo "new exposure: $BLOCK"
+          echo "missing question: $INCOMPLETE"
+          echo "missing file: $MISSING"
+          test "$BLOCK" = "BLOCK/1"
+          test "$INCOMPLETE" = "INCOMPLETE/2"
+          test "$MISSING" = "INCOMPLETE/"
+          test -f "$BLOCK_REPORT"

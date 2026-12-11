@@ -2,6 +2,11 @@
 
 All notable changes to LeakDiff are listed here. Versions follow [Semantic Versioning](https://semver.org/); while the version starts with 0, a minor release may change formats or results.
 
+## Unreleased
+
+- `action.yml` makes this repository a GitHub Action. It compares a baseline run with a candidate run and reports PASS, BLOCK or INCOMPLETE in the job summary. Both stages are required by default, so a stage that was not observed gives INCOMPLETE, never PASS. The full report is in the summary only when `publish-report` is `true`. See [the GitHub Action](docs/github-action.md).
+- `action-check.yml` runs the Action from this repository on Linux, Windows and macOS.
+
 ## 0.3.0 (11 December 2026)
 
 For the Hermes Agent plugin. Every run that 0.2.0 accepts gives the same result, report and printed lines: a regression set of 354 comparisons checks this against 0.2.0.
