@@ -51,7 +51,7 @@ jobs:
         run: python -c "import shutil, sys; sys.exit(shutil.which('hermes-scout') is None)"
 
       - name: Lint
-        run: ruff check src tests
+        run: ruff check src tests tools
 
       - name: Test
         run: python -m pytest -q -rs
@@ -68,14 +68,15 @@ jobs:
       - name: Build the package
         run: python -m build --outdir dist
 
-      - name: Install each built package and run the demo
+      # In a clean environment for each built file: run the demo, then every compare command it
+      # prints, and check each result and exit status against the one printed beside it.
+      - name: Install each built package, run the demo and its compare commands
         run: |
           for pkg in dist/*.whl dist/*.tar.gz; do
             echo "Checking $pkg"
-            rm -rf check-env "$RUNNER_TEMP/check-demo"
+            rm -rf check-env "$RUNNER_TEMP/check-work"
             python -m venv check-env
             if [ -x check-env/Scripts/python.exe ]; then py="$PWD/check-env/Scripts/python.exe"; else py="$PWD/check-env/bin/python"; fi
             "$py" -m pip install --quiet "$pkg"
-            (cd "$RUNNER_TEMP" && "$py" -m leakdiff demo --out check-demo > demo.txt)
-            grep -q "Result: BLOCK" "$RUNNER_TEMP/demo.txt"
+            "$py" tools/check_demo.py "$RUNNER_TEMP/check-work"
           done
