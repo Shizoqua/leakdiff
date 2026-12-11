@@ -1,4 +1,4 @@
-"""Command line: ``leakdiff compare | validate | export-scout | source-id | demo``.
+"""Command line: ``leakdiff compare | validate | export-scout | import-capture | source-id | demo``.
 
 Exit codes for ``compare`` and ``validate``: 0 pass, 1 block, 2 invalid or incomplete input.
 A report that cannot be written is exit 2 as well: a crash would exit 1, which CI reads as a block.
@@ -16,6 +16,8 @@ from .compare import EXIT_INCOMPLETE, compare
 from .errors import InputError
 from .labels import load_labels
 from .report import build, to_json, to_markdown
+from .adapters.scout import read_corpus
+from .recorder import read_capture
 from .runs import check_against_labels, load_run
 
 
@@ -42,12 +44,15 @@ def cmd_compare(args: argparse.Namespace) -> int:
     result = compare(load_run(args.baseline, "baseline"), load_run(args.candidate, "candidate"), labels,
                      args.unnecessary_margin)
     report = build(result, fail_on_review=args.fail_on_review)
-    if args.json:
+    # "--json -" prints the JSON report instead of the Markdown one, so a program can read it.
+    if args.json == "-":
+        sys.stdout.write(to_json(report))
+    elif args.json:
         _write_report(args.json, to_json(report), "--json")
     markdown = to_markdown(report)
     if args.markdown:
         _write_report(args.markdown, markdown, "--markdown")
-    if not args.quiet:
+    if not args.quiet and args.json != "-":
         sys.stdout.write(markdown)
     return int(report["exit_code"])
 
@@ -74,6 +79,15 @@ def cmd_export_scout(args: argparse.Namespace) -> int:
     labels = load_labels(args.labels)
     stats = scout.export(args.scout_dir, labels, args.corpus, args.out, args.run_id, _system_pairs(args.system))
     print(f"wrote the run file: {stats['ok']} ok, {stats['error']} errored, {stats['missing']} missing")
+    return 0
+
+
+def cmd_import_capture(args: argparse.Namespace) -> int:
+    labels = load_labels(args.labels)
+    corpus = read_corpus(args.corpus) if args.corpus else None
+    recorder = read_capture(args.capture, labels, corpus)
+    recorder.write(args.out)
+    print(f"wrote a run of {len(recorder.query_ids)} queries; delete the capture once you no longer need it")
     return 0
 
 
@@ -120,7 +134,7 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("baseline")
     c.add_argument("candidate")
     c.add_argument("--labels", required=True)
-    c.add_argument("--json", help="write the JSON report here")
+    c.add_argument("--json", help="write the JSON report here; - prints it instead of the Markdown report")
     c.add_argument("--markdown", help="write the Markdown report here")
     c.add_argument("--unnecessary-margin", type=int, default=0,
                    help="allowed rise in unnecessary records per query before a review finding (default 0)")
@@ -141,6 +155,13 @@ def parser() -> argparse.ArgumentParser:
     e.add_argument("--run-id", required=True)
     e.add_argument("--system", action="append", default=[], help="setting to record, key=value (repeatable)")
     e.set_defaults(func=cmd_export_scout)
+
+    i = sub.add_parser("import-capture", help="turn a private leakdiff.capture/1 file into a run file")
+    i.add_argument("capture")
+    i.add_argument("--labels", required=True)
+    i.add_argument("--corpus", help="the folder the labels point into; needed for span labels and source items")
+    i.add_argument("--out", required=True)
+    i.set_defaults(func=cmd_import_capture)
 
     d = sub.add_parser("demo", help="run a small made-up example: one baseline and four candidate changes")
     d.add_argument("--out", default="leakdiff-demo", help="folder for the demo files (default leakdiff-demo)")
