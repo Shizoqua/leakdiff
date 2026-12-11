@@ -1,11 +1,11 @@
-"""Regression tests for the second review (findings 2 to 5; finding 1 is in test_review_fixes.py)."""
+"""Empty observations, word boundaries in Scout text, replay inputs and the example workflow's wording."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
 import pytest
-from test_review_fixes import _compare_code, _lines, _mini_harness, _write
+from test_run_validation import _compare_code, _lines, _mini_harness, _write
 
 from leakdiff import runs
 from leakdiff.adapters.scout import result_segments, verify_span

@@ -9,7 +9,7 @@ import json
 
 import fixturegen
 import pytest
-from test_review_fixes import _mini_harness
+from test_run_validation import _mini_harness
 
 from leakdiff.cli import main
 

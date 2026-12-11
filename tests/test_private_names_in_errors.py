@@ -1,11 +1,11 @@
-"""Regression tests for the third review: private file names in diagnostics, and replay row fields."""
+"""Error messages never name a private file, and bad replay rows stop before any output."""
 from __future__ import annotations
 
 import json
 
 import fixturegen
 import pytest
-from test_review_fixes import _mini_harness
+from test_run_validation import _mini_harness
 
 from leakdiff.cli import main
 
