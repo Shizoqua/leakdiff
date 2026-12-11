@@ -18,7 +18,7 @@ This page says what run files and reports hold, what they do not hold, and what 
 | Report | The same IDs, field kinds, counts and settings. | Record values, retrieved text, questions, file names. |
 | Labels with position matches | Source paths and positions. | Values. |
 | Labels with `text` matches | **The values themselves.** | |
-| Raw captures, such as a retriever's own output | **Questions and retrieved text.** | |
+| Raw captures, such as a retriever's own output or a `leakdiff.capture/1` file | **Questions, retrieved text and what was sent to the model.** | |
 
 The last two stay on your machine or your CI runner. Do not commit them to a public repository and do not upload them as artefacts.
 

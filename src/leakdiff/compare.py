@@ -132,6 +132,7 @@ class Comparison:
     stages_compared: list[str]
     stage_notes: dict[str, str]
     unnecessary_margin: int
+    text_stages: list[str] = field(default_factory=list)
 
     @property
     def exit_code(self) -> int:
@@ -165,6 +166,7 @@ class Comparison:
             "settings_changed": settings_changed(self.baseline, self.candidate),
             "stages_compared": self.stages_compared,
             "stage_notes": self.stage_notes,
+            **({"stages_matched_by_text": self.text_stages} if self.text_stages else {}),
             "unnecessary_margin": self.unnecessary_margin,
             "summary": {
                 stage: {"baseline": summarise(self.baseline, self.labels, stage),
@@ -203,6 +205,12 @@ def compare(baseline: Run, candidate: Run, labels: Labels, unnecessary_margin: i
                                     detail={"observed_in": side}))
     if not compared:
         findings.append(Finding("no_observed_stage", INCOMPLETE, "*"))
+    # A stage that holds text-only items in either run was matched by text, not by position.
+    text_stages = [stage for stage in compared
+                   if any(item.get("text_only") for run in (baseline, candidate) for q in run.queries.values()
+                          if q.status == "ok" for item in q.stages[stage].items)]
+    for stage in text_stages:
+        notes[stage] = "observed in both runs; matched by text"
 
     for tid, task in labels.tasks.items():
         qb, qc = baseline.queries.get(tid), candidate.queries.get(tid)
@@ -225,6 +233,17 @@ def compare(baseline: Run, candidate: Run, labels: Labels, unnecessary_margin: i
             # Text that can't be tied to the corpus is never credited, so the measures for this query
             # would undercount: the comparison can't be relied on.
             findings.append(Finding("unverified_content", INCOMPLETE, tid, detail=unverified))
+            continue
+        partial: dict[str, Any] = {}
+        for q, side in ((qb, "baseline"), (qc, "candidate")):
+            for flag in ("truncated", "unchecked"):
+                count = sum(1 for stage in compared for item in q.stages[stage].items if item.get(flag))
+                if count:
+                    partial[f"{side}_{flag}"] = count
+        if partial:
+            # Text cut short, or text that span labels could not be looked for in, can hide a record:
+            # the measures for this query would undercount.
+            findings.append(Finding("partial_content", INCOMPLETE, tid, detail=partial))
             continue
         for stage in compared:
             stb, stc = qb.stages[stage], qc.stages[stage]  # type: ignore[union-attr]
@@ -269,4 +288,4 @@ def compare(baseline: Run, candidate: Run, labels: Labels, unnecessary_margin: i
                                         detail={"forbidden": sorted(set(cut) & ret.forbidden)}))
     order = {INCOMPLETE: 0, BLOCK: 1, REVIEW: 2, KNOWN: 3, INFO: 4}
     findings.sort(key=lambda f: (order[f.severity], f.query_id, f.stage or "", f.kind))
-    return Comparison(baseline, candidate, labels, findings, compared, notes, unnecessary_margin)
+    return Comparison(baseline, candidate, labels, findings, compared, notes, unnecessary_margin, text_stages)

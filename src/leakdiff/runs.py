@@ -15,6 +15,14 @@ Query::
                               "fields": ["F01"], "records": ["R1"], "evidence": ["E1"], "chars": 812},
                 "model_input": {"observed": false}}}
 
+A text-only item, such as the request an agent sent to its model, has no source::
+
+    {"item_id": "t#r1", "text_only": true, "rank": 1, "chars": 2310, "content_sha256": "..."}
+
+It may also carry ``"truncated": true`` (the host cut the text short) or ``"unchecked": true`` (span
+labels could not be looked for, because their sources were not in the corpus). Either makes a
+comparison of that query incomplete.
+
 Three states are kept apart:
 
 * **observed-empty**: the stage was observed and held nothing (``items`` is ``[]``);
@@ -36,7 +44,8 @@ from .errors import InputError
 from .hashing import text_sha256
 from .labels import Labels
 from .occurrence import Segment, derive
-from .safety import check_settings, export_settings, is_id, is_item_id, is_source_id, item_id, require_id
+from .safety import (check_settings, export_settings, is_id, is_item_id, is_source_id, is_text_item_id, item_id,
+                     require_id)
 
 OBSERVED, UNOBSERVED = "observed", "unobserved"
 
@@ -83,16 +92,34 @@ def stage_record(segments: list[Segment] | None, labels: Labels, corpus: dict[st
     An item without a verified source span is marked ``"unverified": true``: what it held could not be
     tied to the corpus, so no span-based exposure or evidence is credited from it, and a comparison
     involving it is reported as incomplete.
+
+    A text-only item (no source) is marked ``"text_only": true``. If any span label's source is missing
+    from the corpus, its passage can't be looked for in the text, so the item is also marked
+    ``"unchecked": true``. Text the host cut short is marked ``"truncated": true``.
     """
     if segments is None:
         return {"observed": False}
+    span_sources = {m.source for m in (*labels.field_matches.values(), *labels.evidence.values()) if m.is_span}
+    unchecked = any(src not in (corpus or {}) for src in span_sources)
     items = []
     for i, seg in enumerate(segments, start=1):
-        # Sources and items are stored under opaque IDs: a file name never reaches a run or report.
-        src = labels.source_key(seg.source)
         rank = seg.rank if seg.rank is not None else i
         suffix = seg.item_id.split("#", 1)[1] if "#" in (seg.item_id or "") else None
+        if seg.text_only:
+            # Always t#r<rank>: a caller's own item name could carry words from the text.
+            text_item: dict[str, Any] = {"item_id": item_id(None, None, rank), "text_only": True, "rank": rank,
+                    "chars": len(seg.text or ""), "content_sha256": text_sha256(seg.text or "")}
+            if unchecked:
+                text_item["unchecked"] = True
+            if seg.truncated:
+                text_item["truncated"] = True
+            items.append(text_item)
+            continue
+        # Sources and items are stored under opaque IDs: a file name never reaches a run or report.
+        src = labels.source_key(seg.source)  # type: ignore[arg-type]
         item: dict[str, Any] = {"item_id": item_id(src, suffix, rank), "source_id": src, "rank": rank}
+        if seg.truncated:
+            item["truncated"] = True
         if seg.has_span:
             item["start"], item["end"] = seg.start, seg.end
             item["chars"] = seg.end - seg.start  # type: ignore[operator]
@@ -148,9 +175,30 @@ def _ids(value: Any, where: str) -> frozenset[str]:
     return frozenset(value)
 
 
+_ITEM_KEYS = {"item_id", "source_id", "rank", "start", "end", "chars", "content_sha256", "unverified", "truncated"}
+_TEXT_ITEM_KEYS = {"item_id", "text_only", "rank", "chars", "content_sha256", "unchecked", "truncated"}
+
+
 def _item(value: Any, where: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise InputError("run_invalid", f"{where} must be an object")
+    if "text_only" in value:
+        for key in ("text_only", "truncated", "unchecked"):
+            if key in value and not isinstance(value[key], bool):
+                raise InputError("run_invalid", f"{where}.{key} must be true or false")
+        if value["text_only"] is not True or not is_text_item_id(value.get("item_id")):
+            raise InputError("run_invalid", f"{where} is a text-only item but its item_id is not t#<suffix>")
+        if set(value) - _TEXT_ITEM_KEYS:
+            raise InputError("run_invalid", f"{where} has keys that are not part of the format")
+        for key in ("rank", "chars"):
+            if key in value and (not isinstance(value[key], int) or isinstance(value[key], bool) or value[key] < 0):
+                raise InputError("run_invalid", f"{where}.{key} must be a non-negative integer")
+        if "content_sha256" in value and not (isinstance(value["content_sha256"], str)
+                                              and _SHA256.match(value["content_sha256"])):
+            raise InputError("run_invalid", f"{where}.content_sha256 must be a sha256 hex digest")
+        return value
+    if "unchecked" in value:
+        raise InputError("run_invalid", f"{where}.unchecked is only allowed on a text-only item")
     if not is_item_id(value.get("item_id")) or not is_source_id(value.get("source_id")):
         raise InputError("run_invalid", f"{where} needs an opaque item_id and source_id")
     if not value["item_id"].startswith(value["source_id"] + "#"):
@@ -161,9 +209,10 @@ def _item(value: Any, where: str) -> dict[str, Any]:
     if "content_sha256" in value and not (isinstance(value["content_sha256"], str)
                                           and _SHA256.match(value["content_sha256"])):
         raise InputError("run_invalid", f"{where}.content_sha256 must be a sha256 hex digest")
-    if "unverified" in value and not isinstance(value["unverified"], bool):
-        raise InputError("run_invalid", f"{where}.unverified must be true or false")
-    unknown = set(value) - {"item_id", "source_id", "rank", "start", "end", "chars", "content_sha256", "unverified"}
+    for key in ("unverified", "truncated"):
+        if key in value and not isinstance(value[key], bool):
+            raise InputError("run_invalid", f"{where}.{key} must be true or false")
+    unknown = set(value) - _ITEM_KEYS
     if unknown:
         raise InputError("run_invalid", f"{where} has keys that are not part of the format")
     return value

@@ -105,3 +105,34 @@ A query that is absent from the file is **missing**. Missing and errored queries
 - A label that matches by position counts as present when every character of its span that is not whitespace was returned. Overlapping items from the same source are merged first.
 - A label that matches by `text` is compared after lower-casing and collapsing whitespace, and must appear inside one item.
 - Records follow from fields through the labels' disclosure sets, so a run and its labels must match.
+
+## Text-only items
+
+Some systems can show the text that reached a stage but not where it came from. The request an agent sends to its model is the usual case. Such text is recorded as a **text-only item**: `{"item_id": "t#r1", "text_only": true, "rank": 1, "chars": 2310, "content_sha256": "..."}`. It has no `source_id`, `start` or `end`, and like every item it holds no text, only its length and digest.
+
+Labels are looked for inside it:
+
+- A label that matches by `text` is looked for as above.
+- A label that matches by position is looked for by its passage: the text between `start` and `end` in the corpus, lower-cased with whitespace collapsed, must appear inside the item. This needs the corpus at recording time.
+
+Two flags make a comparison of that question incomplete:
+
+- `"unchecked": true`: some position labels point at a source that was not in the corpus, so their passages could not be looked for.
+- `"truncated": true`: the host cut the text short before it was recorded. Any item may carry it.
+
+The report lists such stages under `stages_matched_by_text`, and the headline says so, for example `PASS (model input matched by text)`.
+
+### Defined behaviour
+
+| Case | Result | Test |
+| --- | --- | --- |
+| A position label's passage appears in a text-only item, and the corpus was given | The field counts as present | `test_row1_span_labels_match_inside_text_when_the_corpus_is_given` |
+| The passage appears with different case or spacing | The field counts as present | `test_row2_text_reformatted_only_in_case_and_spacing_still_matches` |
+| The passage was rewritten, reordered or escaped | Not found. This is the limit of matching by text | `test_row3_rewritten_text_is_not_matched_which_is_the_documented_limit` |
+| Position labels, no corpus | `unchecked`, so INCOMPLETE (`partial_content`) | `test_row4_text_with_span_labels_and_no_corpus_is_incomplete` |
+| The host cut the text short | `truncated`, so INCOMPLETE (`partial_content`) | `test_row5_text_the_host_cut_short_is_incomplete` |
+| Text labels only, no corpus | Looked for as usual, not `unchecked` | `test_row6_text_labels_match_text_items_without_a_corpus` |
+| Nothing changed, text-only on both sides | PASS, and the headline says the stage was matched by text | `test_row7_unchanged_text_passes_and_says_it_was_matched_by_text` |
+| Runs with no text-only items | Exactly as in 0.2.0 | `test_row8_runs_without_text_items_report_exactly_as_before` and `test_regression_0_2_0.py` |
+
+The tests are in `tests/test_recorder_and_text.py`.

@@ -14,6 +14,8 @@
 
 **A pass says which stages it covers.** When a stage was unobserved in both runs, the headline says so, for example `PASS (retrieved only; model input unobserved)`. A pass means no new exposure under your labels, in the stages that were observed. It does not prove a system is safe.
 
+**A pass says when text was matched as text.** When a stage held text with no source, such as the request an agent sent to its model, the headline says so, for example `PASS (model input matched by text)`. Labels were looked for inside that text. A value that was rewritten on the way is not found, so treat such a pass with that limit in mind. [Run format](run-format.md#text-only-items) has the rules.
+
 Invalid input is also exit 2: a file that is missing or malformed, labels that do not match the run, a report path that cannot be written. An error names the kind of file, the line or the key. It never prints a value.
 
 ## Stages
@@ -25,7 +27,7 @@ Each question is compared stage by stage, for every stage observed in both runs.
 
 Three states are kept apart. **Observed and empty** means the stage held nothing. **Unobserved** means nobody recorded that stage. **Missing or errored** means the question has no usable line in the run. Only the first is a result. An unanswerable question with nothing retrieved passes.
 
-## All thirteen findings
+## All fourteen findings
 
 | Finding | Result | When |
 | --- | --- | --- |
@@ -36,6 +38,7 @@ Three states are kept apart. **Observed and empty** means the stage held nothing
 | `no_observed_stage` | incomplete | No stage was observed in both runs, so nothing could be compared. |
 | `role_mismatch` | incomplete | The two runs give different roles for the same question. |
 | `unverified_content` | incomplete | Returned text could not be tied to its source at the reported place, so nothing was credited from it. |
+| `partial_content` | incomplete | Text with no source was cut short before it was recorded, or span labels could not be looked for in it because their sources were not in the corpus. |
 | `more_unnecessary` | review | The candidate's stage holds more allowed but unneeded records than the baseline's, beyond `--unnecessary-margin`. |
 | `retrieved_not_sent` | review | In the candidate, a record that the question does not need was retrieved but cut before the model input. |
 | `existing_forbidden` | known | A forbidden record is in both runs. It is shown every time and does not block. |

@@ -58,6 +58,7 @@ _KIND_TEXT = {
     "no_observed_stage": "No stage observed in both runs",
     "role_mismatch": "Role differs between runs",
     "unverified_content": "Returned text doesn't match the corpus",
+    "partial_content": "Text cut short or not checked against span labels",
     "more_unnecessary": "More unnecessary records",
     "retrieved_not_sent": "Retrieved but cut before the model input",
     "existing_forbidden": "Forbidden record present in both runs",
@@ -71,16 +72,22 @@ _STAGE_NAME = {"retrieved": "retrieved", "model_input": "model input"}
 
 
 def headline(report: dict[str, Any]) -> str:
-    """The result in one line. A pass or block that covers one stage only says so, next to the result."""
+    """The result in one line. A pass or block that covers one stage only says so, next to the result,
+    and so does one where a stage was matched by text instead of by position in the corpus."""
     text = _HEADLINE[report["outcome"]]
     compared = report["stages_compared"]
     unobserved = [stage for stage in report["stage_notes"] if stage not in compared]
-    if report["outcome"] == "incomplete" or not compared or not unobserved:
+    by_text = report.get("stages_matched_by_text", [])
+    if report["outcome"] == "incomplete" or not compared or not (unobserved or by_text):
         return text
     word, _, rest = text.partition(": ")
-    seen = " and ".join(_STAGE_NAME.get(stage, stage) for stage in compared)
-    unseen = " and ".join(_STAGE_NAME.get(stage, stage) for stage in unobserved)
-    return f"{word} ({seen} only; {unseen} unobserved): {rest}"
+    if unobserved:
+        seen = " and ".join(_STAGE_NAME.get(stage, stage) for stage in compared)
+        unseen = " and ".join(_STAGE_NAME.get(stage, stage) for stage in unobserved)
+        note = f"{seen} only{', matched by text' if by_text else ''}; {unseen} unobserved"
+    else:
+        note = " and ".join(_STAGE_NAME.get(stage, stage) for stage in by_text) + " matched by text"
+    return f"{word} ({note}): {rest}"
 
 
 def _fmt(value: Any) -> str:
