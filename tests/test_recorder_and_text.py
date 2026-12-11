@@ -131,7 +131,7 @@ def test_row8_runs_without_text_items_report_exactly_as_before():
 # ---------------------------------------------------------------- the Recorder contract
 
 
-def test_recorder_writes_the_quickstart_baseline_byte_for_byte(tmp_path, qs):
+def test_recorder_writes_the_quickstart_baseline_byte_for_byte(tmp_path, qs, monkeypatch, capsys):
     labels, corpus = qs
     import importlib.util
     spec = importlib.util.spec_from_file_location("record_run", QS / "record_run.py")
@@ -143,7 +143,14 @@ def test_recorder_writes_the_quickstart_baseline_byte_for_byte(tmp_path, qs):
         retrieved = record_run.retrieve(question, corpus, 2)
         rec.record(qid, retrieved=retrieved, model_input=record_run.build_prompt(retrieved))
     rec.write(tmp_path / "baseline.jsonl")
-    assert (tmp_path / "baseline.jsonl").read_bytes() == (QS / "baseline.jsonl").read_bytes()
+    monkeypatch.setattr("sys.argv", ["record_run.py", "--out", str(tmp_path / "script.jsonl"), "--top-k", "2",
+                                     "--run-id", "baseline"])
+    assert record_run.main() == 0
+    capsys.readouterr()
+    written = (tmp_path / "baseline.jsonl").read_bytes()
+    assert written == (tmp_path / "script.jsonl").read_bytes()
+    # A Windows checkout may turn the committed file's line endings into CRLF.
+    assert written == (QS / "baseline.jsonl").read_bytes().replace(b"\r\n", b"\n")
 
 
 def test_the_run_file_holds_no_text(tmp_path, qs):
