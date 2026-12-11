@@ -86,7 +86,7 @@ def test_recorder_is_placed_after_prompt_assembly_and_marks_what_to_replace():
     script = _text(EXAMPLE / "record_run.py")
     assert "REPLACE 1 of 2: your retriever" in script and "REPLACE 2 of 2: your prompt assembly" in script
     body = script[script.index("def main()"):]
-    assert body.index("retrieve(") < body.index("build_prompt(") < body.index("RECORD HERE") < body.index("recorder.send(")
+    assert body.index("retrieve(") < body.index("build_prompt(") < body.index("RECORD HERE") < body.index("recorder.record(")
     assert "leakdiff.demo" not in script, "the recorder must stand on its own"
 
 

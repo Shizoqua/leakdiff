@@ -2,7 +2,7 @@
 
 Use this when your application is written in Python and you want to record a run where the model is called. The `Recorder` matches what each question retrieved and what was sent to the model against your labels, in memory, and writes a [run file](run-format.md). The run file holds identifiers, counts and digests. It never holds the text.
 
-These names are new and not yet released. They will be in LeakDiff 0.3.0. LeakDiff 0.2.0 on PyPI does not have them.
+These names are new in LeakDiff 0.3.0.
 
 ## Record a run
 

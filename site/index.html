@@ -381,7 +381,7 @@ html:not(.js) .replay,html:not(.js) .band,html:not(.js) .copy{display:none}
     </div>
         <div class="term out">
 <!-- demo-excerpt:start -->
-<p class="cap">Excerpt of the output, from LeakDiff 0.2.0. All data is made up.</p>
+<p class="cap">Excerpt of the output, from LeakDiff 0.3.0. All data is made up.</p>
 <pre id="demo-excerpt" tabindex="0" aria-label="Excerpt of the output of leakdiff demo"><s>$ </s>leakdiff demo
 LeakDiff demo. All data is made up. No model is called and no answers are graded.
 
@@ -417,7 +417,7 @@ Baseline: top_k 2. Each candidate change below is compared with it.
       <div class="glow reveal" style="--c:var(--rose)"><div class="n">03</div><h3>Compare in CI</h3><p>Take the baseline, labels and questions from the base branch, never from the pull request. <a class="more" href="https://github.com/Shizoqua/leakdiff/blob/main/.github/workflows/quickstart-check.yml">quickstart-check.yml</a> is a workflow that runs in the LeakDiff repository.</p></div>
     </div>
     <div class="term snippet reveal">
-<pre tabindex="0" aria-label="Three steps for a CI job"><s>- run: </s>python -m pip install leakdiff==0.2.0
+<pre tabindex="0" aria-label="Three steps for a CI job"><s>- run: </s>python -m pip install leakdiff==0.3.0
 <s>- run: </s>python record_run.py --out candidate.jsonl
 <s>- run: </s><em>leakdiff compare baseline.jsonl candidate.jsonl --labels labels.json</em></pre>
     </div>

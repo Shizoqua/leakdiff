@@ -5,11 +5,10 @@ it ships. A change gets BLOCK when a record that a role must not see reaches the
 loses the evidence it needs.
 
 This folder is the plugin. It needs the `leakdiff` package, version 0.3, installed into the Python
-that runs Hermes. Hermes does not install it. LeakDiff 0.3.0 is not on PyPI yet. Until it is, install
-LeakDiff from this repository:
+that runs Hermes. Hermes does not install it:
 
 ```bash
-pip install "leakdiff @ git+https://github.com/Shizoqua/leakdiff"
+pip install "leakdiff>=0.3,<0.4"
 ```
 
 The plugin needs Hermes Agent 0.22.0 or newer.

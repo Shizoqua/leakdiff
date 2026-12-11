@@ -23,10 +23,8 @@ import json
 import re
 from pathlib import Path
 
-from leakdiff import runs
-from leakdiff.boundary import BoundaryRecorder, ContextPolicy, build_context
-from leakdiff.labels import load_labels
-from leakdiff.occurrence import Segment
+from leakdiff import Recorder, Segment, load_labels
+from leakdiff.boundary import ContextPolicy, build_context
 
 HERE = Path(__file__).resolve().parent
 BUDGET_CHARS = 4000
@@ -82,26 +80,19 @@ def main() -> int:
     settings = json.loads((args.settings or args.data / "settings.json").read_text(encoding="utf-8"))
     top_k = args.top_k if args.top_k is not None else settings["top_k"]
 
-    recorder = BoundaryRecorder()
-    lines = []
+    recorder = Recorder(labels, corpus, run_id=args.run_id or args.out.stem, system={"top_k": top_k})
     for query_id, question in questions.items():
         if query_id in args.skip:
             continue
         retrieved = retrieve(question, corpus, top_k)
         prompt = build_prompt(retrieved)
         # RECORD HERE: the last step before the model call, after every filter and limit.
-        recorder.send(query_id, prompt)
+        recorder.record(query_id, retrieved=retrieved, model_input=prompt)
         # A real application would now call its model with the question and the prompt.
-        lines.append(runs.query_line(query_id, {
-            "retrieved": runs.stage_record(retrieved, labels, corpus),
-            "model_input": runs.stage_record(recorder.received[query_id], labels, corpus),
-        }))
 
-    head = runs.header(args.run_id or args.out.stem, labels,
-                       {"retrieved": runs.OBSERVED, "model_input": runs.OBSERVED}, {"top_k": top_k})
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    runs.write_run(args.out, head, lines)
-    print(f"Wrote {args.out}: {len(lines)} of {len(questions)} questions, top_k {top_k}")
+    recorder.write(args.out)
+    print(f"Wrote {args.out}: {len(recorder.query_ids)} of {len(questions)} questions, top_k {top_k}")
     return 0
 
 
