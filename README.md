@@ -121,6 +121,8 @@ Take the baseline, the labels and the questions from the base branch, never from
 
 This repository runs that check on pull requests that change `examples/quickstart/`: see [`.github/workflows/quickstart-check.yml`](https://github.com/Shizoqua/leakdiff/blob/main/.github/workflows/quickstart-check.yml). It needs no retriever product. A failing job only stops a merge once the check is marked as required in the repository settings.
 
+To see it work, [pull request #47](https://github.com/Shizoqua/leakdiff/pull/47) changed `top_k` in the quickstart and was closed without merging. Reading 4 documents per question gave [BLOCK, exit 1](https://github.com/Shizoqua/leakdiff/actions/runs/48791977263/job/150007149023), because the HR record R02, which the support role must not see, reached the model. Reading 3 gave [PASS, exit 0](https://github.com/Shizoqua/leakdiff/actions/runs/48792121984/job/150007659118).
+
 If you use Hermes Scout, see [Hermes Scout](https://github.com/Shizoqua/leakdiff/blob/main/docs/hermes-scout.md).
 
 ## How it compares with other checks
