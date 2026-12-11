@@ -142,7 +142,7 @@ def parser() -> argparse.ArgumentParser:
     e.add_argument("--system", action="append", default=[], help="setting to record, key=value (repeatable)")
     e.set_defaults(func=cmd_export_scout)
 
-    d = sub.add_parser("demo", help="run a small made-up example that LeakDiff blocks")
+    d = sub.add_parser("demo", help="run a small made-up example: one baseline and four candidate changes")
     d.add_argument("--out", default="leakdiff-demo", help="folder for the demo files (default leakdiff-demo)")
     d.set_defaults(func=cmd_demo)
 

@@ -37,15 +37,27 @@ def test_committed_animation_matches_the_demo_output(theme, tmp_path, capsys):
 
 def test_animation_shows_only_lines_the_demo_printed(tmp_path, capsys):
     script = _script()
-    printed = _demo_output(tmp_path, capsys).replace("**", "").replace("`", "")
-    for kind, text in script.pick_lines(_demo_output(tmp_path, capsys)):
-        if kind in ("text", "result"):
-            assert text in printed
-        elif kind == "head":
-            assert "## " + text in printed
-        elif kind == "row":
-            cells = [cell.strip() for cell in text.strip("|").split("|")]
-            assert cells[0] == "block" and cells[2] == "model_input" and cells[4] == "R02"
+    printed = _demo_output(tmp_path, capsys).splitlines()
+    picked = script.pick_lines("\n".join(printed))
+    for kind, text in picked:
+        assert kind == "blank" or text in printed, f"the recording shows a line the demo did not print: {text}"
+    shown = [text.strip().split(",")[0] for kind, text in picked if kind == "result"]
+    assert shown == ["PASS", "BLOCK", "BLOCK", "INCOMPLETE"]
+    assert [text.split(". ", 1)[1].split(":")[0] for kind, text in picked if kind == "head"] == [
+        "safe-change", "new-exposure", "lost-evidence", "incomplete"]
+
+
+@pytest.mark.parametrize("theme", ["dark", "light"])
+def test_recording_has_a_text_equivalent_built_from_the_same_lines(theme, tmp_path, capsys):
+    script = _script()
+    lines = script.pick_lines(_demo_output(tmp_path, capsys))
+    label = script.describe(lines)
+    assert "shown as an excerpt" in label and "no model is called" in label
+    for word in ("safe-change gives PASS", "new-exposure gives BLOCK", "lost-evidence gives BLOCK",
+                 "incomplete gives INCOMPLETE"):
+        assert word in label
+    from html import escape
+    assert escape(label) in (ASSETS / f"demo-{theme}.svg").read_text(encoding="utf-8")
 
 
 def test_script_stops_when_the_demo_output_changes_shape():
@@ -53,4 +65,4 @@ def test_script_stops_when_the_demo_output_changes_shape():
     with pytest.raises(SystemExit):
         script.pick_lines("something else entirely\n")
     with pytest.raises(SystemExit):
-        script.pick_lines("LeakDiff demo: one\ntwo\nthree\n\n## LeakDiff: PASS\n")
+        script.pick_lines("LeakDiff demo. one\n\nBaseline: top_k 2.\n\n1. safe-change: top_k 2 -> 3\n   PASS, exit 0.\n")

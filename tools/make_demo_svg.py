@@ -1,4 +1,4 @@
-"""Build the animated README demo from the real output of `leakdiff demo`.
+"""Build the animated README recording from the real output of `leakdiff demo`.
 
 Usage:
     leakdiff demo > demo.txt
@@ -6,15 +6,15 @@ Usage:
 
 Writes demo-dark.svg and demo-light.svg. Standard library only.
 
-The picture shows lines taken from the demo output, never retyped by hand:
-the three intro lines, the report heading, the exit-code line, the settings
-line, the findings table cut down to the model_input rows and five columns,
-and the result line. If any of those is missing the script stops, so the
-picture cannot drift from what the command prints.
+The picture is an excerpt. It shows lines taken from the demo output, never retyped by hand:
+the first line, the baseline line, the lines for each of the four scenarios, and the two closing
+lines about exit codes. If any of those is missing the script stops, so the picture cannot drift
+from what the command prints.
 """
 
 from __future__ import annotations
 
+import re
 import sys
 from html import escape
 from pathlib import Path
@@ -26,92 +26,87 @@ PAD_X = 26
 PAD_TOP = 62         # below the title bar
 PAD_BOTTOM = 26
 FONT = 14.6
-LOOP = 14.0          # seconds for one loop
+LOOP = 17.0          # seconds for one loop
 COMMAND = "leakdiff demo"
 FONT_STACK = 'ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono","DejaVu Sans Mono",monospace'
 
 THEMES = {
     "dark": {
         "bg": "#070919", "bar": "#0b0e24", "edge": "#2a3058", "text": "#c9cee2",
-        "dim": "#a3a9c2", "strong": "#f1f3fa", "block": "#ff86a6", "dot": "#2a3058",
+        "dim": "#a3a9c2", "strong": "#f1f3fa", "block": "#ff86a6", "pass": "#5fe3b8",
+        "incomplete": "#ffc766", "dot": "#2a3058",
     },
     "light": {
         "bg": "#ffffff", "bar": "#f3f5f8", "edge": "#d0d7de", "text": "#3b4552",
-        "dim": "#5b6675", "strong": "#0b0e24", "block": "#c2185b", "dot": "#c5ccd6",
+        "dim": "#5b6675", "strong": "#0b0e24", "block": "#c2185b", "pass": "#0a7f5a",
+        "incomplete": "#8f5d00", "dot": "#c5ccd6",
     },
 }
 
 
-def clean(text: str) -> str:
-    return text.replace("**", "").replace("`", "").rstrip()
+RESULTS = ("PASS", "BLOCK", "INCOMPLETE")
+SCENARIO = re.compile(r"^\d\. [a-z-]+: ")
 
 
 def pick_lines(raw: str) -> list[tuple[str, str]]:
-    """Return (kind, text) pairs. kind is one of: text, head, row, rowhead, result, blank."""
-    lines = raw.splitlines()
+    """Return (kind, text) pairs. kind is one of: text, head, result, detail, note, blank."""
+    lines = [line.rstrip() for line in raw.splitlines()]
 
-    def first(prefix: str) -> str:
-        for line in lines:
+    def first(prefix: str) -> int:
+        for number, line in enumerate(lines):
             if line.startswith(prefix):
-                return line
+                return number
         raise SystemExit(f"demo output has no line starting with {prefix!r}")
 
-    intro_start = lines.index(first("LeakDiff demo:"))
-    intro = lines[intro_start:intro_start + 3]
-    if any(not line.strip() for line in intro):
-        raise SystemExit("expected three intro lines in the demo output")
-
-    table = [line for line in lines if line.startswith("| ")]
-    header = next((line for line in table if line.startswith("| Severity")), None)
-    if header is None:
-        raise SystemExit("demo output has no findings table")
-    names = [cell.strip() for cell in header.strip("|").split("|")]
-    keep = ["Severity", "Query", "Stage", "Finding", "Records"]
-    index = [names.index(name) for name in keep]
-    rows = []
-    for line in table:
-        cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if len(cells) == len(names) and cells[names.index("Stage")] == "model_input":
-            rows.append([cells[i] for i in index])
-    if not rows:
-        raise SystemExit("demo output has no model_input finding")
-    widths = [max(len(keep[i]), *(len(row[i]) for row in rows)) for i in range(len(keep))]
-
-    def fmt(cells: list[str]) -> str:
-        return "| " + " | ".join(cell.ljust(widths[i]) for i, cell in enumerate(cells)) + " |"
-
-    out: list[tuple[str, str]] = [("text", clean(line)) for line in intro]
+    out: list[tuple[str, str]] = [("text", lines[first("LeakDiff demo.")]), ("blank", ""),
+                                  ("text", lines[first("Baseline:")]), ("blank", "")]
+    heads = [number for number, line in enumerate(lines) if SCENARIO.match(line)]
+    if len(heads) != 4:
+        raise SystemExit(f"expected four scenarios in the demo output, found {len(heads)}")
+    for number in heads:
+        out.append(("head", lines[number]))
+        details = []
+        for line in lines[number + 1:]:
+            if not line.startswith("   "):
+                break
+            details.append(line)
+        if not details or not details[0].strip().startswith(RESULTS):
+            raise SystemExit(f"no result line under {lines[number]!r}")
+        out.append(("result", details[0]))
+        out.extend(("detail", line) for line in details[1:])
+    closing = first("leakdiff demo exits 0")
+    if closing + 1 >= len(lines) or not lines[closing + 1].startswith("it exits 0 for PASS"):
+        raise SystemExit("demo output has no closing lines about exit codes")
     out.append(("blank", ""))
-    out.append(("head", clean(first("## LeakDiff:")).removeprefix("## ")))
-    out.append(("text", clean(first("Exit code"))))
-    out.append(("text", clean(first("**Settings changed:"))))
-    out.append(("blank", ""))
-    out.append(("rowhead", fmt(keep)))
-    out.extend(("row", fmt(row)) for row in rows)
-    out.append(("blank", ""))
-    out.append(("result", clean(first("Result:"))))
+    out.extend([("note", lines[closing]), ("note", lines[closing + 1])])
     for _kind, text in out:
         if len(text) > COLS:
             raise SystemExit(f"line is longer than {COLS} characters: {text[:40]}...")
     return out
 
 
+def describe(lines: list[tuple[str, str]]) -> str:
+    """The text equivalent of the picture, built from the same lines."""
+    parts = []
+    for (kind, text), (_next_kind, following) in zip(lines, lines[1:], strict=False):
+        if kind == "head":
+            name = text.split(". ", 1)[1].split(":", 1)[0]
+            word, _, rest = following.strip().partition(", ")
+            parts.append(f"{name} gives {word} with {rest.split('.', 1)[0]}")
+    return ("Terminal recording of the command leakdiff demo, shown as an excerpt. All data is made up and no model "
+            "is called. Four candidate changes are compared with a baseline: " + "; ".join(parts) + ".")
+
+
 def line_markup(kind: str, text: str, colours: dict[str, str]) -> str:
     safe = escape(text)
     if kind == "head":
-        return f'<tspan fill="{colours["block"]}" font-weight="700">{safe}</tspan>'
-    if kind == "rowhead":
-        return f'<tspan fill="{colours["dim"]}">{safe}</tspan>'
-    if kind == "row":
-        # colour the severity word and the record code; the padding stays intact
-        safe = safe.replace("| block", f'| <tspan fill="{colours["block"]}" font-weight="700">block</tspan>', 1)
-        head, sep, tail = safe.rpartition("| R")
-        if sep:
-            code, rest = (tail.split(" ", 1) + [""])[:2]
-            safe = f'{head}| <tspan fill="{colours["block"]}" font-weight="700">R{code}</tspan> {rest}'
-        return safe
-    if kind == "result":
         return f'<tspan fill="{colours["strong"]}" font-weight="700">{safe}</tspan>'
+    if kind == "result":
+        indent = safe[:len(safe) - len(safe.lstrip())]
+        word, comma, rest = safe.strip().partition(",")
+        return f'{indent}<tspan fill="{colours[word.lower()]}" font-weight="700">{word}</tspan>{comma}{rest}'
+    if kind == "note":
+        return f'<tspan fill="{colours["dim"]}">{safe}</tspan>'
     return safe
 
 
@@ -154,15 +149,12 @@ def build(lines: list[tuple[str, str]], theme: str) -> str:
                 f'<text class="{name}" x="{PAD_X}" y="{y}" textLength="{length:.1f}" '
                 f'lengthAdjust="spacingAndGlyphs">{line_markup(kind, text, c)}</text>'
             )
-            at += {"text": 0.25, "head": 0.7, "rowhead": 0.5, "row": 0.4, "result": 0.9}.get(kind, 0.3)
+            at += {"text": 0.4, "head": 0.6, "result": 0.9, "detail": 0.5, "note": 0.4}.get(kind, 0.3)
         else:
             at += 0.35
         y += LINE
 
-    label = (
-        "Terminal recording of the command leakdiff demo. Raising top_k from 2 to 3 sends HR record R02 "
-        "to the support role on three queries, and LeakDiff reports BLOCK with exit code 1."
-    )
+    label = describe(lines)
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-label="{escape(label)}">
 <title>leakdiff demo</title>
 <style>

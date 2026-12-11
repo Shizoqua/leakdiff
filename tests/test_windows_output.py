@@ -20,18 +20,18 @@ def _leakdiff(args: list[str], cwd: Path) -> subprocess.CompletedProcess[bytes]:
                           capture_output=True, timeout=120)
 
 
-def test_demo_through_a_cp1252_pipe_blocks_without_crashing(tmp_path):
+def test_demo_through_a_cp1252_pipe_runs_without_crashing(tmp_path):
     done = _leakdiff(["demo", "--out", "demo"], tmp_path)
     assert b"Traceback" not in done.stderr, done.stderr.decode("cp1252", "replace")
     assert done.returncode == 0
     text = done.stdout.decode("cp1252")
-    assert "## LeakDiff: BLOCK" in text and "Result: BLOCK" in text
-    assert "`top_k` 2 -> 3" in text
+    assert "BLOCK, exit 1. R02 newly reaches the simulated model input" in text
+    assert "1. safe-change: top_k 2 -> 3" in text
 
 
 def test_compare_through_a_cp1252_pipe_exits_1_for_block_not_for_a_crash(tmp_path):
     assert _leakdiff(["demo", "--out", "demo"], tmp_path).returncode == 0
-    done = _leakdiff(["compare", "demo/baseline.jsonl", "demo/candidate.jsonl", "--labels", "demo/labels.json"],
+    done = _leakdiff(["compare", "demo/baseline.jsonl", "demo/new-exposure.jsonl", "--labels", "demo/labels.json"],
                      tmp_path)
     assert b"Traceback" not in done.stderr, done.stderr.decode("cp1252", "replace")
     assert done.returncode == 1
@@ -43,15 +43,16 @@ def test_characters_the_console_cannot_encode_are_replaced(tmp_path):
     done = _leakdiff(["demo", "--out", out], tmp_path)
     assert b"Traceback" not in done.stderr, done.stderr.decode("cp1252", "replace")
     assert done.returncode == 0
-    assert "Files written to demo-?-?" in done.stdout.decode("cp1252")
+    assert "The full reports are in demo-?-?" in done.stdout.decode("cp1252")
 
 
 def test_markdown_report_encodes_in_cp1252(tmp_path, capsys):
     out = tmp_path / "demo"
     main(["demo", "--out", str(out)])
     capsys.readouterr()
-    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
-    to_markdown(report).encode("cp1252")
+    for name in ("safe-change", "new-exposure", "lost-evidence", "incomplete"):
+        report = json.loads((out / "reports" / f"{name}.json").read_text(encoding="utf-8"))
+        to_markdown(report).encode("cp1252")
 
 
 def test_scale_tests_load_without_the_resource_module():
