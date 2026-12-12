@@ -95,6 +95,8 @@ def test_ten_thousand_queries_twenty_items_each(tmp_path):
     (tmp_path / "timing.json").write_text(json.dumps({"seconds": elapsed, "peak_mb": peak_mb}))
     memory = "not measured on this platform" if peak_mb is None else f"{peak_mb:.0f} MB"
     print(f"\n10,000 x 20 compare: {elapsed:.1f} s, peak RSS {memory}, {len(report['findings'])} findings")
-    assert elapsed < 60
+    # The hosted Intel Mac runner took 60.4 s and 61.3 s on main, against
+    # about 11 s on Linux, so the limit leaves room for slow runners.
+    assert elapsed < 120
     assert peak_mb is None or peak_mb < 1024
     assert result.exit_code != EXIT_PASS or report["findings"] == []
