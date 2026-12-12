@@ -15,6 +15,7 @@ Start with the [README](../README.md), then run `leakdiff demo`.
 | [Privacy of runs and reports](privacy.md) | What each file holds, what to check before sharing, and the allowed settings. |
 | [GitHub Action](github-action.md) | Comparing two runs in a workflow, with the result in the job summary. |
 | [Hermes Scout](hermes-scout.md) | Turning saved Hermes Scout searches into a run file. |
+| [Haystack component](../integrations/haystack/README.md) | `leakdiff-haystack`: recording runs inside a Haystack pipeline with `LeakDiffRecorder`. Not published on PyPI yet. |
 | [Hermes Agent plugin](../hermes_leakdiff/README.md) | Recording runs inside Hermes Agent with `/leakdiff record`, and comparing them. |
 | [Design decisions](DECISIONS.md) | The main choices, why each was made and what it costs. |
 
