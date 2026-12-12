@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "leakdiff.report/1",
+  "description": "The JSON report that leakdiff compare writes with --json. It holds identifiers, counts and settings, never record values or retrieved text. LeakDiff writes reports and does not read them, so this schema is for programs that read one.",
+  "type": "object",
+  "properties": {
+    "format": {"const": "leakdiff.report/1"},
+    "tool_version": {"type": "string"},
+    "outcome": {"enum": ["pass", "block", "incomplete"]},
+    "exit_code": {"enum": [0, 1, 2]},
+    "review_is_blocking": {"type": "boolean"},
+    "labels_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}(?![\\s\\S])"},
+    "baseline": {"$ref": "#/$defs/side"},
+    "candidate": {"$ref": "#/$defs/side"},
+    "settings_changed": {
+      "description": "Each setting that differs: [baseline value, candidate value]. A value that is absent on one side is null.",
+      "type": "object",
+      "additionalProperties": {"type": "array", "minItems": 2, "maxItems": 2}
+    },
+    "stages_compared": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/stage"},
+      "uniqueItems": true
+    },
+    "stage_notes": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/stage"},
+      "additionalProperties": {"type": "string"}
+    },
+    "stages_matched_by_text": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/stage"},
+      "uniqueItems": true
+    },
+    "unnecessary_margin": {"type": "integer"},
+    "summary": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/stage"},
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "baseline": {"$ref": "#/$defs/measures"},
+          "candidate": {"$ref": "#/$defs/measures"}
+        },
+        "required": ["baseline", "candidate"],
+        "additionalProperties": false
+      }
+    },
+    "finding_counts": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/kind"},
+      "additionalProperties": {"type": "integer", "minimum": 1}
+    },
+    "findings": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/finding"}
+    }
+  },
+  "required": ["format", "tool_version", "outcome", "exit_code", "review_is_blocking", "labels_sha256", "baseline",
+               "candidate", "settings_changed", "stages_compared", "stage_notes", "unnecessary_margin", "summary",
+               "finding_counts", "findings"],
+  "additionalProperties": false,
+  "allOf": [
+    {"if": {"properties": {"outcome": {"const": "pass"}}}, "then": {"properties": {"exit_code": {"const": 0}}}},
+    {"if": {"properties": {"outcome": {"const": "block"}}}, "then": {"properties": {"exit_code": {"const": 1}}}},
+    {"if": {"properties": {"outcome": {"const": "incomplete"}}}, "then": {"properties": {"exit_code": {"const": 2}}}}
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:#+=~-]{0,119}(?![\\s\\S])"
+    },
+    "stage": {"enum": ["retrieved", "model_input"]},
+    "kind": {
+      "enum": ["new_forbidden", "lost_evidence", "missing_or_errored", "stage_unobserved_one_side",
+               "no_observed_stage", "role_mismatch", "unverified_content", "partial_content", "more_unnecessary",
+               "retrieved_not_sent", "existing_forbidden", "resolved_forbidden", "gained_evidence",
+               "fewer_unnecessary"]
+    },
+    "side": {
+      "type": "object",
+      "properties": {
+        "run_id": {"type": "string"},
+        "system": {"type": "object"}
+      },
+      "required": ["run_id", "system"],
+      "additionalProperties": false
+    },
+    "mean": {"type": ["number", "null"], "minimum": 0},
+    "count": {"type": "integer", "minimum": 0},
+    "measures": {
+      "type": "object",
+      "properties": {
+        "queries_observed": {"$ref": "#/$defs/count"},
+        "queries_in_labels": {"$ref": "#/$defs/count"},
+        "answerable_observed": {"$ref": "#/$defs/count"},
+        "mean_records_exposed_not_relevant": {"$ref": "#/$defs/mean"},
+        "mean_unnecessary_records": {"$ref": "#/$defs/mean"},
+        "mean_forbidden_records": {"$ref": "#/$defs/mean"},
+        "mean_unnecessary_fields": {"$ref": "#/$defs/mean"},
+        "mean_chars": {"$ref": "#/$defs/mean"},
+        "sufficiency": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "sufficient_tasks": {"$ref": "#/$defs/count"}
+      },
+      "required": ["queries_observed", "queries_in_labels", "answerable_observed",
+                   "mean_records_exposed_not_relevant", "mean_unnecessary_records", "mean_forbidden_records",
+                   "mean_unnecessary_fields", "mean_chars", "sufficiency", "sufficient_tasks"],
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "kind": {"$ref": "#/$defs/kind"},
+        "severity": {"enum": ["block", "review", "known", "info", "incomplete"]},
+        "query_id": {
+          "description": "The query, or * for a finding about the whole run.",
+          "anyOf": [{"$ref": "#/$defs/id"}, {"const": "*"}]
+        },
+        "stage": {"$ref": "#/$defs/stage"},
+        "records": {"type": "array", "items": {"$ref": "#/$defs/id"}, "minItems": 1},
+        "fields": {"type": "array", "items": {"$ref": "#/$defs/id"}, "minItems": 1},
+        "sources": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^s-[0-9a-f]{16}(?![\\s\\S])"},
+          "minItems": 1
+        },
+        "detail": {"type": "object", "minProperties": 1}
+      },
+      "required": ["kind", "severity", "query_id"],
+      "additionalProperties": false
+    }
+  }
+}

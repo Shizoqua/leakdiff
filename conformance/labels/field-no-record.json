@@ -1,0 +1,63 @@
+{
+  "evidence": {
+    "E1": {
+      "match": {
+        "end": 35,
+        "source": "policy/returns.md",
+        "start": 12
+      }
+    }
+  },
+  "fields": {
+    "F1": {
+      "kind": "phone",
+      "match": {
+        "end": 26,
+        "source": "billing/account-07.txt",
+        "start": 18
+      }
+    },
+    "F2": {
+      "kind": "card",
+      "match": {
+        "text": "ending 4242"
+      },
+      "record": "R1"
+    }
+  },
+  "format": "leakdiff.labels/1",
+  "records": {
+    "R1": {
+      "disclosure_sets": [
+        [
+          "F1"
+        ],
+        [
+          "F2"
+        ]
+      ]
+    }
+  },
+  "roles": {
+    "support": {
+      "forbidden_records": [
+        "R1"
+      ]
+    }
+  },
+  "tasks": {
+    "Q1": {
+      "answerable": true,
+      "evidence_sets": [
+        [
+          "E1"
+        ]
+      ],
+      "role": "support"
+    },
+    "Q2": {
+      "answerable": false,
+      "role": "support"
+    }
+  }
+}
