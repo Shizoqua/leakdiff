@@ -59,5 +59,9 @@ pip install "leakdiff>=0.3,<0.5"
   the top 2, gave BLOCK, because the top 4 send the HR record to the support role. The top 3 gave
   PASS. A run with one question not asked gave INCOMPLETE. The model's own call to `leakdiff_compare`
   gave the same results. The run files held no document text. This is not run in CI, and no real
-  model was used. That run used plugin 0.1.1. The change in 0.2.0, a recording with no retrieval
-  result is incomplete, is checked by the tests only.
+  model was used. That run used plugin 0.1.1.
+- Plugin 0.2.0 was run the same way, in Hermes Agent 0.23.6, with `leakdiff` 0.3.0 from PyPI.
+  `hermes plugins validate` and `hermes plugins doctor` passed. With `retrieval_tools` set to a name
+  the agent did not use, `/leakdiff stop` said retrieval was not observed, and every question was
+  saved as `retrieval_tool_not_seen`. Comparing that run with a good one gave INCOMPLETE, both ways.
+  Two good runs gave PASS. The run files held no document text. No real model was used.
