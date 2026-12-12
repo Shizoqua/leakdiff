@@ -4,7 +4,7 @@ It compares a baseline run with a candidate run, query by query, and reports for
 unnecessary data and lost evidence by identifier only.
 """
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 RUN_FORMAT = "leakdiff.run/1"
 LABELS_FORMAT = "leakdiff.labels/1"

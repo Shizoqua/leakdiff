@@ -81,7 +81,7 @@ jobs:
 
       - name: Install
         # Pin the LeakDiff version you have reviewed.
-        run: python -m pip install "hermes-scout==0.6.0" "leakdiff==0.3.0"
+        run: python -m pip install "hermes-scout==0.6.0" "leakdiff==0.4.0"
 
       - name: Pull the embedding model and check its digest
         run: |
