@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -20,7 +22,7 @@ from haystack.components.retrievers.in_memory import InMemoryBM25Retriever, InMe
 from haystack.dataclasses import ChatMessage, ImageContent, ReasoningContent, ToolCall  # noqa: E402
 from haystack.document_stores.in_memory import InMemoryDocumentStore  # noqa: E402
 
-from leakdiff import InputError, compare_files  # noqa: E402
+from leakdiff import InputError, compare_files, headline  # noqa: E402
 from leakdiff.haystack import LeakDiffRecorder  # noqa: E402
 from leakdiff.runs import load_run  # noqa: E402
 
@@ -267,3 +269,29 @@ def test_serialisation(tmp_path):
 
 def test_the_component_is_where_the_docs_say():
     assert LeakDiffRecorder.__module__ == "leakdiff.haystack"
+
+
+# ---------------------------------------------------------------- examples/haystack
+
+
+def _example(tmp_path: Path, run_id: str, top_k: int) -> Path:
+    out = tmp_path / f"{run_id}.jsonl"
+    done = subprocess.run([sys.executable, str(ROOT / "examples" / "haystack" / "pipeline.py"), "--top-k", str(top_k),
+                           "--run-id", run_id, "--out", str(out)], capture_output=True, text=True, timeout=300,
+                          env={**os.environ, "HAYSTACK_TELEMETRY_ENABLED": "False"})
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == f"Wrote {out}: 3 questions, top_k {top_k}"
+    return out
+
+
+def test_the_example_blocks_three_documents_and_passes_two(tmp_path):
+    base = _example(tmp_path, "baseline", 2)
+    block = compare_files(base, _example(tmp_path, "candidate", 3), LABELS)
+    assert block["outcome"] == "block" and block["exit_code"] == 1
+    assert {(f["query_id"], f["stage"]) for f in block["findings"] if f["kind"] == "new_forbidden"} == \
+        {("Q3", "retrieved"), ("Q3", "model_input")}
+    assert "R02" in json.dumps(block["findings"])
+    passed = compare_files(base, _example(tmp_path, "again", 2), LABELS)
+    assert passed["outcome"] == "pass" and passed["exit_code"] == 0
+    readme = (ROOT / "examples" / "haystack" / "README.md").read_text(encoding="utf-8")
+    assert f"## LeakDiff: {headline(block)}\n" in readme

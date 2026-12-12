@@ -12,3 +12,5 @@ first-labels-runs/
 first-labels-positions/
 !/tests/regression_0_2_0/first-labels-positions/
 boundary-demo/
+/baseline.jsonl
+/candidate.jsonl
