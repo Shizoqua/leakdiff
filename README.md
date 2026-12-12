@@ -22,7 +22,7 @@
 
 **LeakDiff compares baseline and candidate retrieval runs and blocks a release if the candidate exposes private records to a role that was not authorised to see them.**
 
-Status: alpha, version 0.4.0, one maintainer. The file formats may still change before 1.0.
+Status: alpha, version 0.4.1, one maintainer. The file formats may still change before 1.0.
 
 ## What it checks
 
@@ -70,7 +70,7 @@ The demo needs no API key and makes no network calls. All its data is made up. A
 <p align="center"><sub>Recording of <code>leakdiff demo</code>. It loops and shows an excerpt. The same lines are below as text.</sub></p>
 
 <!-- demo-excerpt:start -->
-Excerpt of the output, from LeakDiff 0.4.0:
+Excerpt of the output, from LeakDiff 0.4.1:
 
 ```text
 $ leakdiff demo
@@ -114,7 +114,7 @@ The same example is in [`examples/quickstart/`](https://github.com/Shizoqua/leak
 3. **Compare in CI.** Record the candidate on the runner and compare it with a baseline from the base branch:
 
 ```yaml
-- run: python -m pip install leakdiff==0.4.0
+- run: python -m pip install leakdiff==0.4.1
 - run: python record_run.py --out candidate.jsonl
 - run: leakdiff compare baseline.jsonl candidate.jsonl --labels labels.json --markdown "$GITHUB_STEP_SUMMARY"
 ```

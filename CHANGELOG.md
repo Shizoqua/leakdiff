@@ -4,6 +4,10 @@ All notable changes to LeakDiff are listed here. Versions follow [Semantic Versi
 
 ## Unreleased
 
+## 0.4.1 (12 December 2026)
+
+A release for the docs on PyPI: the README now lists the frameworks LeakDiff has been shown with. Apart from the version number, the package code is the same as 0.4.0, so `leakdiff compare` gives the same result for every input.
+
 - `examples/haystack/` is a Haystack pipeline over the quickstart's made-up documents that records runs with `LeakDiffRecorder`. Retrieving 3 documents instead of 2 gives BLOCK. No model is called. A test runs it on the Python 3.14 jobs.
 - `examples/lightrag/` is a LightRAG app over the same documents that records what each question retrieved and sent to the model. Adding the `hr` folder to the index gives BLOCK. A stand-in model, embedding and tokenizer take the place of real ones, so it runs offline. A test runs it with LightRAG 1.5.8 on the Python 3.14 jobs.
 - `examples/llamaindex/` is a LlamaIndex query engine over the same documents. An event handler records what each question retrieved and sent to the model, from LlamaIndex's instrumentation events. Dropping a metadata filter that keeps out the HR documents gives BLOCK. A stand-in LLM and embedding take the place of real ones, so it runs offline. A test runs it with LlamaIndex 0.14.26 on the Python 3.14 jobs.
