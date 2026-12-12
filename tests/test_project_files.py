@@ -93,8 +93,8 @@ def test_the_publish_workflow_installs_the_test_dependencies_the_tests_workflow_
     # 0.4.0 failed to publish: the Publish workflow lacked jsonschema, which the conformance tests need.
     def pins(name: str) -> set[str]:
         text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
-        return set(re.findall(r"\b(pytest|ruff|jsonschema|haystack-ai|lightrag-hku)==([0-9.]+)", text))
+        return set(re.findall(r"\b(pytest|ruff|jsonschema|haystack-ai|lightrag-hku|llama-index-core)==([0-9.]+)", text))
 
     assert pins("tests.yml") == pins("publish.yml")
     assert {name for name, _ in pins("publish.yml")} == {"pytest", "ruff", "jsonschema", "haystack-ai",
-                                                       "lightrag-hku"}
+                                                       "lightrag-hku", "llama-index-core"}

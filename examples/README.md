@@ -10,6 +10,7 @@ All data in these folders is made up. None of them calls a model or needs a key.
 | [`github-actions/`](github-actions/) | A release check for Hermes Scout retrieval settings, with a workflow to copy. | LeakDiff, Hermes Scout, an embeddings server |
 | [`haystack/`](haystack/) | A Haystack pipeline that records runs with `LeakDiffRecorder`. Retrieving 3 documents instead of 2 gives BLOCK. | LeakDiff with the `haystack` extra, Python 3.11 or newer |
 | [`lightrag/`](lightrag/) | A LightRAG app that records runs with `Recorder`. Adding the `hr` folder to the index gives BLOCK. | LeakDiff, `lightrag-hku`, Python 3.11 or newer |
+| [`llamaindex/`](llamaindex/) | A LlamaIndex query engine with an event handler that records runs. Dropping a metadata filter gives BLOCK. | LeakDiff, `llama-index-core`, Python 3.11 or newer |
 | [`gitlab-ci/`](gitlab-ci/) | Run the quickstart release check in a GitLab merge request pipeline. | GitLab CI |
 | [`scout-demo/`](scout-demo/) | A small corpus, labels and questions used by `boundary/`, `github-actions/` and the tests, and a local stand-in for an embeddings server. | Nothing to run on its own |
 
