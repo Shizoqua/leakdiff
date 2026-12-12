@@ -14,10 +14,10 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 PLUGIN_ID = "leakdiff"
-NEEDS = "leakdiff>=0.3,<0.4"
+NEEDS = "leakdiff>=0.3,<0.5"
 DEFAULTS: dict[str, Any] = {
     "labels": "leakdiff/labels.json",
     "questions": "leakdiff/questions.json",
@@ -156,6 +156,9 @@ def _stop() -> str:
         lines.append(f"Not asked: {', '.join(missing)}. A comparison with this run will be INCOMPLETE.")
     if recording.repeated:
         lines.append(f"{recording.repeated} repeated question(s) were left out; the first answer counts.")
+    if seen and recording.settings.retrieval_tools and not recording.retrieval_results:
+        lines.append(f"No result from {', '.join(recording.settings.retrieval_tools)} was seen, so every question "
+                     "retrieved nothing. If the agent searches with another tool, add its name to retrieval_tools.")
     if capture:
         lines.append(f"Raw text kept in {capture}. It is private: delete it once you no longer need it.")
     return "\n".join(lines)
