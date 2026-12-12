@@ -1,0 +1,77 @@
+name: Publish leakdiff-haystack
+
+# Started by hand from the Actions tab, on main. It checks that the version typed in matches the
+# package version, runs the lint and the tests against leakdiff from PyPI, builds the package,
+# installs each built file in a clean environment and runs the tests again, then uploads to PyPI
+# with trusted publishing: PyPI checks this workflow's identity, so no upload token is stored
+# anywhere. Any step that fails stops the upload. LeakDiff itself is published by publish.yml.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The leakdiff-haystack version to publish, such as 0.1.0"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build, check and publish leakdiff-haystack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi-haystack
+      url: https://pypi.org/project/leakdiff-haystack/
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      HAYSTACK_TELEMETRY_ENABLED: "False"
+    steps:
+      # Actions are pinned to a commit; the comment gives the release it belongs to.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Check this runs on main and the version matches the package
+        env:
+          VERSION: ${{ inputs.version }}
+          REF: ${{ github.ref }}
+        run: |
+          test "$REF" = "refs/heads/main"
+          package=$(python -c "import re, pathlib; print(re.search(r'__version__ = \"(.+?)\"', pathlib.Path('integrations/haystack/src/leakdiff_haystack/__init__.py').read_text()).group(1))")
+          echo "Typed $VERSION, package $package"
+          test "$VERSION" = "$package"
+
+      # The package is installed from the checkout and leakdiff from PyPI, as users will get it.
+      - name: Lint and test
+        run: |
+          python -m pip install ./integrations/haystack haystack-ai==3.6.0 pytest==9.1.1 ruff==0.16.9
+          ruff check integrations
+          python -m pytest -q -rs integrations/haystack/tests
+
+      - name: Build the package
+        run: |
+          python -m pip install build==1.3.0 twine==6.2.0
+          python -m build integrations/haystack --outdir dist-haystack
+          python -m twine check --strict dist-haystack/*
+
+      - name: Install each built package in a clean environment and run the tests
+        run: |
+          for pkg in dist-haystack/*.whl dist-haystack/*.tar.gz; do
+            echo "Checking $pkg"
+            rm -rf check-env
+            python -m venv check-env
+            check-env/bin/python -m pip install --quiet "$pkg" haystack-ai==3.6.0 pytest==9.1.1
+            check-env/bin/python -m pytest -q -p no:cacheprovider integrations/haystack/tests
+          done
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist-haystack/

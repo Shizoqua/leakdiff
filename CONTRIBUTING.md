@@ -99,6 +99,17 @@ For the maintainer.
 5. The Publish workflow checks the tag, runs the tests, builds the wheel and the source package, installs each in a clean environment, runs the demo, and uploads to PyPI. It uses PyPI trusted publishing, so no token is stored anywhere.
 6. Install the release from PyPI in a clean environment and run `leakdiff demo`.
 
+### Releasing leakdiff-haystack
+
+The Haystack component in `integrations/haystack/` is a separate package with its own version.
+
+1. Set the version in `integrations/haystack/src/leakdiff_haystack/__init__.py`, and merge the pull request.
+2. On GitHub, open Actions, then Publish leakdiff-haystack. Choose Run workflow on `main` and type the version.
+3. The workflow checks the version, runs the tests against `leakdiff` from PyPI, builds the wheel and the source package, runs the tests again with each installed in a clean environment, and uploads to PyPI with trusted publishing.
+4. Install it from PyPI in a clean environment and import `LeakDiffRecorder`.
+
+The first time only, PyPI needs a pending publisher for the project `leakdiff-haystack`: owner `Shizoqua`, repository `leakdiff`, workflow `publish-haystack.yml` and environment `pypi-haystack`.
+
 ## Licence
 
 By contributing, you agree that your contribution is licensed under the [MIT licence](LICENSE).
