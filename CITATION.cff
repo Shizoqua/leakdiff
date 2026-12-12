@@ -6,7 +6,7 @@ type: software
 authors:
   - family-names: "Shittu"
     given-names: "Lanre"
-version: "0.4.0"
+version: "0.4.1"
 date-released: "2026-12-12"
 license: MIT
 repository-code: "https://github.com/Shizoqua/leakdiff"
