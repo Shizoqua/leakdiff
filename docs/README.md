@@ -11,6 +11,7 @@ Start with the [README](../README.md), then run `leakdiff demo`.
 | [Run format](run-format.md) | `leakdiff.run/1`: what a run file holds and how to write one from any language. |
 | [Schemas and conformance](schemas.md) | A JSON Schema for each format, the conformance set, and what a schema cannot check. |
 | [Record from Python](python-api.md) | The `Recorder`, text with no source, captures and `compare_files`. |
+| [Import OpenInference traces](trace-import.md) | Turning the traces many frameworks record into a run file, and when a question is incomplete. |
 | [Privacy of runs and reports](privacy.md) | What each file holds, what to check before sharing, and the allowed settings. |
 | [GitHub Action](github-action.md) | Comparing two runs in a workflow, with the result in the job summary. |
 | [Hermes Scout](hermes-scout.md) | Turning saved Hermes Scout searches into a run file. |
