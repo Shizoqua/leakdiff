@@ -53,7 +53,7 @@ python -m pytest -q
 
 The Tests workflow runs the same checks on Linux, Windows and macOS for every pull request, and a pull request is merged only when they pass.
 
-Some tests are skipped on purpose. The Hermes Scout tests need `hermes-scout` installed. The Haystack tests need `haystack-ai`, and the LightRAG example test needs `lightrag-hku`. Both need Python 3.11 or newer. One test replays private development material and runs only when `LEAKDIFF_STAGEC_DIR` names that folder, which is not in this repository.
+Some tests are skipped on purpose. The Hermes Scout tests need `hermes-scout` installed. The Haystack tests need `haystack-ai`, the LightRAG example test needs `lightrag-hku`, and the LlamaIndex example test needs `llama-index-core`. All three need Python 3.11 or newer. One test replays private development material and runs only when `LEAKDIFF_STAGEC_DIR` names that folder, which is not in this repository.
 
 ## Generated files
 

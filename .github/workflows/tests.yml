@@ -61,6 +61,11 @@ jobs:
         if: matrix.python != '3.10'
         run: python -m pip install lightrag-hku==1.5.8
 
+      # LlamaIndex needs Python 3.11 or newer, so tests/test_llamaindex_example.py runs on the 3.14 jobs.
+      - name: Install LlamaIndex
+        if: matrix.python != '3.10'
+        run: python -m pip install llama-index-core==0.14.26
+
       - name: Lint
         run: ruff check src tests tools hermes_leakdiff
 
