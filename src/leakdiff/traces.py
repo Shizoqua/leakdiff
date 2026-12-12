@@ -10,8 +10,8 @@ by default, which the application sets while it answers that question. Every tra
 Traces that carry the same question ID are read together.
 
 - **retrieved** is the text of every document in the question's retriever spans.
-- **model_input** is the text of every message, or prompt, in the question's LLM spans. A record sent
-  in any of the calls counts.
+- **model_input** is the text of every message, tool call argument, or prompt in the question's LLM
+  spans. A record sent in any of the calls counts.
 
 A question with no retriever span, or no LLM span, for an observed stage is recorded as an error, so
 its comparison is incomplete. So is text OpenInference hid (``__REDACTED__``), and an LLM span with no
@@ -46,6 +46,8 @@ ERROR_NOT_TEXT = "trace_content_not_text"
 _DOC_CONTENT = re.compile(r"retrieval\.documents\.(\d+)\.document\.(content|id)")
 _MESSAGE_TEXT = re.compile(r"llm\.input_messages\.(\d+)\.message\.(?:content"
                            r"|contents\.(\d+)\.message_content\.(.+))")
+_TOOL_ARGUMENTS = re.compile(r"llm\.input_messages\.(\d+)\.message\.tool_calls\.(\d+)"
+                             r"\.tool_call\.function\.arguments")
 _PROMPT_TEXT = re.compile(r"llm\.prompts\.(\d+)\.prompt\.text")
 
 
@@ -164,8 +166,9 @@ def _documents(span: _Span) -> list[str]:
 
 
 def _model_input(span: _Span) -> list[str]:
-    """The text of each message, or prompt, an LLM span sent. ``[]`` when it has none."""
+    """The text of each message, tool call, or prompt an LLM span sent. ``[]`` when it has none."""
     parts: dict[tuple[int, int], str] = {}
+    tool_calls: dict[tuple[int, int], str] = {}
     content_types: dict[tuple[int, int], Any] = {}
     other_parts: set[tuple[int, int]] = set()
     for key, value in span.attrs.items():
@@ -180,6 +183,10 @@ def _model_input(span: _Span) -> list[str]:
                 content_types[(message, int(part))] = value
             else:
                 other_parts.add((message, int(part)))
+            continue
+        m = _TOOL_ARGUMENTS.fullmatch(key)
+        if m:
+            tool_calls[(int(m.group(1)), int(m.group(2)))] = _text(value)
             continue
         m = _PROMPT_TEXT.fullmatch(key)
         if m:
@@ -196,7 +203,7 @@ def _model_input(span: _Span) -> list[str]:
     for where, kind in content_types.items():
         if kind == "text" and where not in parts:
             raise _Hidden
-    return [parts[k] for k in sorted(parts)]
+    return [parts[k] for k in sorted(parts)] + [tool_calls[k] for k in sorted(tool_calls)]
 
 
 def _sent(calls: list[_Span], spans: list[_Span]) -> list[str]:

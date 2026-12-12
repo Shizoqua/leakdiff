@@ -162,6 +162,14 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Cost.** An application that sends images to its model gets INCOMPLETE for those questions, never PASS. The trace importer has not been released, so no released result changes.
 
+## 21. Trace tool call arguments are model input
+
+**Decision.** `import-trace` and `read_trace` read the arguments of earlier tool calls in the messages sent to the model, `llm.input_messages.N.message.tool_calls.M.tool_call.function.arguments`, as model input. Hidden arguments (`__REDACTED__`) make the question incomplete, `trace_text_hidden`.
+
+**Why.** When an agent calls a tool, the arguments it wrote go back to the model in the next call. A record can be in them. The Haystack component already reads them.
+
+**Cost.** A question whose tool call arguments hold a record now gives BLOCK where it gave PASS before. The trace importer has not been released, so no released result changes.
+
 ## Changes to results and printed lines
 
 | Release | Change | Decision |
@@ -172,3 +180,4 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 | Unreleased | Run files may hold text-only items, which 0.2.0 refuses as invalid. Every run that 0.2.0 accepts gives the same result, report and printed lines. | 18 |
 | Unreleased | The CLI refuses negative unnecessary margins with exit 2 instead of comparing the runs, and `compare_files` raises `InputError`. Non-negative margins are unchanged. | 19 |
 | Unreleased | `import-trace` records a question whose model input has a part that is not text as an error, `trace_content_not_text`. The trace importer is new in this release, so no released result changes. | 20 |
+| Unreleased | `import-trace` reads tool call arguments as model input. The trace importer is new in this release, so no released result changes. | 21 |
