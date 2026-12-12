@@ -154,6 +154,14 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Cost.** Scripts that supplied a negative margin now receive exit 2, or an `InputError` from Python, instead of a comparison report. Zero and positive margins retain their previous behaviour. Non-integer arguments are still refused by the argument parser.
 
+## 20. A trace message part that is not text is incomplete
+
+**Decision.** When `import-trace` or `read_trace` finds a part of a model message that is not text, such as an image or audio, it records the question as an error, `trace_content_not_text`. The comparison is then incomplete. Before this, such parts were skipped and only the text parts were read.
+
+**Why.** A record can be sent to the model inside an image. Reading only the text beside it could show a clean model input that was not clean. Content that can't be checked is never shown as a clean pass. The Haystack component already works this way.
+
+**Cost.** An application that sends images to its model gets INCOMPLETE for those questions, never PASS. The trace importer has not been released, so no released result changes.
+
 ## Changes to results and printed lines
 
 | Release | Change | Decision |
@@ -163,3 +171,4 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 | 0.2.0 | `leakdiff demo` shows four scenarios with a computed ranking. `leakdiff compare` is unchanged for every valid input. | 14 |
 | Unreleased | Run files may hold text-only items, which 0.2.0 refuses as invalid. Every run that 0.2.0 accepts gives the same result, report and printed lines. | 18 |
 | Unreleased | The CLI refuses negative unnecessary margins with exit 2 instead of comparing the runs, and `compare_files` raises `InputError`. Non-negative margins are unchanged. | 19 |
+| Unreleased | `import-trace` records a question whose model input has a part that is not text as an error, `trace_content_not_text`. The trace importer is new in this release, so no released result changes. | 20 |

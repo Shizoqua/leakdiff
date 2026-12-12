@@ -16,7 +16,8 @@ Traces that carry the same question ID are read together.
 A question with no retriever span, or no LLM span, for an observed stage is recorded as an error, so
 its comparison is incomplete. So is text OpenInference hid (``__REDACTED__``), and an LLM span with no
 input text unless it only wraps another LLM span that has some. LlamaIndex, for one, writes such a
-wrapper around each call. Hidden text is never read as a stage that held nothing.
+wrapper around each call. Hidden text is never read as a stage that held nothing. A message part that
+is not text, such as an image, can't be checked, so it makes the question incomplete too.
 
 The traces hold private text. Errors name files, lines, trace IDs and keys, never the text.
 """
@@ -40,10 +41,11 @@ REDACTED = "__REDACTED__"
 ERROR_NO_RETRIEVER = "trace_no_retriever"
 ERROR_NO_MODEL_CALL = "trace_no_model_call"
 ERROR_TEXT_HIDDEN = "trace_text_hidden"
+ERROR_NOT_TEXT = "trace_content_not_text"
 
 _DOC_CONTENT = re.compile(r"retrieval\.documents\.(\d+)\.document\.(content|id)")
 _MESSAGE_TEXT = re.compile(r"llm\.input_messages\.(\d+)\.message\.(?:content"
-                           r"|contents\.(\d+)\.message_content\.(text|type))")
+                           r"|contents\.(\d+)\.message_content\.(.+))")
 _PROMPT_TEXT = re.compile(r"llm\.prompts\.(\d+)\.prompt\.text")
 
 
@@ -140,6 +142,10 @@ class _Hidden(Exception):
     pass
 
 
+class _NotText(Exception):
+    pass
+
+
 def _text(value: Any) -> str:
     if not isinstance(value, str) or value == REDACTED:
         raise _Hidden
@@ -161,6 +167,7 @@ def _model_input(span: _Span) -> list[str]:
     """The text of each message, or prompt, an LLM span sent. ``[]`` when it has none."""
     parts: dict[tuple[int, int], str] = {}
     content_types: dict[tuple[int, int], Any] = {}
+    other_parts: set[tuple[int, int]] = set()
     for key, value in span.attrs.items():
         m = _MESSAGE_TEXT.fullmatch(key)
         if m:
@@ -169,8 +176,10 @@ def _model_input(span: _Span) -> list[str]:
                 parts[(message, -1)] = _text(value)
             elif leaf == "text":
                 parts[(message, int(part))] = _text(value)
-            else:
+            elif leaf == "type":
                 content_types[(message, int(part))] = value
+            else:
+                other_parts.add((message, int(part)))
             continue
         m = _PROMPT_TEXT.fullmatch(key)
         if m:
@@ -181,7 +190,9 @@ def _model_input(span: _Span) -> list[str]:
             parts[(-2, i)] = _text(prompt)
     elif prompts is not None:
         raise _Hidden
-    # A text part whose text was dropped is hidden. Images and other parts are not text and are skipped.
+    # A part that is not text, such as an image, can't be checked. A text part whose text was dropped is hidden.
+    if any(kind is not None and kind != "text" for kind in content_types.values()) or other_parts - parts.keys():
+        raise _NotText
     for where, kind in content_types.items():
         if kind == "text" and where not in parts:
             raise _Hidden
@@ -245,6 +256,9 @@ def read_trace(paths: str | Path | Iterable[str | Path], labels: Labels, corpus:
             model_input = [t for t in _sent(calls, spans) if t] if "model_input" in observed else None
         except _Hidden:
             recorder.error(query_id, ERROR_TEXT_HIDDEN)
+            continue
+        except _NotText:
+            recorder.error(query_id, ERROR_NOT_TEXT)
             continue
         recorder.record(query_id, retrieved=retrieved, model_input=model_input)
     return recorder
