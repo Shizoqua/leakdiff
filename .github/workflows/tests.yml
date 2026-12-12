@@ -51,10 +51,21 @@ jobs:
         run: python -c "import shutil, sys; sys.exit(shutil.which('hermes-scout') is None)"
 
       - name: Lint
-        run: ruff check src tests tools hermes_leakdiff
+        run: ruff check src tests tools hermes_leakdiff integrations
 
       - name: Test
         run: python -m pytest -q -rs
+
+      # leakdiff-haystack needs Python 3.11 or newer, so it is installed and tested on the 3.14 jobs,
+      # after the core tests, which must pass without it.
+      - name: Install and test leakdiff-haystack
+        if: matrix.python != '3.10'
+        env:
+          HAYSTACK_TELEMETRY_ENABLED: "False"
+        run: |
+          python -m pip install ./integrations/haystack haystack-ai==3.6.0
+          python -m pytest -q -rs integrations/haystack/tests
+          python -m build integrations/haystack --outdir dist-haystack
 
       # Coverage is measured once, on Linux with the newest Python, and shown on the run's summary page.
       - name: Measure test coverage

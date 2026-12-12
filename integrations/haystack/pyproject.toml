@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "leakdiff-haystack"
+dynamic = ["version"]
+description = "A Haystack component that records what a pipeline retrieved and sent to the model, as a LeakDiff run."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Lanre Shittu" }]
+dependencies = ["leakdiff>=0.3.0", "haystack-ai>=3.6,<4"]
+keywords = ["haystack", "rag", "retrieval", "privacy", "data-leakage", "regression-testing"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
+    "Topic :: Software Development :: Testing",
+]
+
+[project.urls]
+Homepage = "https://shizoqua.github.io/leakdiff/"
+Repository = "https://github.com/Shizoqua/leakdiff"
+Documentation = "https://github.com/Shizoqua/leakdiff/tree/main/integrations/haystack"
+Issues = "https://github.com/Shizoqua/leakdiff/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "leakdiff_haystack.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
