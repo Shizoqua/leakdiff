@@ -1,4 +1,4 @@
-"""Command line: ``leakdiff compare | validate | export-scout | import-capture | source-id | demo``.
+"""Command line: ``leakdiff compare | validate | export-scout | import-capture | import-trace | source-id | demo``.
 
 Exit codes for ``compare`` and ``validate``: 0 pass, 1 block, 2 invalid or incomplete input.
 A report that cannot be written is exit 2 as well: a crash would exit 1, which CI reads as a block.
@@ -18,7 +18,7 @@ from .labels import load_labels
 from .report import build, to_json, to_markdown
 from .adapters.scout import read_corpus
 from .recorder import read_capture
-from .runs import check_against_labels, load_run
+from .runs import check_against_labels, load_run, write_run
 
 
 def _system_pairs(pairs: list[str]) -> dict[str, object]:
@@ -93,6 +93,23 @@ def cmd_import_capture(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_import_trace(args: argparse.Namespace) -> int:
+    from .traces import read_trace
+
+    stages = [s.strip() for s in args.stages.split(",") if s.strip()]
+    if not stages or set(stages) - {"retrieved", "model_input"}:
+        raise InputError("argument_invalid", "--stages takes retrieved, model_input or both, separated by a comma")
+    labels = load_labels(args.labels)
+    corpus = read_corpus(args.corpus) if args.corpus else None
+    recorder = read_trace(args.traces, labels, corpus, run_id=args.run_id, system=_system_pairs(args.system),
+                          stages=stages, query_id_key=args.query_id_key)
+    lines = recorder.query_lines()
+    write_run(args.out, recorder.header(), lines)
+    errored = sum(1 for line in lines if line.get("status") == "error")
+    print(f"wrote a run of {len(lines)} queries, {errored} errored; the traces hold private text, so keep them private")
+    return 0
+
+
 def cmd_stagec_replay(args: argparse.Namespace) -> int:
     from .stagec import replay
 
@@ -164,6 +181,19 @@ def parser() -> argparse.ArgumentParser:
     i.add_argument("--corpus", help="the folder the labels point into; needed for span labels and source items")
     i.add_argument("--out", required=True)
     i.set_defaults(func=cmd_import_capture)
+
+    t = sub.add_parser("import-trace", help="turn OpenInference traces in OTLP JSON into a run file")
+    t.add_argument("traces", nargs="+", help="OTLP JSON files, such as the OpenTelemetry Collector's file exporter writes")
+    t.add_argument("--labels", required=True)
+    t.add_argument("--corpus", help="the folder the labels point into; needed for span labels")
+    t.add_argument("--out", required=True)
+    t.add_argument("--run-id", required=True)
+    t.add_argument("--system", action="append", default=[], help="setting to record, key=value (repeatable)")
+    t.add_argument("--stages", default="retrieved,model_input",
+                   help="stages the traces observe (default retrieved,model_input)")
+    t.add_argument("--query-id-key", default="leakdiff_query_id",
+                   help="the metadata key that holds the question ID (default leakdiff_query_id)")
+    t.set_defaults(func=cmd_import_trace)
 
     d = sub.add_parser("demo", help="run a small made-up example: one baseline and four candidate changes")
     d.add_argument("--out", default="leakdiff-demo", help="folder for the demo files (default leakdiff-demo)")

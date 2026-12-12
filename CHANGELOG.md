@@ -9,6 +9,7 @@ All notable changes to LeakDiff are listed here. Versions follow [Semantic Versi
 - [Run LeakDiff on Windows](docs/windows.md) covers installing LeakDiff, running the demo and checking exit statuses in PowerShell. The commands have not been run in PowerShell in CI. Contributed by Rapheal Yusuf.
 - `examples/gitlab-ci/` runs the quickstart check in a GitLab merge request pipeline. It has not run on GitLab yet. Contributed by Rapheal Yusuf.
 - A negative `--unnecessary-margin` is refused with exit 2, and a negative `unnecessary_margin` in `compare_files` raises `InputError`. Before, it gave review findings even on identical runs. See decision 19. The command line change was contributed by Rapheal Yusuf.
+- `leakdiff import-trace` and `read_trace` turn OpenInference traces in OTLP JSON into a run file. The question ID comes from a metadata key, `leakdiff_query_id` by default. A question with no retriever span, no LLM span or hidden text is recorded as an error, so its comparison is incomplete. See [Import OpenInference traces](docs/trace-import.md).
 - `schemas/` holds a JSON Schema for the run, labels, report and capture formats. `conformance/` holds 55 small made-up files, each with what LeakDiff does with it and whether its schema accepts it. Four cases where LeakDiff accepts what the schema refuses are listed in [Schemas and conformance](docs/schemas.md). LeakDiff's own results are unchanged.
 
 ## 0.3.0 (11 December 2026)

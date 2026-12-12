@@ -19,6 +19,7 @@ from .labels import load_labels  # noqa: E402
 from .occurrence import Segment  # noqa: E402
 from .recorder import Recorder, read_capture  # noqa: E402
 from .report import headline, to_markdown  # noqa: E402
+from .traces import read_trace  # noqa: E402
 
 __all__ = ["InputError", "Recorder", "Segment", "compare_files", "headline", "load_labels", "read_capture",
-           "read_corpus", "to_markdown", "__version__"]
+           "read_corpus", "read_trace", "to_markdown", "__version__"]
