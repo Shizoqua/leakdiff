@@ -14,6 +14,8 @@ It needs Python 3.11 or newer and Haystack 3.6 or newer. The rest of LeakDiff do
 
 ## Record a run
 
+[`examples/haystack/`](../examples/haystack/) is a pipeline you can run as it is, over made-up documents and with no model.
+
 Put the recorder between the prompt builder and the model, and connect the retriever's documents to it as well. It passes the documents and messages on unchanged.
 
 ```python

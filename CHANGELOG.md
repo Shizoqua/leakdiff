@@ -2,6 +2,10 @@
 
 All notable changes to LeakDiff are listed here. Versions follow [Semantic Versioning](https://semver.org/); while the version starts with 0, a minor release may change formats or results.
 
+## Unreleased
+
+- `examples/haystack/` is a Haystack pipeline over the quickstart's made-up documents that records runs with `LeakDiffRecorder`. Retrieving 3 documents instead of 2 gives BLOCK. No model is called. A test runs it on the Python 3.14 jobs.
+
 ## 0.4.0 (12 December 2026)
 
 Adds the GitHub Action, the trace importer, the Haystack component and the schemas. `leakdiff compare` gives the same result as 0.3.0 for every valid input. The one change is for invalid input: a negative margin is now refused (decision 19). The regression set of 354 comparisons against 0.2.0 still passes.
