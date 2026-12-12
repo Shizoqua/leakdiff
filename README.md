@@ -127,7 +127,21 @@ This repository runs that check on pull requests that change `examples/quickstar
 
 To see it work, [pull request #47](https://github.com/Shizoqua/leakdiff/pull/47) changed `top_k` in the quickstart and was closed without merging. Reading 4 documents per question gave [BLOCK, exit 1](https://github.com/Shizoqua/leakdiff/actions/runs/48791977263/job/150007149023), because the HR record R02, which the support role must not see, reached the model. Reading 3 gave [PASS, exit 0](https://github.com/Shizoqua/leakdiff/actions/runs/48792121984/job/150007659118).
 
-If you use Hermes Scout, see [Hermes Scout](https://github.com/Shizoqua/leakdiff/blob/main/docs/hermes-scout.md). In a Haystack pipeline, see [Haystack component](https://github.com/Shizoqua/leakdiff/blob/main/docs/haystack.md). For an application that records OpenInference traces, see [Import OpenInference traces](https://github.com/Shizoqua/leakdiff/blob/main/docs/trace-import.md).
+## Works with
+
+Any Python application can record runs with `Recorder`. These pages show it in a framework. The Haystack, LlamaIndex, LangChain and LightRAG examples run offline with stand-in models, and a test runs each one in CI.
+
+| Framework | What there is |
+| --- | --- |
+| Haystack | A component, from `pip install "leakdiff[haystack]"`: [Haystack component](https://github.com/Shizoqua/leakdiff/blob/main/docs/haystack.md), and [an example pipeline](https://github.com/Shizoqua/leakdiff/tree/main/examples/haystack/) |
+| LlamaIndex | [An example](https://github.com/Shizoqua/leakdiff/tree/main/examples/llamaindex/) with an event handler that records any query engine |
+| LangChain | [An example](https://github.com/Shizoqua/leakdiff/tree/main/examples/langchain/) with a callback handler that records any chain |
+| LightRAG | [An example](https://github.com/Shizoqua/leakdiff/tree/main/examples/lightrag/) that records `aquery_llm` |
+| Hermes Agent | [A plugin](https://github.com/Shizoqua/leakdiff/tree/main/hermes_leakdiff/) that records the agent's turns |
+| Hermes Scout | [Hermes Scout](https://github.com/Shizoqua/leakdiff/blob/main/docs/hermes-scout.md) retrieval settings in a release check |
+| OpenInference traces | [Import OpenInference traces](https://github.com/Shizoqua/leakdiff/blob/main/docs/trace-import.md) with `leakdiff import-trace` |
+
+The examples are files to copy, not packages.
 
 ## How it compares with other checks
 

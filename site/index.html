@@ -421,6 +421,7 @@ Baseline: top_k 2. Each candidate change below is compared with it.
 <s>- run: </s>python record_run.py --out candidate.jsonl
 <s>- run: </s><em>leakdiff compare baseline.jsonl candidate.jsonl --labels labels.json</em></pre>
     </div>
+    <p class="after">Recording in a framework: <a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/haystack.md">a Haystack component</a>, and examples for <a href="https://github.com/Shizoqua/leakdiff/tree/main/examples/llamaindex/">LlamaIndex</a>, <a href="https://github.com/Shizoqua/leakdiff/tree/main/examples/langchain/">LangChain</a> and <a href="https://github.com/Shizoqua/leakdiff/tree/main/examples/lightrag/">LightRAG</a>. There is also <a href="https://github.com/Shizoqua/leakdiff/tree/main/hermes_leakdiff/">a Hermes Agent plugin</a>, and <a href="https://github.com/Shizoqua/leakdiff/blob/main/docs/trace-import.md">OpenInference traces can be imported</a>.</p>
     <p class="limit"><b>A failing job is not yet a required check.</b> A failing job only stops a merge once the check is marked as required in the repository settings. The candidate run must be recorded by the job, because the comparison trusts what a run file says.</p>
   </div>
 </section>
