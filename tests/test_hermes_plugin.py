@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from leakdiff.runs import load_run
+
 ROOT = Path(__file__).resolve().parents[1]
 QS = ROOT / "examples" / "quickstart"
 pytestmark = pytest.mark.skipif(not (ROOT / "hermes_leakdiff").is_dir(), reason="only in a repository checkout")
@@ -191,14 +193,33 @@ def test_other_turns_and_tools_are_ignored(plugin):
     plugin.run("clear all")
 
 
-def test_stop_says_when_no_retrieval_tool_result_was_seen(plugin):
-    # Found in a real Hermes run: a retrieval tool the agent never called gives empty retrieval.
-    plugin.run("record baseline")
+def test_a_recording_with_no_retrieval_tool_result_is_incomplete(plugin):
+    # Found in a real Hermes run: a retrieval tool the agent never called gave empty retrieval, and a
+    # comparison could PASS with nothing retrieved. Retrieval was not observed, so it is INCOMPLETE.
+    _record(plugin, "baseline", 2)
+    plugin.run("record wrong-tool")
     for n, question in enumerate(QUESTIONS.values()):
-        _ask(plugin, f"t{n}", question, 2, tool="web_search")
+        _ask(plugin, f"t{n}", question, 4, tool="web_search")
     out = plugin.run("stop")
-    assert out.startswith("Wrote run baseline: 3 of 3 questions.")
-    assert "No result from search_docs was seen, so every question retrieved nothing." in out
+    assert out.startswith("Wrote run wrong-tool: 3 of 3 questions.")
+    assert "No result from search_docs was seen, so retrieval was not observed and a comparison with this " \
+        "run will be INCOMPLETE." in out
+    run = load_run(plugin.data / "runs" / "wrong-tool.jsonl")
+    assert {q.status for q in run.queries.values()} == {"error"}
+    assert {q.error_code for q in run.queries.values()} == {"retrieval_tool_not_seen"}
+    assert plugin.run("compare baseline wrong-tool").startswith("INCOMPLETE")
+    assert plugin.run("compare wrong-tool baseline").startswith("INCOMPLETE")
+
+
+def test_one_question_with_no_retrieval_result_still_retrieved_nothing(plugin):
+    # The agent may answer one question without searching. Only a whole recording with no result is incomplete.
+    assert plugin.run("record some").startswith("Recording some.")
+    for n, question in enumerate(QUESTIONS.values()):
+        _ask(plugin, f"t{n}", question, 2, tool="web_search" if n == 2 else "search_docs")
+    out = plugin.run("stop")
+    assert "No result from" not in out
+    run = load_run(plugin.data / "runs" / "some.jsonl")
+    assert {q.status for q in run.queries.values()} == {"ok"}
     assert "No result from" not in _record(plugin, "again", 2)
 
 

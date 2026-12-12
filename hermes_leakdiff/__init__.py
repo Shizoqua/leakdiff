@@ -14,7 +14,7 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 PLUGIN_ID = "leakdiff"
 NEEDS = "leakdiff>=0.3,<0.5"
@@ -145,7 +145,7 @@ def _stop() -> str:
         recording = _STATE["recording"]
         if recording is None:
             return "Not recording."
-        seen, missing = len(recording.questions), recording.missing()
+        seen, missing, not_seen = len(recording.questions), recording.missing(), recording.retrieval_not_seen()
         try:
             run_path, capture = recording.write(_runs_dir())
         finally:
@@ -156,9 +156,11 @@ def _stop() -> str:
         lines.append(f"Not asked: {', '.join(missing)}. A comparison with this run will be INCOMPLETE.")
     if recording.repeated:
         lines.append(f"{recording.repeated} repeated question(s) were left out; the first answer counts.")
-    if seen and recording.settings.retrieval_tools and not recording.retrieval_results:
-        lines.append(f"No result from {', '.join(recording.settings.retrieval_tools)} was seen, so every question "
-                     "retrieved nothing. If the agent searches with another tool, add its name to retrieval_tools.")
+    if not_seen:
+        lines.append(f"No result from {', '.join(recording.settings.retrieval_tools)} was seen, so retrieval was "
+                     "not observed and a comparison with this run will be INCOMPLETE. If the agent searches with "
+                     "another tool, add its name to retrieval_tools. To record the model input only, leave "
+                     "retrieval_tools empty.")
     if capture:
         lines.append(f"Raw text kept in {capture}. It is private: delete it once you no longer need it.")
     return "\n".join(lines)

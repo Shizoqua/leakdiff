@@ -18,6 +18,8 @@ from typing import Any
 
 from leakdiff import Recorder, load_labels, read_corpus
 
+# The error code of every question when no result of the retrieval tools was seen in a recording.
+NO_RETRIEVAL_RESULT = "retrieval_tool_not_seen"
 RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 # Keys of a request message or a tool result that hold text the model reads. Other keys
 # (role, type, id, name, image data) are skipped.
@@ -153,17 +155,29 @@ class Recording:
                 q = self.questions[qid]
                 q.add(q.retrieved, texts_in(result))
 
+    def retrieval_not_seen(self) -> bool:
+        """True when retrieval tools are named but none of their results was seen in a recorded turn."""
+        return bool(self.settings.retrieval_tools) and bool(self.questions) and not self.retrieval_results
+
     def missing(self) -> list[str]:
         return [qid for qid in self.by_text.values() if qid not in self.questions]
 
     def write(self, folder: Path) -> tuple[Path, Path | None]:
-        """Match and write the run file (and the capture when ``keep_text`` is on)."""
+        """Match and write the run file (and the capture when ``keep_text`` is on).
+
+        When no result of the retrieval tools was seen, retrieval was not observed, so every question
+        is written as an error and a comparison with the run is INCOMPLETE. It is never an empty stage.
+        """
         observed = ("retrieved", "model_input") if self.settings.retrieval_tools else ("model_input",)
         rec = Recorder(self.labels, self.corpus, run_id=self.run_id, observed=observed)
         with self._lock:
+            not_seen = self.retrieval_not_seen()
             for qid, q in self.questions.items():
-                rec.record(qid, model_input=q.model_input,
-                           retrieved=q.retrieved if "retrieved" in observed else None)
+                if not_seen:
+                    rec.error(qid, NO_RETRIEVAL_RESULT)
+                else:
+                    rec.record(qid, model_input=q.model_input,
+                               retrieved=q.retrieved if "retrieved" in observed else None)
         folder.mkdir(parents=True, exist_ok=True)
         run_path = folder / f"{self.run_id}.jsonl"
         rec.write(run_path)

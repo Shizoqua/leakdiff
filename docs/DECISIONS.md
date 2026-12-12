@@ -170,6 +170,14 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Cost.** A question whose tool call arguments hold a record now gives BLOCK where it gave PASS before. The trace importer is new in 0.4.0, so no released result changes.
 
+## 22. A Hermes recording with no retrieval result is incomplete
+
+**Decision.** When `retrieval_tools` names one or more tools and no result of those tools is seen in a whole recording, the Hermes plugin saves every question as an error, `retrieval_tool_not_seen`. A comparison with the run is then INCOMPLETE. `/leakdiff stop` says why. Before this, it saved every question as retrieving nothing and only added a note.
+
+**Why.** In a real Hermes run, a misnamed tool, or one the agent never called, gave empty retrieval for every question. A comparison could then PASS with nothing retrieved. Retrieval that was not seen is not observed, and is never shown as an observed clean stage.
+
+**Cost.** A run where the agent truly searched for nothing gives INCOMPLETE, not PASS. Leave `retrieval_tools` empty to record the model input only. One question with no retrieval result in a recording that saw others still counts as retrieving nothing. The plugin is now version 0.2.0. `leakdiff compare` is unchanged.
+
 ## Changes to results and printed lines
 
 | Release | Change | Decision |
@@ -181,3 +189,4 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 | 0.4.0 | The CLI refuses negative unnecessary margins with exit 2 instead of comparing the runs, and `compare_files` raises `InputError`. Non-negative margins are unchanged. | 19 |
 | 0.4.0 | `import-trace` records a question whose model input has a part that is not text as an error, `trace_content_not_text`. The trace importer is new in 0.4.0, so no released result changes. | 20 |
 | 0.4.0 | `import-trace` reads tool call arguments as model input. The trace importer is new in 0.4.0, so no released result changes. | 21 |
+| Hermes plugin 0.2.0 | A recording that names retrieval tools but sees no result from them saves every question as an error, so a comparison with it is INCOMPLETE. With plugin 0.1.1, such a run counted every question as retrieving nothing and could PASS. `leakdiff compare` is unchanged. | 22 |

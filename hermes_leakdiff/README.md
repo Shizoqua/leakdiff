@@ -32,8 +32,9 @@ pip install "leakdiff>=0.3,<0.5"
   questions after it.
 - **Name the tool itself in `retrieval_tools`.** Hermes can keep plugin tools behind its tool search,
   so the model reaches them through `tool_call`. The hooks still see the tool's own name. If no result
-  from the named tools is seen in a whole recording, `/leakdiff stop` says so, because every question
-  then counts as retrieving nothing.
+  from the named tools is seen in a whole recording, retrieval was not observed. `/leakdiff stop` says
+  so, and every question is saved as an error, so a comparison with the run is INCOMPLETE, never PASS.
+  To record the model input only, leave `retrieval_tools` empty.
 
 ## What it reads, keeps and sends
 
@@ -58,4 +59,5 @@ pip install "leakdiff>=0.3,<0.5"
   the top 2, gave BLOCK, because the top 4 send the HR record to the support role. The top 3 gave
   PASS. A run with one question not asked gave INCOMPLETE. The model's own call to `leakdiff_compare`
   gave the same results. The run files held no document text. This is not run in CI, and no real
-  model was used.
+  model was used. That run used plugin 0.1.1. The change in 0.2.0, a recording with no retrieval
+  result is incomplete, is checked by the tests only.
