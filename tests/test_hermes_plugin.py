@@ -109,7 +109,7 @@ def test_register_declares_what_the_manifest_lists(plugin):
     assert plugin.skills["leakdiff"].is_file()
     for name in [*plugin.hooks, *plugin.tools]:
         assert f"  - {name}\n" in manifest
-    assert '  - "leakdiff>=0.3,<0.4"\n' in manifest
+    assert '  - "leakdiff>=0.3,<0.5"\n' in manifest
     assert f"version: {plugin.module.__version__}\n" in manifest
     for key in plugin.module.DEFAULTS:
         assert f"\n  {key}:\n" in manifest
@@ -191,6 +191,17 @@ def test_other_turns_and_tools_are_ignored(plugin):
     plugin.run("clear all")
 
 
+def test_stop_says_when_no_retrieval_tool_result_was_seen(plugin):
+    # Found in a real Hermes run: a retrieval tool the agent never called gives empty retrieval.
+    plugin.run("record baseline")
+    for n, question in enumerate(QUESTIONS.values()):
+        _ask(plugin, f"t{n}", question, 2, tool="web_search")
+    out = plugin.run("stop")
+    assert out.startswith("Wrote run baseline: 3 of 3 questions.")
+    assert "No result from search_docs was seen, so every question retrieved nothing." in out
+    assert "No result from" not in _record(plugin, "again", 2)
+
+
 def test_hooks_do_nothing_when_not_recording_and_never_raise(plugin):
     assert plugin.hooks["pre_api_request"](session_id="s", turn_id="t", user_message=QUESTIONS["Q1"],
                                            request_messages=[]) is None
@@ -233,7 +244,7 @@ def test_doctor_reports_the_settings(plugin):
 
 def test_a_missing_or_old_leakdiff_is_reported_not_raised(plugin, monkeypatch):
     monkeypatch.setitem(sys.modules, "leakdiff", None)
-    assert "pip install 'leakdiff>=0.3,<0.4'" in plugin.run("doctor")
+    assert "pip install 'leakdiff>=0.3,<0.5'" in plugin.run("doctor")
     assert "not installed" in json.loads(plugin.tools["leakdiff_compare"]({}))["error"]
     old = types.ModuleType("leakdiff")
     old.__version__ = "0.2.0"

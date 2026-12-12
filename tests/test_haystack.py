@@ -1,21 +1,30 @@
-"""LeakDiffRecorder in real Haystack pipelines. The documents and questions are the quickstart's, made up."""
+"""LeakDiffRecorder in real Haystack pipelines. The documents and questions are the quickstart's, made up.
+
+These tests run where Haystack is installed: in CI, on the Python 3.14 jobs.
+"""
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
-from haystack import Document, Pipeline, component
-from haystack.components.builders import ChatPromptBuilder, PromptBuilder
-from haystack.components.retrievers.in_memory import InMemoryBM25Retriever, InMemoryEmbeddingRetriever
-from haystack.dataclasses import ChatMessage, ImageContent, ReasoningContent, ToolCall
-from haystack.document_stores.in_memory import InMemoryDocumentStore
 
-from leakdiff import InputError, compare_files
-from leakdiff.runs import load_run
-from leakdiff_haystack import LeakDiffRecorder
+# Haystack sends usage statistics unless this is off. The tests must not reach the network.
+os.environ["HAYSTACK_TELEMETRY_ENABLED"] = "False"
+pytest.importorskip("haystack", reason="needs Haystack: pip install haystack-ai, on Python 3.11 or newer")
 
-ROOT = Path(__file__).resolve().parents[3]
+from haystack import Document, Pipeline, component  # noqa: E402
+from haystack.components.builders import ChatPromptBuilder, PromptBuilder  # noqa: E402
+from haystack.components.retrievers.in_memory import InMemoryBM25Retriever, InMemoryEmbeddingRetriever  # noqa: E402
+from haystack.dataclasses import ChatMessage, ImageContent, ReasoningContent, ToolCall  # noqa: E402
+from haystack.document_stores.in_memory import InMemoryDocumentStore  # noqa: E402
+
+from leakdiff import InputError, compare_files  # noqa: E402
+from leakdiff.haystack import LeakDiffRecorder  # noqa: E402
+from leakdiff.runs import load_run  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
 QS = ROOT / "examples" / "quickstart"
 LABELS = str(QS / "labels.json")
 CORPUS = str(QS / "corpus")
@@ -251,6 +260,10 @@ def test_serialisation(tmp_path):
     assert LeakDiffRecorder.from_dict(data).to_dict() == data
     pipe = _chat_pipeline(LeakDiffRecorder(labels=LABELS, corpus=CORPUS, run_id="r"))
     # Haystack loads components only from modules it is told to trust.
-    loaded = Pipeline.loads(pipe.dumps(), allowed_modules=["leakdiff_haystack.recorder", __name__])
+    loaded = Pipeline.loads(pipe.dumps(), allowed_modules=["leakdiff.haystack", __name__])
     assert loaded.get_component("leakdiff").to_dict() == pipe.get_component("leakdiff").to_dict()
     json.dumps(data)
+
+
+def test_the_component_is_where_the_docs_say():
+    assert LeakDiffRecorder.__module__ == "leakdiff.haystack"

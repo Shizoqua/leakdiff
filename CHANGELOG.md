@@ -2,16 +2,18 @@
 
 All notable changes to LeakDiff are listed here. Versions follow [Semantic Versioning](https://semver.org/); while the version starts with 0, a minor release may change formats or results.
 
-## Unreleased
+## 0.4.0 (12 December 2026)
+
+Adds the GitHub Action, the trace importer, the Haystack component and the schemas. `leakdiff compare` gives the same result as 0.3.0 for every valid input. The one change is for invalid input: a negative margin is now refused (decision 19). The regression set of 354 comparisons against 0.2.0 still passes.
 
 - `action.yml` makes this repository a GitHub Action. It compares a baseline run with a candidate run and reports PASS, BLOCK or INCOMPLETE in the job summary. Both stages are required by default, so a stage that was not observed gives INCOMPLETE, never PASS. The full report is in the summary only when `publish-report` is `true`. See [the GitHub Action](docs/github-action.md).
 - `action-check.yml` runs the Action from this repository on Linux, Windows and macOS.
 - [Run LeakDiff on Windows](docs/windows.md) covers installing LeakDiff, running the demo and checking exit statuses in PowerShell. The commands have not been run in PowerShell in CI. Contributed by Rapheal Yusuf.
 - `examples/gitlab-ci/` runs the quickstart check in a GitLab merge request pipeline. It has not run on GitLab yet. Contributed by Rapheal Yusuf.
 - A negative `--unnecessary-margin` is refused with exit 2, and a negative `unnecessary_margin` in `compare_files` raises `InputError`. Before, it gave review findings even on identical runs. See decision 19. The command line change was contributed by Rapheal Yusuf.
-- `leakdiff import-trace` and `read_trace` turn OpenInference traces in OTLP JSON into a run file. The question ID comes from a metadata key, `leakdiff_query_id` by default. A question with no retriever span, no LLM span, hidden text, or a message part that is not text, such as an image, is recorded as an error, so its comparison is incomplete. See decision 20 and [Import OpenInference traces](docs/trace-import.md).
-- `integrations/haystack/` holds `leakdiff-haystack`, a separate package with one Haystack component, `LeakDiffRecorder`. It records what each question retrieved and sent to the model, passes both on unchanged, and writes a run file. Content that is not text makes the question incomplete. It needs Python 3.11 or newer, and the tests run real Haystack 3.6.0 pipelines in CI. LeakDiff itself does not depend on Haystack. Not published on PyPI yet.
-- `publish-haystack.yml` publishes `leakdiff-haystack` to PyPI when started by hand. It tests the package against `leakdiff` from PyPI before the upload. See the release steps in [CONTRIBUTING.md](CONTRIBUTING.md#releasing-leakdiff-haystack).
+- `leakdiff import-trace` and `read_trace` turn OpenInference traces in OTLP JSON into a run file. Model input includes the arguments of earlier tool calls (decision 21). The question ID comes from a metadata key, `leakdiff_query_id` by default. A question with no retriever span, no LLM span, hidden text, or a message part that is not text, such as an image, is recorded as an error, so its comparison is incomplete. See decision 20 and [Import OpenInference traces](docs/trace-import.md).
+- `leakdiff.haystack` holds a Haystack component, `LeakDiffRecorder`. Install it with `pip install "leakdiff[haystack]"`, on Python 3.11 or newer. It records what each question retrieved and sent to the model, passes both on unchanged, and writes a run file. Content that is not text makes the question incomplete. The tests run real Haystack 3.6.0 pipelines in CI. `pip install leakdiff` still installs no dependencies. See [Haystack component](docs/haystack.md).
+- The Hermes Agent plugin, version 0.1.1, works with `leakdiff` 0.3 or 0.4. `/leakdiff stop` now says when no result from the retrieval tools was seen in a whole recording. Its README says to ask the questions in the same order in a new session for each run, and what was checked: the plugin ran once in Hermes Agent 0.23.6 with a stand-in model, and gave BLOCK, PASS and INCOMPLETE where expected.
 - `schemas/` holds a JSON Schema for the run, labels, report and capture formats. `conformance/` holds 55 small made-up files, each with what LeakDiff does with it and whether its schema accepts it. Four cases where LeakDiff accepts what the schema refuses are listed in [Schemas and conformance](docs/schemas.md). LeakDiff's own results are unchanged.
 
 ## 0.3.0 (11 December 2026)

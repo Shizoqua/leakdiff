@@ -160,7 +160,15 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Why.** A record can be sent to the model inside an image. Reading only the text beside it could show a clean model input that was not clean. Content that can't be checked is never shown as a clean pass. The Haystack component already works this way.
 
-**Cost.** An application that sends images to its model gets INCOMPLETE for those questions, never PASS. The trace importer has not been released, so no released result changes.
+**Cost.** An application that sends images to its model gets INCOMPLETE for those questions, never PASS. The trace importer is new in 0.4.0, so no released result changes.
+
+## 21. Trace tool call arguments are model input
+
+**Decision.** `import-trace` and `read_trace` read the arguments of earlier tool calls in the messages sent to the model, `llm.input_messages.N.message.tool_calls.M.tool_call.function.arguments`, as model input. Hidden arguments (`__REDACTED__`) make the question incomplete, `trace_text_hidden`.
+
+**Why.** When an agent calls a tool, the arguments it wrote go back to the model in the next call. A record can be in them. The Haystack component already reads them.
+
+**Cost.** A question whose tool call arguments hold a record now gives BLOCK where it gave PASS before. The trace importer is new in 0.4.0, so no released result changes.
 
 ## Changes to results and printed lines
 
@@ -169,6 +177,7 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 | 0.2.0 | The headline of a pass or a block names a stage that was unobserved in both runs. The result and the exit code are unchanged. | 12 |
 | 0.2.0 | A report path that can't be written exits 2 with a message. It was a traceback with exit code 1. | 13 |
 | 0.2.0 | `leakdiff demo` shows four scenarios with a computed ranking. `leakdiff compare` is unchanged for every valid input. | 14 |
-| Unreleased | Run files may hold text-only items, which 0.2.0 refuses as invalid. Every run that 0.2.0 accepts gives the same result, report and printed lines. | 18 |
-| Unreleased | The CLI refuses negative unnecessary margins with exit 2 instead of comparing the runs, and `compare_files` raises `InputError`. Non-negative margins are unchanged. | 19 |
-| Unreleased | `import-trace` records a question whose model input has a part that is not text as an error, `trace_content_not_text`. The trace importer is new in this release, so no released result changes. | 20 |
+| 0.3.0 | Run files may hold text-only items, which 0.2.0 refuses as invalid. Every run that 0.2.0 accepts gives the same result, report and printed lines. | 18 |
+| 0.4.0 | The CLI refuses negative unnecessary margins with exit 2 instead of comparing the runs, and `compare_files` raises `InputError`. Non-negative margins are unchanged. | 19 |
+| 0.4.0 | `import-trace` records a question whose model input has a part that is not text as an error, `trace_content_not_text`. The trace importer is new in 0.4.0, so no released result changes. | 20 |
+| 0.4.0 | `import-trace` reads tool call arguments as model input. The trace importer is new in 0.4.0, so no released result changes. | 21 |

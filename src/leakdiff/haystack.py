@@ -1,5 +1,8 @@
 """``LeakDiffRecorder``: a Haystack component that records a LeakDiff run.
 
+Install it with ``pip install "leakdiff[haystack]"``. It needs Python 3.11 or newer and Haystack 3.6
+or newer. The rest of LeakDiff does not use Haystack, and ``import leakdiff`` never loads this module.
+
 Put it between the retriever and the model. It receives the documents the retriever returned and the
 prompt or chat messages the model is about to get, passes them on unchanged, and keeps them for the
 question named by ``query_id``. ``write`` then matches everything against the labels, in memory, and
@@ -14,10 +17,14 @@ import json
 from pathlib import Path
 from typing import Any
 
-from haystack import component, default_from_dict, default_to_dict
-from haystack.dataclasses import ChatMessage, Document
+try:
+    from haystack import component, default_from_dict, default_to_dict
+    from haystack.dataclasses import ChatMessage, Document
+except ModuleNotFoundError as err:  # pragma: no cover - depends on what is installed
+    raise ModuleNotFoundError('leakdiff.haystack needs Haystack: pip install "leakdiff[haystack]", '
+                              "on Python 3.11 or newer") from err
 
-from leakdiff import Recorder, load_labels, read_corpus
+from . import Recorder, load_labels, read_corpus
 
 STAGES = ("retrieved", "model_input")
 ERROR_NOT_TEXT = "haystack_content_not_text"

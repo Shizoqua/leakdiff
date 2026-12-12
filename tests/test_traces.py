@@ -195,6 +195,39 @@ def test_message_content_parts_and_prompts_are_read(tmp_path, qs):
     assert all("R02" in run.queries[q].stages["model_input"].records for q in QUESTIONS)
 
 
+def test_tool_call_arguments_sent_to_the_model_are_read(tmp_path, qs):
+    labels, corpus = qs
+    # An earlier answer called a tool with the record in its arguments; the next call sends it back.
+    attrs = {"llm.input_messages.0.message.role": "user",
+             "llm.input_messages.0.message.content": "Answer.",
+             "llm.input_messages.1.message.role": "assistant",
+             "llm.input_messages.1.message.tool_calls.0.tool_call.function.name": "lookup",
+             "llm.input_messages.1.message.tool_calls.0.tool_call.function.arguments":
+                 json.dumps({"note": corpus["hr/employee-e17.md"]})}
+    spans = []
+    for n, q in enumerate(QUESTIONS, start=1):
+        tid = f"{n:032x}"
+        spans += [_span(tid, n * 10, "RETRIEVER", _retriever([corpus["policy/refunds.md"]]), q),
+                  _span(tid, n * 10 + 1, "LLM", attrs, q)]
+    cand = _import(tmp_path, "cand", _write(tmp_path / "t.jsonl", spans), labels, corpus)
+    assert all("R02" in load_run(cand, "cand").queries[q].stages["model_input"].records for q in QUESTIONS)
+    base = _import(tmp_path, "base", _trace_file(tmp_path / "b.jsonl", _app(corpus, "policy/refunds.md")),
+                   labels, corpus)
+    assert compare_files(base, cand, labels)["outcome"] == "block"
+
+
+def test_an_llm_span_with_only_tool_calls_has_input_text(tmp_path, qs):
+    labels, corpus = qs
+    attrs = {"llm.input_messages.0.message.tool_calls.0.tool_call.function.arguments": '{"city": "made-up"}'}
+    spans = []
+    for n, q in enumerate(QUESTIONS, start=1):
+        tid = f"{n:032x}"
+        spans += [_span(tid, n * 10, "RETRIEVER", _retriever([corpus["policy/refunds.md"]]), q),
+                  _span(tid, n * 10 + 1, "LLM", attrs, q)]
+    run = load_run(_import(tmp_path, "r", _write(tmp_path / "t.jsonl", spans), labels, corpus), "r")
+    assert all(run.queries[q].status == "ok" for q in QUESTIONS)
+
+
 def test_a_retriever_that_returned_nothing_is_an_observed_empty_stage(tmp_path, qs):
     labels, corpus = qs
     spans = []
@@ -295,6 +328,12 @@ def _one_question_errors(tmp_path, labels, corpus, q1_spans: list[dict]) -> tupl
                 _span("a" * 32, 3, "CHAIN", {"input.value": "made-up"}, "Q1", parent=2)], "trace_text_hidden"),
     (lambda c: [_span("a" * 32, 1, "RETRIEVER", _retriever([c["policy/refunds.md"]]), "Q1"),
                 _span("a" * 32, 2, "LLM", {"llm.input_messages.0.message.contents.0.message_content.type": "text"},
+                      "Q1")], "trace_text_hidden"),
+    # Tool call arguments OpenInference hid.
+    (lambda c: [_span("a" * 32, 1, "RETRIEVER", _retriever([c["policy/refunds.md"]]), "Q1"),
+                _span("a" * 32, 2, "LLM", {
+                    "llm.input_messages.0.message.content": "Answer.",
+                    "llm.input_messages.1.message.tool_calls.0.tool_call.function.arguments": "__REDACTED__"},
                       "Q1")], "trace_text_hidden"),
     # An image next to text: the image can't be checked, so the text alone is not the whole model input.
     (lambda c: [_span("a" * 32, 1, "RETRIEVER", _retriever([c["policy/refunds.md"]]), "Q1"),

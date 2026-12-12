@@ -80,3 +80,10 @@ def test_every_example_folder_has_a_readme():
 def test_readme_status_line_names_this_version():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert f"Status: alpha, version {leakdiff.__version__}, one maintainer." in readme
+
+
+def test_the_core_install_has_no_dependencies_and_haystack_is_an_extra():
+    tomllib = pytest.importorskip("tomllib", reason="tomllib needs Python 3.11 or newer")
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert project["dependencies"] == []
+    assert project["optional-dependencies"] == {"haystack": ["haystack-ai>=3.6,<4; python_version >= '3.11'"]}

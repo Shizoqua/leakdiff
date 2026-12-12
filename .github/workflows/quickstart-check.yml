@@ -63,7 +63,7 @@ jobs:
 
       - name: Install LeakDiff
         # THE ONE LINE TO CHANGE in your own repository:
-        #   run: python -m pip install leakdiff==0.3.0
+        #   run: python -m pip install leakdiff==0.4.0
         # Here LeakDiff is installed from the base branch, so the check runs before a release exists.
         run: python -m pip install ./base
 

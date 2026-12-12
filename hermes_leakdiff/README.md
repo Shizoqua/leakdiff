@@ -4,14 +4,14 @@ Record what a Hermes agent retrieved and sent to its model, then check a change 
 it ships. A change gets BLOCK when a record that a role must not see reaches the model, or a question
 loses the evidence it needs.
 
-This folder is the plugin. It needs the `leakdiff` package, version 0.3, installed into the Python
-that runs Hermes. Hermes does not install it:
+This folder is the plugin. It needs Hermes Agent 0.22.0 or newer, and the `leakdiff` package,
+version 0.3 or 0.4. The plugin lists `leakdiff` in its `plugin.yaml`. Hermes Agent 0.23.6 installed
+it from PyPI into its own environment when the plugin was enabled. If your Hermes does not, install it
+into the Python that runs Hermes:
 
 ```bash
-pip install "leakdiff>=0.3,<0.4"
+pip install "leakdiff>=0.3,<0.5"
 ```
-
-The plugin needs Hermes Agent 0.22.0 or newer.
 
 ## Use
 
@@ -27,6 +27,14 @@ The plugin needs Hermes Agent 0.22.0 or newer.
 `/leakdiff doctor` checks the package and the settings. `/leakdiff status` lists saved runs.
 `/leakdiff clear <name|all>` deletes them.
 
+- **Ask the questions in the same order in both runs, each run in a new session.** Earlier turns of a
+  session are sent to the model again, so a record from one answer is part of the model input of the
+  questions after it.
+- **Name the tool itself in `retrieval_tools`.** Hermes can keep plugin tools behind its tool search,
+  so the model reaches them through `tool_call`. The hooks still see the tool's own name. If no result
+  from the named tools is seen in a whole recording, `/leakdiff stop` says so, because every question
+  then counts as retrieving nothing.
+
 ## What it reads, keeps and sends
 
 - It reads the request the agent sends to its model (`pre_api_request`) and the results of the
@@ -38,3 +46,16 @@ The plugin needs Hermes Agent 0.22.0 or newer.
   dropped.
 - With `keep_text` on, it also writes a capture file with the raw text. That file is private.
 - It sends nothing over the network.
+
+## What was checked
+
+- The tests in `tests/test_hermes_plugin.py` call the hooks with the payloads Hermes sends, without
+  Hermes.
+- Once, by hand, in Hermes Agent 0.23.6, installed from its release tag: `hermes plugins validate` and
+  `hermes plugins doctor` passed. Hermes then ran the plugin with a stand-in model on this computer,
+  which called a test search tool over the quickstart documents. The runs were recorded with
+  `/leakdiff record` and `/leakdiff stop` in the Hermes terminal. The top 4 documents, compared with
+  the top 2, gave BLOCK, because the top 4 send the HR record to the support role. The top 3 gave
+  PASS. A run with one question not asked gave INCOMPLETE. The model's own call to `leakdiff_compare`
+  gave the same results. The run files held no document text. This is not run in CI, and no real
+  model was used.

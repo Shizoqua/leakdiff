@@ -120,6 +120,7 @@ class Recording:
         self.questions: dict[str, _Question] = {}
         self.turns: dict[tuple[str, str], str | None] = {}  # None: a turn that is not recorded
         self.repeated = 0
+        self.retrieval_results = 0  # results of the retrieval tools seen in recorded turns
         self._lock = threading.Lock()
 
     def on_request(self, *, session_id: Any, turn_id: Any, user_message: Any, request_messages: Any,
@@ -148,6 +149,7 @@ class Recording:
         with self._lock:
             qid = self.turns.get(turn)
             if qid is not None:
+                self.retrieval_results += 1
                 q = self.questions[qid]
                 q.add(q.retrieved, texts_in(result))
 

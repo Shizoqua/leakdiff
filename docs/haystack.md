@@ -1,16 +1,16 @@
-# LeakDiff for Haystack
+# Haystack component
 
-`leakdiff-haystack` adds one Haystack component, `LeakDiffRecorder`. It records what each question retrieved and what was sent to the model, as a [LeakDiff](https://github.com/Shizoqua/leakdiff) run. Record a run before a change and a run after it, and `leakdiff compare` blocks the change if it sends a private record to a role that must not see it.
+`leakdiff.haystack` holds one Haystack component, `LeakDiffRecorder`. It records what each question retrieved and what was sent to the model, as a LeakDiff run. Record a run before a change and a run after it, and `leakdiff compare` blocks the change if it sends a private record to a role that must not see it.
 
 The run file holds identifiers, counts and digests, never the text.
 
 ## Install
 
 ```bash
-pip install leakdiff-haystack
+pip install "leakdiff[haystack]"
 ```
 
-It needs Python 3.11 or newer and Haystack 3.6 or newer.
+It needs Python 3.11 or newer and Haystack 3.6 or newer. The rest of LeakDiff does not use Haystack: `pip install leakdiff` installs no dependencies, and `import leakdiff` never loads the component.
 
 ## Record a run
 
@@ -18,7 +18,7 @@ Put the recorder between the prompt builder and the model, and connect the retri
 
 ```python
 from haystack import Pipeline
-from leakdiff_haystack import LeakDiffRecorder
+from leakdiff.haystack import LeakDiffRecorder
 
 recorder = LeakDiffRecorder(labels="labels.json", corpus="corpus", run_id="candidate", system={"top_k": 5})
 
@@ -45,7 +45,7 @@ Then compare it with a run recorded before the change:
 leakdiff compare baseline.jsonl candidate.jsonl --labels labels.json
 ```
 
-Exit 0 is PASS, 1 is BLOCK and 2 is INCOMPLETE. The labels say which records are private, which questions you ask and which role asks them. See [Write your first labels](https://github.com/Shizoqua/leakdiff/blob/main/docs/tutorial-first-labels.md).
+Exit 0 is PASS, 1 is BLOCK and 2 is INCOMPLETE. The labels say which records are private, which questions you ask and which role asks them. See [Write your first labels](tutorial-first-labels.md).
 
 - For a generator that takes a text prompt, connect `prompt_builder.prompt` to `leakdiff.prompt`, and `leakdiff.prompt` to `llm.prompt`.
 - `stages=["model_input"]` records only what was sent to the model. Then no documents are needed.
@@ -67,13 +67,11 @@ Text is matched against the labels by text. Pass `corpus` when your labels have 
 Haystack loads a saved pipeline only from modules you trust. Allow this one when you load a pipeline that has the recorder:
 
 ```python
-pipe = Pipeline.loads(text, allowed_modules=["leakdiff_haystack.recorder"])
+pipe = Pipeline.loads(text, allowed_modules=["leakdiff.haystack"])
 ```
 
 ## What was checked
 
-The tests run real Haystack 3.6.0 pipelines over LeakDiff's made-up quickstart documents, with stand-in models. A BM25 retriever with the top 2 documents, compared with an embedding retriever that returns all 12, gives BLOCK, because the second sends the HR record to the support role. The tests run in this repository's CI. The component has not been used in a production pipeline yet.
+The tests in `tests/test_haystack.py` run real Haystack 3.6.0 pipelines over LeakDiff's made-up quickstart documents, with stand-in models. A BM25 retriever with the top 2 documents, compared with an embedding retriever that returns all 12, gives BLOCK, because the second sends the HR record to the support role. They run in CI on the Python 3.14 jobs. The component has not been used in a production pipeline yet.
 
-## Licence
-
-MIT. Not made by or affiliated with deepset.
+Haystack is made by deepset. LeakDiff is not made by or affiliated with deepset.

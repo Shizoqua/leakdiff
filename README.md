@@ -22,7 +22,7 @@
 
 **LeakDiff compares baseline and candidate retrieval runs and blocks a release if the candidate exposes private records to a role that was not authorised to see them.**
 
-Status: alpha, version 0.3.0, one maintainer. The file formats may still change before 1.0.
+Status: alpha, version 0.4.0, one maintainer. The file formats may still change before 1.0.
 
 ## What it checks
 
@@ -70,7 +70,7 @@ The demo needs no API key and makes no network calls. All its data is made up. A
 <p align="center"><sub>Recording of <code>leakdiff demo</code>. It loops and shows an excerpt. The same lines are below as text.</sub></p>
 
 <!-- demo-excerpt:start -->
-Excerpt of the output, from LeakDiff 0.3.0:
+Excerpt of the output, from LeakDiff 0.4.0:
 
 ```text
 $ leakdiff demo
@@ -114,7 +114,7 @@ The same example is in [`examples/quickstart/`](https://github.com/Shizoqua/leak
 3. **Compare in CI.** Record the candidate on the runner and compare it with a baseline from the base branch:
 
 ```yaml
-- run: python -m pip install leakdiff==0.3.0
+- run: python -m pip install leakdiff==0.4.0
 - run: python record_run.py --out candidate.jsonl
 - run: leakdiff compare baseline.jsonl candidate.jsonl --labels labels.json --markdown "$GITHUB_STEP_SUMMARY"
 ```
@@ -127,7 +127,7 @@ This repository runs that check on pull requests that change `examples/quickstar
 
 To see it work, [pull request #47](https://github.com/Shizoqua/leakdiff/pull/47) changed `top_k` in the quickstart and was closed without merging. Reading 4 documents per question gave [BLOCK, exit 1](https://github.com/Shizoqua/leakdiff/actions/runs/48791977263/job/150007149023), because the HR record R02, which the support role must not see, reached the model. Reading 3 gave [PASS, exit 0](https://github.com/Shizoqua/leakdiff/actions/runs/48792121984/job/150007659118).
 
-If you use Hermes Scout, see [Hermes Scout](https://github.com/Shizoqua/leakdiff/blob/main/docs/hermes-scout.md).
+If you use Hermes Scout, see [Hermes Scout](https://github.com/Shizoqua/leakdiff/blob/main/docs/hermes-scout.md). In a Haystack pipeline, see [Haystack component](https://github.com/Shizoqua/leakdiff/blob/main/docs/haystack.md). For an application that records OpenInference traces, see [Import OpenInference traces](https://github.com/Shizoqua/leakdiff/blob/main/docs/trace-import.md).
 
 ## How it compares with other checks
 
