@@ -5,6 +5,7 @@ All notable changes to LeakDiff are listed here. Versions follow [Semantic Versi
 ## Unreleased
 
 - `examples/haystack/` is a Haystack pipeline over the quickstart's made-up documents that records runs with `LeakDiffRecorder`. Retrieving 3 documents instead of 2 gives BLOCK. No model is called. A test runs it on the Python 3.14 jobs.
+- `examples/lightrag/` is a LightRAG app over the same documents that records what each question retrieved and sent to the model. Adding the `hr` folder to the index gives BLOCK. A stand-in model, embedding and tokenizer take the place of real ones, so it runs offline. A test runs it with LightRAG 1.5.8 on the Python 3.14 jobs.
 
 ## 0.4.0 (12 December 2026)
 
