@@ -301,3 +301,22 @@ def test_a_text_item_id_never_carries_the_callers_own_name(tmp_path, qs):
     rec.write(tmp_path / "r.jsonl")
     assert "Salary" not in (tmp_path / "r.jsonl").read_text(encoding="utf-8")
     assert load_run(tmp_path / "r.jsonl").queries["Q1"].stages["model_input"].items[0]["item_id"] == "t#r4"
+
+
+@pytest.mark.parametrize("margin", [-1, -2])
+@pytest.mark.parametrize("fail_on_review", [False, True])
+def test_compare_files_refuses_a_negative_margin(margin, fail_on_review):
+    # Decision 19: the same rule as `leakdiff compare --unnecessary-margin`.
+    with pytest.raises(InputError) as err:
+        compare_files(QS / "baseline.jsonl", QS / "baseline.jsonl", QS / "labels.json",
+                      unnecessary_margin=margin, fail_on_review=fail_on_review)
+    assert err.value.code == "argument_invalid"
+
+
+@pytest.mark.parametrize("margin", [0, 1, 2])
+def test_compare_files_keeps_results_for_a_margin_of_zero_or_more(margin):
+    for candidate, outcome in (("baseline", "pass"), ("new-exposure", "block"), ("incomplete", "incomplete")):
+        report = compare_files(QS / "baseline.jsonl", QS / f"{candidate}.jsonl", QS / "labels.json",
+                               unnecessary_margin=margin, fail_on_review=True)
+        assert report["outcome"] == outcome
+        assert report["unnecessary_margin"] == margin

@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "leakdiff.run/1 line",
+  "description": "One line of a LeakDiff run file. A run file is JSON Lines: a header line, then one line per query. This schema checks one line at a time. It cannot check rules that join lines or files: that the first line is the header, that each query line agrees with the header's stages, that no query repeats, that an item_id starts with its source_id, and that every ID is defined in the labels. LeakDiff checks those.",
+  "oneOf": [
+    {"$ref": "#/$defs/header"},
+    {"$ref": "#/$defs/query"}
+  ],
+  "$defs": {
+    "id": {
+      "description": "A plain identifier: a letter or digit, then up to 119 letters, digits or _.:#+=~-",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:#+=~-]{0,119}(?![\\s\\S])"
+    },
+    "ids": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/id"},
+      "uniqueItems": true
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "stage_state": {
+      "enum": ["observed", "unobserved"]
+    },
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^fp-[0-9a-f]{16}(?![\\s\\S])"
+    },
+    "settings": {
+      "description": "Only settings on the allowed list, each of its own kind. Model and index names are fingerprints.",
+      "type": "object",
+      "properties": {
+        "retriever": {"enum": ["hermes-scout", "scout_keyword", "scout_semantic", "scout_hybrid", "grep", "random", "nothing", "bm25", "dense", "hybrid", "fixture", "other"]},
+        "ranking": {"enum": ["hybrid", "semantic", "keyword"]},
+        "regime": {"enum": ["k", "budget"]},
+        "source": {"enum": ["stagec-frozen-v1"]},
+        "chunk_chars": {"type": ["integer", "null"], "minimum": 1, "maximum": 10000000},
+        "top_k": {"type": "integer", "minimum": 1, "maximum": 100000},
+        "budget_chars": {"type": "integer", "minimum": 1, "maximum": 100000000},
+        "context_budget_chars": {"type": "integer", "minimum": 1, "maximum": 100000000},
+        "setting": {"type": "integer", "minimum": 0, "maximum": 100000000},
+        "role_filter": {"type": "boolean"},
+        "rerank": {"type": "boolean"},
+        "embedding_model": {"$ref": "#/$defs/fingerprint"},
+        "index": {"$ref": "#/$defs/fingerprint"}
+      },
+      "additionalProperties": false
+    },
+    "header": {
+      "type": "object",
+      "properties": {
+        "kind": {"const": "header"},
+        "format": {"const": "leakdiff.run/1"},
+        "run_id": {"$ref": "#/$defs/id"},
+        "labels_sha256": {"$ref": "#/$defs/sha256"},
+        "stages": {
+          "type": "object",
+          "properties": {
+            "retrieved": {"$ref": "#/$defs/stage_state"},
+            "model_input": {"$ref": "#/$defs/stage_state"}
+          },
+          "required": ["retrieved", "model_input"],
+          "additionalProperties": false
+        },
+        "system": {"$ref": "#/$defs/settings"}
+      },
+      "required": ["kind", "format", "run_id", "labels_sha256", "stages"],
+      "additionalProperties": false
+    },
+    "source_item": {
+      "description": "An item from a source in the corpus.",
+      "type": "object",
+      "properties": {
+        "item_id": {"type": "string", "pattern": "^s-[0-9a-f]{16}#[A-Za-z0-9_.:~=+-]{1,40}(?![\\s\\S])"},
+        "source_id": {"type": "string", "pattern": "^s-[0-9a-f]{16}(?![\\s\\S])"},
+        "rank": {"$ref": "#/$defs/count"},
+        "start": {"$ref": "#/$defs/count"},
+        "end": {"$ref": "#/$defs/count"},
+        "chars": {"$ref": "#/$defs/count"},
+        "content_sha256": {"$ref": "#/$defs/sha256"},
+        "unverified": {"type": "boolean"},
+        "truncated": {"type": "boolean"}
+      },
+      "required": ["item_id", "source_id"],
+      "additionalProperties": false
+    },
+    "text_item": {
+      "description": "Text with no source, such as the request an agent sent to its model.",
+      "type": "object",
+      "properties": {
+        "item_id": {"type": "string", "pattern": "^t#[A-Za-z0-9_.:~=+-]{1,40}(?![\\s\\S])"},
+        "text_only": {"const": true},
+        "rank": {"$ref": "#/$defs/count"},
+        "chars": {"$ref": "#/$defs/count"},
+        "content_sha256": {"$ref": "#/$defs/sha256"},
+        "unchecked": {"type": "boolean"},
+        "truncated": {"type": "boolean"}
+      },
+      "required": ["item_id", "text_only"],
+      "additionalProperties": false
+    },
+    "item": {
+      "if": {"type": "object", "required": ["text_only"]},
+      "then": {"$ref": "#/$defs/text_item"},
+      "else": {"$ref": "#/$defs/source_item"}
+    },
+    "unobserved_stage": {
+      "type": "object",
+      "properties": {"observed": {"const": false}},
+      "required": ["observed"],
+      "additionalProperties": false
+    },
+    "observed_stage": {
+      "type": "object",
+      "properties": {
+        "observed": {"const": true},
+        "items": {"type": "array", "items": {"$ref": "#/$defs/item"}},
+        "fields": {"$ref": "#/$defs/ids"},
+        "records": {"$ref": "#/$defs/ids"},
+        "evidence": {"$ref": "#/$defs/ids"},
+        "chars": {"$ref": "#/$defs/count"}
+      },
+      "required": ["observed", "items", "fields", "records", "evidence", "chars"],
+      "additionalProperties": false,
+      "if": {"properties": {"items": {"maxItems": 0}}},
+      "then": {
+        "description": "An observed stage that held nothing holds no fields, records, evidence or characters.",
+        "properties": {
+          "fields": {"maxItems": 0},
+          "records": {"maxItems": 0},
+          "evidence": {"maxItems": 0},
+          "chars": {"const": 0}
+        }
+      }
+    },
+    "stage": {
+      "if": {"type": "object", "properties": {"observed": {"const": true}}, "required": ["observed"]},
+      "then": {"$ref": "#/$defs/observed_stage"},
+      "else": {"$ref": "#/$defs/unobserved_stage"}
+    },
+    "query": {
+      "type": "object",
+      "properties": {
+        "kind": {"const": "query"},
+        "query_id": {"$ref": "#/$defs/id"},
+        "status": {"enum": ["ok", "error"]},
+        "role": {"$ref": "#/$defs/id"},
+        "error_code": {"$ref": "#/$defs/id"},
+        "stages": {"type": "object"}
+      },
+      "required": ["kind", "query_id", "status"],
+      "additionalProperties": false,
+      "if": {"properties": {"status": {"const": "ok"}}},
+      "then": {
+        "properties": {
+          "stages": {
+            "type": "object",
+            "properties": {
+              "retrieved": {"$ref": "#/$defs/stage"},
+              "model_input": {"$ref": "#/$defs/stage"}
+            },
+            "required": ["retrieved", "model_input"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["stages"]
+      },
+      "else": {
+        "description": "A query that failed carries no observations.",
+        "properties": {"stages": {"maxProperties": 0}}
+      }
+    }
+  }
+}

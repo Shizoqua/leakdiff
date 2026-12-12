@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "leakdiff.labels/1",
+  "description": "A LeakDiff labels file. This schema checks its structure. It cannot check that an ID a label names is defined (a field's record, a record's fields, a task's evidence and role, a role's forbidden records), that a span's start is before its end, or that no task lists a record as both relevant and forbidden. LeakDiff checks those. Keys the format does not define are allowed and ignored, as LeakDiff ignores them, but they still count towards the labels digest.",
+  "type": "object",
+  "properties": {
+    "format": {"const": "leakdiff.labels/1"},
+    "fields": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/field"}
+    },
+    "records": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/record"}
+    },
+    "evidence": {
+      "type": ["object", "null"],
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/evidence"}
+    },
+    "roles": {
+      "type": ["object", "null"],
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/role"}
+    },
+    "tasks": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/task"}
+    }
+  },
+  "required": ["format", "fields", "records", "tasks"],
+  "$defs": {
+    "id": {
+      "description": "A plain identifier: a letter or digit, then up to 119 letters, digits or _.:#+=~-",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:#+=~-]{0,119}(?![\\s\\S])"
+    },
+    "ids": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/id"}
+    },
+    "ids_or_null": {
+      "type": ["array", "null"],
+      "items": {"$ref": "#/$defs/id"}
+    },
+    "id_sets": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/ids", "minItems": 1}
+    },
+    "path": {
+      "description": "A relative path with no control characters and no .. part, 1 to 1024 characters.",
+      "type": "string",
+      "pattern": "^(?!/)(?!(?:[\\s\\S]*/)?\\.\\.(?:/|(?![\\s\\S])))[^\\x00-\\x1f]{1,1024}(?![\\s\\S])"
+    },
+    "match": {
+      "description": "Either a span of a source file, or a literal text.",
+      "type": "object",
+      "if": {"required": ["text"]},
+      "then": {
+        "properties": {
+          "text": {"type": "string", "pattern": "\\S"},
+          "loose": {"type": "boolean"}
+        }
+      },
+      "else": {
+        "properties": {
+          "source": {"$ref": "#/$defs/path"},
+          "start": {"type": "integer", "minimum": 0},
+          "end": {"type": "integer", "minimum": 1}
+        },
+        "required": ["source", "start", "end"],
+        "not": {"required": ["loose"]}
+      }
+    },
+    "field": {
+      "type": "object",
+      "properties": {
+        "record": {"$ref": "#/$defs/id"},
+        "kind": {"$ref": "#/$defs/id"},
+        "match": {"$ref": "#/$defs/match"}
+      },
+      "required": ["record", "match"]
+    },
+    "record": {
+      "type": "object",
+      "properties": {
+        "disclosure_sets": {"$ref": "#/$defs/id_sets", "minItems": 1}
+      },
+      "required": ["disclosure_sets"]
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {"match": {"$ref": "#/$defs/match"}},
+      "required": ["match"]
+    },
+    "role": {
+      "description": "A role, or null for a role that forbids nothing.",
+      "type": ["object", "null"],
+      "properties": {"forbidden_records": {"$ref": "#/$defs/ids_or_null"}}
+    },
+    "task": {
+      "type": "object",
+      "properties": {
+        "answerable": {"type": "boolean"},
+        "role": {"$ref": "#/$defs/id"},
+        "relevant_records": {"$ref": "#/$defs/ids_or_null"},
+        "necessary_fields": {"$ref": "#/$defs/ids_or_null"},
+        "forbidden_records": {"$ref": "#/$defs/ids_or_null"},
+        "evidence_sets": {
+          "type": ["array", "null"],
+          "items": {"$ref": "#/$defs/ids", "minItems": 1}
+        }
+      },
+      "required": ["answerable"],
+      "if": {"properties": {"answerable": {"const": true}}},
+      "then": {
+        "description": "An answerable task needs at least one evidence set.",
+        "properties": {"evidence_sets": {"type": "array", "minItems": 1}},
+        "required": ["evidence_sets"]
+      }
+    }
+  }
+}
