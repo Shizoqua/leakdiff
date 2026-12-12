@@ -2,6 +2,8 @@
 
 Use the existing [quickstart check](../quickstart/) in a GitLab merge request pipeline. All data in the quickstart is made up. No model is called.
 
+**Status.** This configuration has not run on GitLab. The check it calls, `examples/quickstart/ci_check.py`, runs in this repository's tests, and on GitHub for pull requests that change the quickstart. Treat the GitLab file as a starting point and test it in your own project.
+
 ## Set up
 
 Import this repository into a GitLab project with a Docker runner. Copy [the example configuration](.gitlab-ci.yml) to `.gitlab-ci.yml` at the root of that project. Commit it to the target branch first, along with the quickstart files. The job installs LeakDiff from the target branch. The runner needs network access to install Git and Python build tools.
