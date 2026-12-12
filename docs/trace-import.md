@@ -15,7 +15,7 @@ OTLP JSON: one `{"resourceSpans": [...]}` object per line, or one such object fo
 | Stage | Read from |
 | --- | --- |
 | `retrieved` | The text of each document in the question's retriever spans: `retrieval.documents.N.document.content`. |
-| `model_input` | The text sent in the question's LLM spans: `llm.input_messages.N.message.content`, the text parts in `llm.input_messages.N.message.contents`, and `llm.prompts`. If the question called a model more than once, every call counts. |
+| `model_input` | The text sent in the question's LLM spans: `llm.input_messages.N.message.content`, the text parts in `llm.input_messages.N.message.contents`, and `llm.prompts`. A part that is not text makes the question incomplete. If the question called a model more than once, every call counts. |
 
 Text is matched against the labels by text, as for [text with no source](run-format.md#text-only-items). Pass `--corpus` when your labels have span labels: they are looked for inside the text, and that needs the labelled passage.
 
@@ -44,6 +44,7 @@ A question is recorded as an error, and the comparison is incomplete, never a pa
 | `trace_no_retriever` | The question has no retriever span, and `retrieved` is observed. |
 | `trace_no_model_call` | The question has no LLM span, and `model_input` is observed. |
 | `trace_text_hidden` | OpenInference hid some text (`__REDACTED__`), a document has no content, or an LLM span has no input text. An LLM span with no input text is accepted only when it wraps another LLM span that has some. LlamaIndex, for example, writes such a wrapper around each call. |
+| `trace_content_not_text` | A message sent to the model has a part that is not text, such as an image. LeakDiff can't look for records in it. |
 
 A question of the labels with no trace at all is missing from the run, and the comparison is incomplete too.
 

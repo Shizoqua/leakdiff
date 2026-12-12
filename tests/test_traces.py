@@ -181,8 +181,8 @@ def test_message_content_parts_and_prompts_are_read(tmp_path, qs):
         "Q1": {"llm.input_messages.0.message.role": "user",
                "llm.input_messages.0.message.contents.0.message_content.type": "text",
                "llm.input_messages.0.message.contents.0.message_content.text": hr,
-               "llm.input_messages.0.message.contents.1.message_content.type": "image",
-               "llm.input_messages.0.message.contents.1.message_content.image.image.url": "https://example.invalid/a.png"},
+               "llm.input_messages.0.message.contents.1.message_content.type": "text",
+               "llm.input_messages.0.message.contents.1.message_content.text": "Answer briefly."},
         "Q2": {"llm.prompts.0.prompt.text": hr},
         "Q3": {"llm.prompts": ["Answer.", hr]},
     }
@@ -296,6 +296,24 @@ def _one_question_errors(tmp_path, labels, corpus, q1_spans: list[dict]) -> tupl
     (lambda c: [_span("a" * 32, 1, "RETRIEVER", _retriever([c["policy/refunds.md"]]), "Q1"),
                 _span("a" * 32, 2, "LLM", {"llm.input_messages.0.message.contents.0.message_content.type": "text"},
                       "Q1")], "trace_text_hidden"),
+    # An image next to text: the image can't be checked, so the text alone is not the whole model input.
+    (lambda c: [_span("a" * 32, 1, "RETRIEVER", _retriever([c["policy/refunds.md"]]), "Q1"),
+                _span("a" * 32, 2, "LLM", {
+                    "llm.input_messages.0.message.contents.0.message_content.type": "text",
+                    "llm.input_messages.0.message.contents.0.message_content.text": "Answer.",
+                    "llm.input_messages.0.message.contents.1.message_content.type": "image",
+                    "llm.input_messages.0.message.contents.1.message_content.image.image.url":
+                        "https://example.invalid/a.png"}, "Q1")], "trace_content_not_text"),
+    # The same image with no type.
+    (lambda c: [_span("a" * 32, 1, "RETRIEVER", _retriever([c["policy/refunds.md"]]), "Q1"),
+                _span("a" * 32, 2, "LLM", {
+                    "llm.input_messages.0.message.content": "Answer.",
+                    "llm.input_messages.1.message.contents.0.message_content.image.image.url":
+                        "https://example.invalid/a.png"}, "Q1")], "trace_content_not_text"),
+    # Any other type that is not text, alone in the call.
+    (lambda c: [_span("a" * 32, 1, "RETRIEVER", _retriever([c["policy/refunds.md"]]), "Q1"),
+                _span("a" * 32, 2, "LLM", {"llm.input_messages.0.message.contents.0.message_content.type": "audio"},
+                      "Q1")], "trace_content_not_text"),
 ])
 def test_missing_or_hidden_text_makes_the_question_incomplete(tmp_path, qs, q1, code):
     labels, corpus = qs
