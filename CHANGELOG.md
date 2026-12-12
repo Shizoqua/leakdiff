@@ -6,6 +6,7 @@ All notable changes to LeakDiff are listed here. Versions follow [Semantic Versi
 
 - `examples/haystack/` is a Haystack pipeline over the quickstart's made-up documents that records runs with `LeakDiffRecorder`. Retrieving 3 documents instead of 2 gives BLOCK. No model is called. A test runs it on the Python 3.14 jobs.
 - `examples/lightrag/` is a LightRAG app over the same documents that records what each question retrieved and sent to the model. Adding the `hr` folder to the index gives BLOCK. A stand-in model, embedding and tokenizer take the place of real ones, so it runs offline. A test runs it with LightRAG 1.5.8 on the Python 3.14 jobs.
+- The Hermes Agent plugin is version 0.2.0. When `retrieval_tools` is set but no result from those tools is seen in a whole recording, every question is saved as an error, `retrieval_tool_not_seen`, so a comparison with the run is INCOMPLETE. With 0.1.1 such a run counted every question as retrieving nothing and could PASS. See decision 22 in [Decisions](docs/DECISIONS.md). `leakdiff compare` is unchanged.
 
 ## 0.4.0 (12 December 2026)
 
