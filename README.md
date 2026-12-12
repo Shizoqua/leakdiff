@@ -51,6 +51,8 @@ What it is not:
 
 ## Run the demo
 
+On Windows, see the [PowerShell guide](docs/windows.md).
+
 ```bash
 python -m pip install leakdiff
 leakdiff demo
