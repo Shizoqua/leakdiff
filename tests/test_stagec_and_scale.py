@@ -98,5 +98,8 @@ def test_ten_thousand_queries_twenty_items_each(tmp_path):
     # The hosted Intel Mac runner took 60.4 s and 61.3 s on main, against
     # about 11 s on Linux, so the limit leaves room for slow runners.
     assert elapsed < 120
-    assert peak_mb is None or peak_mb < 1024
+    # About 700 MB on Linux. macOS counts more of the process as resident: the hosted macOS runner
+    # reached 1032 MB on main, so it gets more headroom while the other platforms keep 1 GB.
+    limit_mb = 1536 if sys.platform == "darwin" else 1024
+    assert peak_mb is None or peak_mb < limit_mb
     assert result.exit_code != EXIT_PASS or report["findings"] == []
