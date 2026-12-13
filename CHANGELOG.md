@@ -4,6 +4,8 @@ All notable changes to LeakDiff are listed here. Versions follow [Semantic Versi
 
 ## Unreleased
 
+- `examples/lightrag/` works in LightRAG's graph modes, `local`, `global`, `hybrid` and `mix`, as well as `naive`. Pick one with `--mode`. Each entity and relation in the prompt is traced back to the chunks its description was written from, and those chunks count as retrieved and as sent to the model. A source chunk that can't be found makes the question an error, so a comparison with the run is INCOMPLETE. Adding the `hr` folder gives BLOCK in every mode. `leakdiff` itself is unchanged.
+
 ## 0.4.1 (12 December 2026)
 
 A release for the docs on PyPI: the README now lists the frameworks LeakDiff has been shown with. Apart from the version number, the package code is the same as 0.4.0, so `leakdiff compare` gives the same result for every input.

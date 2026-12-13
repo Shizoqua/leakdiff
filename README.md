@@ -136,7 +136,7 @@ Any Python application can record runs with `Recorder`. These pages show it in a
 | Haystack | A component, from `pip install "leakdiff[haystack]"`: [Haystack component](https://github.com/Shizoqua/leakdiff/blob/main/docs/haystack.md), and [an example pipeline](https://github.com/Shizoqua/leakdiff/tree/main/examples/haystack/) |
 | LlamaIndex | [An example](https://github.com/Shizoqua/leakdiff/tree/main/examples/llamaindex/) with an event handler that records any query engine |
 | LangChain | [An example](https://github.com/Shizoqua/leakdiff/tree/main/examples/langchain/) with a callback handler that records any chain |
-| LightRAG | [An example](https://github.com/Shizoqua/leakdiff/tree/main/examples/lightrag/) that records `aquery_llm` |
+| LightRAG | [An example](https://github.com/Shizoqua/leakdiff/tree/main/examples/lightrag/) that records `aquery_llm`, in the naive and graph modes |
 | Hermes Agent | [A plugin](https://github.com/Shizoqua/leakdiff/tree/main/hermes_leakdiff/) that records the agent's turns |
 | Hermes Scout | [Hermes Scout](https://github.com/Shizoqua/leakdiff/blob/main/docs/hermes-scout.md) retrieval settings in a release check |
 | OpenInference traces | [Import OpenInference traces](https://github.com/Shizoqua/leakdiff/blob/main/docs/trace-import.md) with `leakdiff import-trace` |
