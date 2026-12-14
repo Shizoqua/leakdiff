@@ -4,6 +4,8 @@ All notable changes to LeakDiff are listed here. Versions follow [Semantic Versi
 
 ## Unreleased
 
+- `examples/langchain/graph.py` runs the same support assistant as a LangGraph agent: the model calls a search tool, and the documents go back to it in a tool message. The same callback handler records it, passed in the config of `invoke`. Dropping the retriever's filter gives BLOCK, and keeping it gives PASS. A test runs it with LangGraph 1.3.3 on the Python 3.14 jobs.
+- The LangChain callback handler records a question as an error when no retriever ran for it, `langchain_no_retriever`, or no chat model or LLM, `langchain_no_model_call`, so a comparison with the run is INCOMPLETE. Before, a node that searched outside LangChain gave an empty retrieved stage that counted as compared. The example's own chain writes the same run files as before. See decision 23. `leakdiff compare` is unchanged.
 - `examples/lightrag/` works in LightRAG's graph modes, `local`, `global`, `hybrid` and `mix`, as well as `naive`. Pick one with `--mode`. Each entity and relation in the prompt is traced back to the chunks its description was written from, and those chunks count as retrieved and as sent to the model. A source chunk that can't be found makes the question an error, so a comparison with the run is INCOMPLETE. Adding the `hr` folder gives BLOCK in every mode. `leakdiff` itself is unchanged.
 
 ## 0.4.1 (12 December 2026)
