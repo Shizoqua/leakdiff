@@ -178,6 +178,14 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Cost.** A run where the agent truly searched for nothing gives INCOMPLETE, not PASS. Leave `retrieval_tools` empty to record the model input only. One question with no retrieval result in a recording that saw others still counts as retrieving nothing. The plugin is now version 0.2.0. `leakdiff compare` is unchanged.
 
+## 23. A LangChain question with no retriever or no model call seen is incomplete
+
+**Decision.** In `examples/langchain`, the callback handler records a question as an error when it saw no retriever for it, `langchain_no_retriever`, or no chat model or LLM call, `langchain_no_model_call`. A comparison with the run is then INCOMPLETE. Before this, the question was recorded with nothing retrieved, or nothing sent to the model.
+
+**Why.** The handler only sees what goes through LangChain. A LangGraph node that searches a vector store directly gave an empty retrieved stage for every question, and the report listed that stage as compared. A stage that was not seen is not observed, and is never shown as an observed clean stage. The trace importer (decision 20) and the Hermes plugin (decision 22) already work this way.
+
+**Cost.** An application that searches outside LangChain gets INCOMPLETE until it records retrieval itself or wraps the search in a LangChain retriever. A question that truly needs no search, such as one a router answers directly, is INCOMPLETE too. The example's own chain is unchanged: it writes the same run files as before. `leakdiff compare` is unchanged.
+
 ## Changes to results and printed lines
 
 | Release | Change | Decision |
@@ -190,3 +198,4 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 | 0.4.0 | `import-trace` records a question whose model input has a part that is not text as an error, `trace_content_not_text`. The trace importer is new in 0.4.0, so no released result changes. | 20 |
 | 0.4.0 | `import-trace` reads tool call arguments as model input. The trace importer is new in 0.4.0, so no released result changes. | 21 |
 | Hermes plugin 0.2.0 | A recording that names retrieval tools but sees no result from them saves every question as an error, so a comparison with it is INCOMPLETE. With plugin 0.1.1, such a run counted every question as retrieving nothing and could PASS. `leakdiff compare` is unchanged. | 22 |
+| Unreleased | `examples/langchain` records a question with no retriever or no model call seen as an error, so a comparison with it is INCOMPLETE. The example's own chain writes the same run files as before. `leakdiff compare` is unchanged. | 23 |
