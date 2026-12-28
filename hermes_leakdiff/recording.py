@@ -8,7 +8,11 @@ dropped. A capture file with the raw text is written only when ``keep_text`` is 
 
 A recording is made one of two ways. With ``/leakdiff record``, a turn is recorded when its message
 matches a question. With ``/leakdiff run``, the plugin runs each question as a one-time cron job, and a
-turn is recorded when it belongs to one of those jobs. The two ways send different text to the model
+turn is recorded when it belongs to one of those jobs, by the job ID that scheduling returned.
+
+A question counts only when its turn finished: Hermes calls ``post_llm_call`` when a turn ends with a
+reply and was not interrupted. A question whose turn started but did not finish is written as an error,
+``turn_not_finished``, so a comparison with the run is INCOMPLETE. Its partial text is never scored. The two ways send different text to the model
 (Hermes puts a cron preamble before a job's prompt), so a run made with jobs has a note beside it
 saying so, and runs made in different ways are not compared.
 """
@@ -26,6 +30,8 @@ from leakdiff import Recorder, load_labels, read_corpus
 
 # The error code of every question when no result of the retrieval tools was seen in a recording.
 NO_RETRIEVAL_RESULT = "retrieval_tool_not_seen"
+# The error code of a question whose turn started but did not finish before the recording stopped.
+TURN_NOT_FINISHED = "turn_not_finished"
 # How a run was recorded, kept in a note beside the run file. A run with no note was typed.
 BY_TYPING, BY_JOBS = "record", "run"
 META_FORMAT = "hermes-leakdiff.run-note/1"
@@ -137,6 +143,7 @@ class _Question:
     turn: tuple[str, str]
     retrieved: list[str] = field(default_factory=list)
     model_input: list[str] = field(default_factory=list)
+    finished: bool = False
 
     def add(self, stage: list[str], texts: list[str]) -> None:
         for text in texts:
@@ -147,23 +154,35 @@ class _Question:
 class Recording:
     """One run being recorded. The hooks call ``on_request`` and ``on_tool_result``."""
 
-    def __init__(self, run_id: str, settings: Settings, *, jobs: dict[str, str] | None = None) -> None:
-        """``jobs`` maps the name of each cron job this recording runs to its question ID. With it, only
-        turns of those jobs are recorded; without it, turns whose message matches a question."""
+    def __init__(self, run_id: str, settings: Settings, *, by_jobs: bool = False) -> None:
+        """With ``by_jobs``, only turns of the cron jobs added with ``add_job`` are recorded, matched by the
+        job ID that scheduling returned. Without it, turns whose message matches a question."""
         self.run_id = check_run_id(run_id)
         self.settings = settings
         self.labels, self.corpus, self.by_text = settings.load()
-        self.jobs = dict(jobs) if jobs is not None else None
-        self.job_ids: list[str] = []  # the cron jobs created for this recording
-        self.how = BY_JOBS if jobs is not None else BY_TYPING
+        self.jobs: dict[str, str] | None = {} if by_jobs else None  # job ID -> question ID
+        self.how = BY_JOBS if by_jobs else BY_TYPING
         self.questions: dict[str, _Question] = {}
         self.turns: dict[tuple[str, str], str | None] = {}  # None: a turn that is not recorded
         self.repeated = 0
         self.retrieval_results = 0  # results of the retrieval tools seen in recorded turns
         self._lock = threading.Lock()
 
+    def add_job(self, job_id: str, qid: str) -> None:
+        """Record the turns of the cron job with this ID as question ``qid``."""
+        with self._lock:
+            if self.jobs is None:
+                raise ValueError("this recording does not run jobs")
+            self.jobs[str(job_id)] = qid
+
+    @property
+    def job_ids(self) -> list[str]:
+        with self._lock:
+            return list(self.jobs or {})
+
     def on_request(self, *, session_id: Any, turn_id: Any, user_message: Any, request_messages: Any,
                    system_prompt: Any = None, cron_job: str | None = None) -> None:
+        """``cron_job`` is the ID of the cron job whose run is executing, if any."""
         turn = (str(session_id or ""), str(turn_id or ""))
         with self._lock:
             if turn in self.turns:
@@ -195,6 +214,23 @@ class Recording:
                 q = self.questions[qid]
                 q.add(q.retrieved, texts_in(result))
 
+    def on_turn_finished(self, *, session_id: Any, turn_id: Any) -> None:
+        """Hermes's ``post_llm_call``: the turn ended with a reply and was not interrupted."""
+        turn = (str(session_id or ""), str(turn_id or ""))
+        with self._lock:
+            qid = self.turns.get(turn)
+            if qid is not None:
+                self.questions[qid].finished = True
+
+    def unfinished(self) -> list[str]:
+        """Questions whose turn started but did not finish. They are written as errors."""
+        with self._lock:
+            return [qid for qid, q in self.questions.items() if not q.finished]
+
+    def finished_count(self) -> int:
+        with self._lock:
+            return sum(q.finished for q in self.questions.values())
+
     def retrieval_not_seen(self) -> bool:
         """True when retrieval tools are named but none of their results was seen in a recorded turn."""
         return bool(self.settings.retrieval_tools) and bool(self.questions) and not self.retrieval_results
@@ -213,7 +249,9 @@ class Recording:
         with self._lock:
             not_seen = self.retrieval_not_seen()
             for qid, q in self.questions.items():
-                if not_seen:
+                if not q.finished:
+                    rec.error(qid, TURN_NOT_FINISHED)
+                elif not_seen:
                     rec.error(qid, NO_RETRIEVAL_RESULT)
                 else:
                     rec.record(qid, model_input=q.model_input,

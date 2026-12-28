@@ -76,8 +76,9 @@ def _quickstart():
     return record_run, record_run.load_corpus(QS / "corpus")
 
 
-def _ask(ctx, turn, question, top_k, *, session="s1", tool="search_docs"):
-    """One turn as Hermes sends it: a first request, the retrieval tool, then the request with its result."""
+def _ask(ctx, turn, question, top_k, *, session="s1", tool="search_docs", finish=True):
+    """One turn as Hermes sends it: a first request, the retrieval tool, the request with its result, then
+    post_llm_call once the turn has ended with a reply (``finish=False``: the turn never finishes)."""
     record_run, corpus = _quickstart()
     retrieved = record_run.retrieve(question, corpus, top_k)
     passages = [corpus[s.source][s.start:s.end] for s in retrieved]
@@ -93,6 +94,8 @@ def _ask(ctx, turn, question, top_k, *, session="s1", tool="search_docs"):
                       {"role": "tool", "content": [{"type": "text", "text": prompt}]}]
     ctx.hooks["pre_api_request"](**ids, user_message=question, request_messages=second,
                                  system_prompt="You are a support assistant.", model="test-model")
+    if finish:
+        ctx.hooks["post_llm_call"](**ids, user_message=question, assistant_response="(the answer)", model="test-model")
 
 
 def _record(ctx, name, top_k, *, skip=()):
@@ -105,7 +108,7 @@ def _record(ctx, name, top_k, *, skip=()):
 
 def test_register_declares_what_the_manifest_lists(plugin):
     manifest = (ROOT / "hermes_leakdiff" / "plugin.yaml").read_text(encoding="utf-8")
-    assert set(plugin.hooks) == {"pre_api_request", "post_tool_call"}
+    assert set(plugin.hooks) == {"pre_api_request", "post_tool_call", "post_llm_call"}
     assert set(plugin.tools) == {"leakdiff_compare"}
     assert set(plugin.commands) == {"leakdiff"}
     assert plugin.skills["leakdiff"].is_file()
@@ -118,7 +121,7 @@ def test_register_declares_what_the_manifest_lists(plugin):
 
 
 def test_more_documents_block_and_fewer_pass(plugin):
-    assert _record(plugin, "baseline", 2) == "Wrote run baseline: 3 of 3 questions."
+    assert _record(plugin, "baseline", 2) == "Wrote run baseline: 3 of 3 questions finished."
     _record(plugin, "four", 4)
     _record(plugin, "three", 3)
     block = json.loads(plugin.tools["leakdiff_compare"]({"baseline": "baseline", "candidate": "four"}))
@@ -201,7 +204,7 @@ def test_a_recording_with_no_retrieval_tool_result_is_incomplete(plugin):
     for n, question in enumerate(QUESTIONS.values()):
         _ask(plugin, f"t{n}", question, 4, tool="web_search")
     out = plugin.run("stop")
-    assert out.startswith("Wrote run wrong-tool: 3 of 3 questions.")
+    assert out.startswith("Wrote run wrong-tool: 3 of 3 questions finished.")
     assert "No result from search_docs was seen, so retrieval was not observed and a comparison with this " \
         "run will be INCOMPLETE." in out
     run = load_run(plugin.data / "runs" / "wrong-tool.jsonl")
@@ -294,15 +297,23 @@ CRON_PREAMBLE = ("[IMPORTANT: You are running as a scheduled cron job. DELIVERY:
 class FakeCron:
     """ctx.cron as Hermes 1.1.1 serves it: create, get, list_jobs and remove for this plugin's jobs."""
 
-    def __init__(self, fail_after=None):
-        self.jobs, self.removed, self.fail_after = {}, [], fail_after
+    def __init__(self, fail_after=None, stuck=()):
+        self.jobs, self.removed, self.fail_after, self.stuck = {}, [], fail_after, set(stuck)
+        self.created = 0
 
-    def create(self, schedule, prompt, name=None, deliver=None, repeat=None, **_):
+    def create(self, schedule, prompt, name=None, deliver=None, repeat=None, paused=False, paused_reason=None, **_):
         if self.fail_after is not None and len(self.jobs) >= self.fail_after:
             raise ValueError("The cron change was refused")
-        job_id = f"job{len(self.jobs) + len(self.removed) + 1}"
-        self.jobs[job_id] = {"id": job_id, "name": name, "prompt": prompt, "schedule": schedule,
-                             "deliver": deliver, "repeat": repeat, "state": "scheduled"}
+        self.created += 1
+        job_id = f"job{self.created}"
+        self.jobs[job_id] = {"id": job_id, "name": name, "prompt": prompt, "schedule": schedule, "deliver": deliver,
+                             "repeat": repeat, "state": "paused" if paused else "scheduled", "paused_reason": paused_reason}
+        return dict(self.jobs[job_id])
+
+    def resume(self, job_id):
+        if job_id not in self.jobs:
+            raise LookupError(job_id)
+        self.jobs[job_id]["state"] = "scheduled"
         return dict(self.jobs[job_id])
 
     def get(self, job_id):
@@ -314,6 +325,8 @@ class FakeCron:
     def remove(self, job_id):
         if job_id not in self.jobs:
             raise LookupError(job_id)
+        if job_id in self.stuck:
+            raise RuntimeError("the cron store is locked")
         self.removed.append(self.jobs.pop(job_id)["name"])
 
 
@@ -325,12 +338,15 @@ def cron_plugin(plugin):
     return plugin
 
 
-def _fire(ctx, top_k, *, only=None):
-    """Hermes running each scheduled job: a new session, the cron preamble, the job's identity bound."""
-    for job in list(ctx.cron.jobs.values()):
+def _fire(ctx, top_k, *, only=None, unfinished=(), jobs=None):
+    """Hermes running each scheduled job: a new session, the cron preamble, the job's identity bound, then
+    post_llm_call when the turn ends with a reply (not for a question in ``unfinished``)."""
+    for job in list(jobs if jobs is not None else ctx.cron.jobs.values()):
         qid = job["name"].rsplit("-", 1)[1]
         if only is not None and qid not in only:
             continue
+        if job.get("state") == "paused":
+            continue  # Hermes does not run a paused job
         ctx.running = types.SimpleNamespace(job_id=job["id"], job_name=job["name"], source="builtin")
         record_run, corpus = _quickstart()
         question = CRON_PREAMBLE + job["prompt"]
@@ -345,8 +361,12 @@ def _fire(ctx, top_k, *, only=None):
                                      request_messages=[{"role": "user", "content": question},
                                                        {"role": "tool", "content": prompt}],
                                      system_prompt="You are a support assistant.")
+        if qid not in unfinished:
+            ctx.hooks["post_llm_call"](**ids, user_message=question, assistant_response="(the answer)")
+            job["state"] = "completed"
+        else:
+            job["state"] = "running"
         ctx.running = None
-        job["state"] = "completed"
 
 
 def _run(ctx, name, top_k, **kwargs):
@@ -371,7 +391,7 @@ def test_run_schedules_one_job_per_question_in_file_order(cron_plugin):
 
 
 def test_jobs_are_recorded_by_identity_and_more_documents_block(cron_plugin):
-    assert _run(cron_plugin, "baseline", 2) == "Wrote run baseline: 3 of 3 questions."
+    assert _run(cron_plugin, "baseline", 2) == "Wrote run baseline: 3 of 3 questions finished."
     assert cron_plugin.cron.jobs == {} and len(cron_plugin.cron.removed) == 3
     note = json.loads((cron_plugin.data / "runs" / "baseline.note.json").read_text(encoding="utf-8"))
     assert note == {"format": "hermes-leakdiff.run-note/1", "recorded_with": "run"}
@@ -397,15 +417,15 @@ def test_a_job_run_gives_the_result_a_typed_run_gives(cron_plugin):
 def test_turns_outside_the_jobs_are_not_recorded_in_a_run(cron_plugin):
     cron_plugin.run("run baseline")
     _ask(cron_plugin, "typed", QUESTIONS["Q1"], 2)  # the user types a question while the jobs are due
-    assert cron_plugin.run("status").startswith("Recording baseline: 0 of 3 questions seen.")
+    assert cron_plugin.run("status").startswith("Recording baseline: 0 of 3 questions finished, 0 started.")
     _fire(cron_plugin, 2, only={"Q1"})
     assert cron_plugin.run("status").splitlines()[:2] == [
-        "Recording baseline: 1 of 3 questions seen.", "Scheduled jobs: 1 completed, 2 scheduled."]
+        "Recording baseline: 1 of 3 questions finished, 1 started.", "Scheduled jobs: 1 completed, 2 scheduled."]
 
 
 def test_stop_before_every_job_ran_removes_the_rest_and_the_run_is_incomplete(cron_plugin):
     out = _run(cron_plugin, "partial", 2, only={"Q1", "Q2"})
-    assert out.splitlines()[:3] == ["Wrote run partial: 2 of 3 questions.",
+    assert out.splitlines()[:3] == ["Wrote run partial: 2 of 3 questions finished.",
                                     "Removed 1 scheduled job(s) that had not run yet.",
                                     "Not asked: Q3. A comparison with this run will be INCOMPLETE."]
     assert cron_plugin.cron.jobs == {}
@@ -421,13 +441,58 @@ def test_a_job_run_and_a_typed_run_are_not_compared(cron_plugin):
     assert "error" in json.loads(cron_plugin.tools["leakdiff_compare"]({"baseline": "by-jobs", "candidate": "typed"}))
 
 
-def test_jobs_left_by_an_earlier_run_of_the_name_are_removed_first(cron_plugin):
-    cron_plugin.cron.create("2026-12-28T00:00:00Z", "old", name="leakdiff-baseline-Q1")
-    cron_plugin.cron.create("2026-12-28T00:00:00Z", "other", name="someone-else")
+def test_a_job_with_the_same_name_that_the_recording_did_not_create_is_not_recorded(cron_plugin):
+    other = cron_plugin.cron.create("2026-12-28T00:00:00Z", QUESTIONS["Q1"], name="leakdiff-baseline-Q1")
     cron_plugin.run("run baseline")
-    names = sorted(j["name"] for j in cron_plugin.cron.jobs.values())
-    assert names == ["leakdiff-baseline-Q1", "leakdiff-baseline-Q2", "leakdiff-baseline-Q3", "someone-else"]
-    assert cron_plugin.cron.removed == ["leakdiff-baseline-Q1"]
+    assert [j["name"] for j in cron_plugin.cron.jobs.values()].count("leakdiff-baseline-Q1") == 2
+    _fire(cron_plugin, 4, jobs=[cron_plugin.cron.jobs[other["id"]]])  # the other job runs, with more documents
+    assert cron_plugin.run("status").startswith("Recording baseline: 0 of 3 questions finished, 0 started.")
+    _fire(cron_plugin, 2, jobs=[j for j in cron_plugin.cron.jobs.values() if j["id"] != other["id"]])
+    assert cron_plugin.run("stop").startswith("Wrote run baseline: 3 of 3 questions finished.")
+    assert other["id"] in cron_plugin.cron.jobs  # not ours: never removed
+
+
+def test_jobs_are_created_paused_and_started_only_once_bound(cron_plugin):
+    cron_plugin.run("run baseline")
+    jobs = list(cron_plugin.cron.jobs.values())
+    assert all(j["paused_reason"].startswith("leakdiff:") for j in jobs)
+    assert {j["state"] for j in jobs} == {"scheduled"}
+    assert cron_plugin.module._STATE["recording"].job_ids == [j["id"] for j in jobs]
+
+
+def test_one_finished_and_one_unfinished_turn(cron_plugin):
+    out = _run(cron_plugin, "partial", 2, unfinished={"Q3"})
+    assert out.splitlines()[0] == "Wrote run partial: 2 of 3 questions finished."
+    assert "Started but not finished: Q3." in out and "Removed 1 scheduled job(s) that had not run yet." in out
+    queries = load_run(cron_plugin.data / "runs" / "partial.jsonl").queries
+    assert (queries["Q1"].status, queries["Q3"].status, queries["Q3"].error_code) == ("ok", "error", "turn_not_finished")
+    _run(cron_plugin, "full", 2)
+    assert cron_plugin.run("compare full partial").startswith("INCOMPLETE")
+
+
+def test_a_typed_turn_stopped_before_its_reply_is_not_scored(plugin):
+    assert plugin.run("record typed").startswith("Recording typed.")
+    for n, (qid, question) in enumerate(QUESTIONS.items()):
+        _ask(plugin, f"t{n}", question, 4, finish=qid != "Q3")  # stop while Q3, the leaking one, is still running
+    out = plugin.run("stop")
+    assert out.splitlines()[:2] == ["Wrote run typed: 2 of 3 questions finished.",
+                                    "Started but not finished: Q3. They are saved as errors, so a comparison with "
+                                    "this run will be INCOMPLETE."]
+    _record(plugin, "base", 2)
+    assert plugin.run("compare base typed").startswith("INCOMPLETE")  # not PASS, not a partial score
+
+
+def test_a_job_that_cannot_be_removed_is_reported_kept_and_retried(cron_plugin):
+    cron_plugin.run("run baseline")
+    stuck = cron_plugin.module._STATE["recording"].job_ids[2]
+    cron_plugin.cron.stuck.add(stuck)
+    out = cron_plugin.run("stop")
+    assert f"Could not remove 1 scheduled job(s): {stuck}. Their IDs are kept" in out
+    assert f"Scheduled jobs not yet removed: {stuck}." in cron_plugin.run("status")
+    cron_plugin.cron.stuck.clear()
+    assert cron_plugin.run("clear all").splitlines() == ["Removed 1 scheduled job(s) that had not run yet.",
+                                                         "Deleted 2 file(s)."]
+    assert cron_plugin.cron.jobs == {} and "not yet removed" not in cron_plugin.run("status")
 
 
 def test_a_refused_job_schedules_nothing_and_records_nothing(cron_plugin):
@@ -440,7 +505,9 @@ def test_a_refused_job_schedules_nothing_and_records_nothing(cron_plugin):
 def test_clear_drops_a_run_in_progress_and_its_jobs(cron_plugin):
     _run(cron_plugin, "kept", 2)
     cron_plugin.run("run dropped")
-    assert cron_plugin.run("clear kept").splitlines() == ["Stopped recording dropped without saving.", "Deleted 2 file(s)."]
+    assert cron_plugin.run("clear kept").splitlines() == ["Stopped recording dropped without saving.",
+                                                          "Removed 3 scheduled job(s) that had not run yet.",
+                                                          "Deleted 2 file(s)."]
     assert cron_plugin.cron.jobs == {}
 
 

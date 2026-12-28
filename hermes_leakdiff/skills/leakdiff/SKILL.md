@@ -29,7 +29,7 @@ is safe, for example a question was not asked.
    `/leakdiff compare baseline candidate`.
 
 On Hermes Agent 1.1.0 or newer, `/leakdiff run baseline` asks the questions for the user, each as a
-scheduled job in a new session. Then `/leakdiff stop`. Compare such a run only with another made with
+scheduled job in a new session. When `/leakdiff status` shows them all finished, `/leakdiff stop`. Compare such a run only with another made with
 `/leakdiff run`.
 
 ## Reading the result
