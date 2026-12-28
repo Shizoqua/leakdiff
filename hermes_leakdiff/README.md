@@ -4,7 +4,7 @@ Record what a Hermes agent retrieved and sent to its model, then check a change 
 it ships. A change gets BLOCK when a record that a role must not see reaches the model, or a question
 loses the evidence it needs.
 
-This folder is the plugin, version 0.3.1. It needs Hermes Agent 0.22.0 or newer, and the `leakdiff`
+This folder is the plugin, version 0.3.2. It needs Hermes Agent 0.22.0 or newer, and the `leakdiff`
 package, version 0.3 or 0.4. `/leakdiff run` needs Hermes Agent 1.1.0 or newer. The plugin lists `leakdiff` in its `plugin.yaml`. Hermes Agent 0.23.6 installed
 it from PyPI into its own environment when the plugin was enabled. If your Hermes does not, install it
 into the Python that runs Hermes:
@@ -42,6 +42,9 @@ the ID of the job Hermes says is running, the ID that scheduling returned, not b
 message text. Jobs are created paused, bound to the recording, then started, so another job never counts,
 even one with the same name.
 
+If the run file cannot be written, `/leakdiff stop` says so and keeps the recording and its jobs, so
+you can run it again once the problem is fixed, or `/leakdiff clear` to drop it and remove the jobs.
+
 If a job cannot be removed, `/leakdiff stop` says which, by ID, and keeps the IDs. `/leakdiff status`
 lists them, and the next `stop`, `clear` or `run` tries again.
 
@@ -72,8 +75,9 @@ by default, which requires nothing, as in 0.2.0.
 
 - It reads the request the agent sends to its model (`pre_api_request`) and the results of the
   retrieval tools you name (`post_tool_call`), and notes when a turn has finished (`post_llm_call`), only
-  while a recording is on and only for turns whose
-  message matches a question in the questions file. The hooks only observe. They never change a
+  while a recording is on and only for the turns it records: in a typed run, a turn whose message
+  matches a question in the questions file; in a run made with `/leakdiff run`, a turn of one of the
+  plugin's own scheduled jobs, matched by the job ID. The hooks only observe. They never change a
   request or a result.
 - The text stays in memory until `/leakdiff stop`. LeakDiff then matches it against the labels and
   writes a run file of identifiers, counts and hashes to the plugin's data folder. The text is then

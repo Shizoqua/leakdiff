@@ -14,7 +14,7 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-__version__ = "0.3.1"
+__version__ = "0.3.2"
 
 PLUGIN_ID = "leakdiff"
 NEEDS = "leakdiff>=0.3,<0.5"
@@ -319,9 +319,15 @@ def _stop(ctx: Any = None) -> str:
         unfinished = recording.unfinished()
         try:
             run_path, capture = recording.write(_runs_dir())
-        finally:
-            recording.drop()
-            _STATE["recording"] = None
+        except Exception as err:
+            # Keep the recording, with its job IDs, so nothing is lost: /leakdiff stop can be run again
+            # once the problem is fixed, and /leakdiff clear still finds and removes the jobs.
+            logger.debug("leakdiff: run file not written", exc_info=True)
+            return (f"LeakDiff plugin: the run file could not be written, so nothing was saved: {err}. "
+                    f"The recording of {recording.run_id} is still on, with its scheduled jobs. Fix the problem "
+                    "and run /leakdiff stop again, or /leakdiff clear to drop it and remove its jobs.")
+        recording.drop()
+        _STATE["recording"] = None
     removal = _remove_jobs(ctx, recording.job_ids) if recording.jobs is not None else (0, [])
     lines = [f"Wrote run {recording.run_id}: {seen - len(unfinished)} of {len(recording.by_text)} questions "
              "finished."]
