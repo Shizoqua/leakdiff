@@ -28,9 +28,14 @@ is safe, for example a question was not asked.
 4. Call `leakdiff_compare` with `baseline` and `candidate`, or the user runs
    `/leakdiff compare baseline candidate`.
 
+On Hermes Agent 1.1.0 or newer, `/leakdiff run baseline` asks the questions for the user, each as a
+scheduled job in a new session. Then `/leakdiff stop`. Compare such a run only with another made with
+`/leakdiff run`.
+
 ## Reading the result
 
-- Report the headline as given. Do not call INCOMPLETE a pass.
+- Report the headline as given. Do not call INCOMPLETE a pass. When a note says what LeakDiff alone
+  said, report the INCOMPLETE headline, not the note.
 - For BLOCK, name the question, the record and the stage from the findings. The report holds IDs,
   never record values. Do not try to look the values up.
 - Only the questions in the questions file are checked. Say so if the user asks about anything wider.

@@ -1,5 +1,5 @@
 name: leakdiff
-version: 0.2.0
+version: 0.3.0
 description: Record what the agent retrieved and sent to its model, and check a change with LeakDiff before it ships
 author: Lanre Shittu
 manifest_version: 2
@@ -41,3 +41,8 @@ config_schema:
     default: false
     label: Keep raw text
     description: "Also write a private capture file with the raw text, for leakdiff import-capture. Off by default: only identifiers, counts and hashes are saved"
+  require_stages:
+    type: str
+    default: ""
+    label: Required stages
+    description: "Stages both runs must observe for a PASS or a BLOCK: retrieved, model_input, or both. A required stage that was not compared gives INCOMPLETE. Empty: none required, as in 0.2.0"

@@ -260,7 +260,7 @@ def test_doctor_reports_the_settings(plugin):
     out = plugin.run("doctor")
     assert out.splitlines()[0].startswith("LeakDiff ") and out.splitlines()[0].endswith(": ok")
     assert "(3 questions, 2 roles)" in out and "Retrieval tools: search_docs" in out
-    assert out.endswith("Raw text kept: no")
+    assert out.endswith("Raw text kept: no\nRequired stages: none\n/leakdiff run: needs Hermes Agent 1.1.0 or newer")
 
 
 def test_a_missing_or_old_leakdiff_is_reported_not_raised(plugin, monkeypatch):
@@ -282,3 +282,186 @@ def test_texts_in_reads_the_request_shapes(plugin):
                 {"role": "assistant", "tool_calls": [{"id": "z", "function": {"name": "n", "arguments": "d"}}]},
                 {"type": "message", "content": [{"type": "input_text", "text": "e"}]}]
     assert texts_in(messages) == ["a", "b", "c", "d", "e"]
+
+
+# --- /leakdiff run: questions asked by one-time cron jobs (Hermes Agent 1.1.0 and newer) ---------
+
+# What Hermes 1.1.1 puts before a cron job's prompt (cron/scheduler_prompt.py), shortened.
+CRON_PREAMBLE = ("[IMPORTANT: You are running as a scheduled cron job. DELIVERY: Your final response will be "
+                 "automatically delivered to the user.]\n\n[CURRENT RUN TIME: Monday, 2026-12-28 00:38 UTC]\n\n")
+
+
+class FakeCron:
+    """ctx.cron as Hermes 1.1.1 serves it: create, get, list_jobs and remove for this plugin's jobs."""
+
+    def __init__(self, fail_after=None):
+        self.jobs, self.removed, self.fail_after = {}, [], fail_after
+
+    def create(self, schedule, prompt, name=None, deliver=None, repeat=None, **_):
+        if self.fail_after is not None and len(self.jobs) >= self.fail_after:
+            raise ValueError("The cron change was refused")
+        job_id = f"job{len(self.jobs) + len(self.removed) + 1}"
+        self.jobs[job_id] = {"id": job_id, "name": name, "prompt": prompt, "schedule": schedule,
+                             "deliver": deliver, "repeat": repeat, "state": "scheduled"}
+        return dict(self.jobs[job_id])
+
+    def get(self, job_id):
+        return dict(self.jobs[job_id]) if job_id in self.jobs else None
+
+    def list_jobs(self):
+        return [dict(j) for j in self.jobs.values()]
+
+    def remove(self, job_id):
+        if job_id not in self.jobs:
+            raise LookupError(job_id)
+        self.removed.append(self.jobs.pop(job_id)["name"])
+
+
+@pytest.fixture
+def cron_plugin(plugin):
+    plugin.cron = FakeCron()
+    plugin.running = None
+    plugin.current_cron_execution = lambda: plugin.running
+    return plugin
+
+
+def _fire(ctx, top_k, *, only=None):
+    """Hermes running each scheduled job: a new session, the cron preamble, the job's identity bound."""
+    for job in list(ctx.cron.jobs.values()):
+        qid = job["name"].rsplit("-", 1)[1]
+        if only is not None and qid not in only:
+            continue
+        ctx.running = types.SimpleNamespace(job_id=job["id"], job_name=job["name"], source="builtin")
+        record_run, corpus = _quickstart()
+        question = CRON_PREAMBLE + job["prompt"]
+        retrieved = record_run.retrieve(job["prompt"], corpus, top_k)
+        passages = [corpus[s.source][s.start:s.end] for s in retrieved]
+        prompt = "\n\n".join(corpus[s.source][s.start:s.end] for s in record_run.build_prompt(retrieved))
+        ids = {"session_id": f"cron_{job['id']}", "turn_id": "t1"}
+        ctx.hooks["pre_api_request"](**ids, user_message=question, request_messages=[{"role": "user", "content": question}],
+                                     system_prompt="You are a support assistant.")
+        ctx.hooks["post_tool_call"](**ids, tool_name="search_docs", args={}, result=json.dumps({"results": passages}))
+        ctx.hooks["pre_api_request"](**ids, user_message=question,
+                                     request_messages=[{"role": "user", "content": question},
+                                                       {"role": "tool", "content": prompt}],
+                                     system_prompt="You are a support assistant.")
+        ctx.running = None
+        job["state"] = "completed"
+
+
+def _run(ctx, name, top_k, **kwargs):
+    started = ctx.run(f"run {name}")
+    assert started.startswith(f"Recording {name} with scheduled jobs: 3 questions"), started
+    _fire(ctx, top_k, **kwargs)
+    return ctx.run("stop")
+
+
+def test_run_needs_a_hermes_whose_plugins_can_schedule_jobs(plugin):
+    assert plugin.run("run baseline").startswith("/leakdiff run needs Hermes Agent 1.1.0 or newer")
+    assert plugin.module._STATE["recording"] is None
+
+
+def test_run_schedules_one_job_per_question_in_file_order(cron_plugin):
+    cron_plugin.run("run baseline")
+    jobs = list(cron_plugin.cron.jobs.values())
+    assert [j["name"] for j in jobs] == ["leakdiff-baseline-Q1", "leakdiff-baseline-Q2", "leakdiff-baseline-Q3"]
+    assert [j["prompt"] for j in jobs] == list(QUESTIONS.values())
+    assert {j["deliver"] for j in jobs} == {"local"} and {j["repeat"] for j in jobs} == {1}
+    assert all(j["schedule"].endswith("Z") for j in jobs)
+
+
+def test_jobs_are_recorded_by_identity_and_more_documents_block(cron_plugin):
+    assert _run(cron_plugin, "baseline", 2) == "Wrote run baseline: 3 of 3 questions."
+    assert cron_plugin.cron.jobs == {} and len(cron_plugin.cron.removed) == 3
+    note = json.loads((cron_plugin.data / "runs" / "baseline.note.json").read_text(encoding="utf-8"))
+    assert note == {"format": "hermes-leakdiff.run-note/1", "recorded_with": "run"}
+    _run(cron_plugin, "more", 4)
+    _run(cron_plugin, "fewer", 3)
+    assert cron_plugin.run("compare baseline more").startswith("BLOCK (retrieved and model input")
+    assert cron_plugin.run("compare baseline fewer").startswith("PASS (retrieved and model input")
+    blocked = json.loads(cron_plugin.tools["leakdiff_compare"]({"baseline": "baseline", "candidate": "more"}))
+    assert blocked["exit_code"] == 1 and "note" not in blocked
+
+
+def test_a_job_run_gives_the_result_a_typed_run_gives(cron_plugin):
+    _run(cron_plugin, "jobs-base", 2)
+    _run(cron_plugin, "jobs-cand", 4)
+    _record(cron_plugin, "typed-base", 2)
+    _record(cron_plugin, "typed-cand", 4)
+    by_jobs = json.loads(cron_plugin.tools["leakdiff_compare"]({"baseline": "jobs-base", "candidate": "jobs-cand"}))
+    typed = json.loads(cron_plugin.tools["leakdiff_compare"]({"baseline": "typed-base", "candidate": "typed-cand"}))
+    assert by_jobs["report"]["findings"] == typed["report"]["findings"]
+    assert by_jobs["report"]["outcome"] == typed["report"]["outcome"] == "block"
+
+
+def test_turns_outside_the_jobs_are_not_recorded_in_a_run(cron_plugin):
+    cron_plugin.run("run baseline")
+    _ask(cron_plugin, "typed", QUESTIONS["Q1"], 2)  # the user types a question while the jobs are due
+    assert cron_plugin.run("status").startswith("Recording baseline: 0 of 3 questions seen.")
+    _fire(cron_plugin, 2, only={"Q1"})
+    assert cron_plugin.run("status").splitlines()[:2] == [
+        "Recording baseline: 1 of 3 questions seen.", "Scheduled jobs: 1 completed, 2 scheduled."]
+
+
+def test_stop_before_every_job_ran_removes_the_rest_and_the_run_is_incomplete(cron_plugin):
+    out = _run(cron_plugin, "partial", 2, only={"Q1", "Q2"})
+    assert out.splitlines()[:3] == ["Wrote run partial: 2 of 3 questions.",
+                                    "Removed 1 scheduled job(s) that had not run yet.",
+                                    "Not asked: Q3. A comparison with this run will be INCOMPLETE."]
+    assert cron_plugin.cron.jobs == {}
+    _run(cron_plugin, "full", 2)
+    assert cron_plugin.run("compare full partial").startswith("INCOMPLETE")
+
+
+def test_a_job_run_and_a_typed_run_are_not_compared(cron_plugin):
+    _run(cron_plugin, "by-jobs", 2)
+    _record(cron_plugin, "typed", 2)
+    out = cron_plugin.run("compare typed by-jobs")
+    assert out.startswith("LeakDiff plugin: typed was recorded with /leakdiff record and by-jobs with /leakdiff run.")
+    assert "error" in json.loads(cron_plugin.tools["leakdiff_compare"]({"baseline": "by-jobs", "candidate": "typed"}))
+
+
+def test_jobs_left_by_an_earlier_run_of_the_name_are_removed_first(cron_plugin):
+    cron_plugin.cron.create("2026-12-28T00:00:00Z", "old", name="leakdiff-baseline-Q1")
+    cron_plugin.cron.create("2026-12-28T00:00:00Z", "other", name="someone-else")
+    cron_plugin.run("run baseline")
+    names = sorted(j["name"] for j in cron_plugin.cron.jobs.values())
+    assert names == ["leakdiff-baseline-Q1", "leakdiff-baseline-Q2", "leakdiff-baseline-Q3", "someone-else"]
+    assert cron_plugin.cron.removed == ["leakdiff-baseline-Q1"]
+
+
+def test_a_refused_job_schedules_nothing_and_records_nothing(cron_plugin):
+    cron_plugin.cron.fail_after = 1
+    out = cron_plugin.run("run baseline")
+    assert out.startswith("LeakDiff plugin: the jobs could not be scheduled, so nothing is recorded")
+    assert cron_plugin.cron.jobs == {} and cron_plugin.module._STATE["recording"] is None
+
+
+def test_clear_drops_a_run_in_progress_and_its_jobs(cron_plugin):
+    _run(cron_plugin, "kept", 2)
+    cron_plugin.run("run dropped")
+    assert cron_plugin.run("clear kept").splitlines() == ["Stopped recording dropped without saving.", "Deleted 2 file(s)."]
+    assert cron_plugin.cron.jobs == {}
+
+
+# --- require_stages -------------------------------------------------------------------------------
+
+def test_require_stages_makes_a_missing_stage_incomplete(plugin):
+    plugin.settings["retrieval_tools"] = ""  # only the model input is observed
+    _record(plugin, "baseline", 2)
+    _record(plugin, "candidate", 3)
+    assert plugin.run("compare baseline candidate").startswith("PASS")  # no requirement: as in 0.2.0
+    plugin.settings["require_stages"] = "both"
+    out = plugin.run("compare baseline candidate").splitlines()
+    assert out[0] == "INCOMPLETE: required coverage is missing. The retrieved stage was not observed in both runs."
+    assert out[1].startswith("LeakDiff alone said: PASS") and out[2].startswith("Exit code 2.")
+    reply = json.loads(plugin.tools["leakdiff_compare"]({"baseline": "baseline", "candidate": "candidate"}))
+    assert reply["exit_code"] == 2 and reply["headline"].startswith("INCOMPLETE") and reply["report"]["exit_code"] == 0
+    plugin.settings["require_stages"] = "model_input"
+    assert plugin.run("compare baseline candidate").startswith("PASS")
+
+
+def test_require_stages_refuses_an_unknown_stage(plugin):
+    _record(plugin, "baseline", 2)
+    plugin.settings["require_stages"] = "answers"
+    assert plugin.run("compare baseline baseline").startswith("LeakDiff plugin: require_stages must be")
