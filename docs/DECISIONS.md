@@ -194,6 +194,14 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Cost.** A team that recorded its baseline by typing must record it again with `/leakdiff run` before comparing a scheduled candidate. `/leakdiff run` needs Hermes Agent 1.1.0 or newer and a running gateway, because only Hermes's gateway runs cron jobs. A run saved before 0.3.0 has no note and counts as typed. With `require_stages` empty, every result is the same as with plugin 0.2.0. `leakdiff compare` is unchanged.
 
+## 25. A Hermes question counts only once its turn has finished
+
+**Decision.** The Hermes plugin marks a question finished when Hermes calls `post_llm_call` for its turn, which Hermes does once a turn ends with a reply and was not interrupted. When a recording stops, a question whose turn started but did not finish is saved as an error, `turn_not_finished`, in typed and scheduled runs alike. Scheduled jobs are bound to a recording by the job ID that scheduling returned, not by their name: they are created paused, bound, then started. A job that cannot be removed is reported by ID and kept for the next try.
+
+**Why.** A Hermes maintainer reviewing plugin 0.3.0 for the catalogue found that a question counted as seen at its first request. Following the README, a user could stop before the retrieval results or the reply arrived, and the partial text would be scored. Matching jobs by name also let an unrelated job with the same name be recorded. In Hermes Agent 1.1.1, `post_llm_call` fired for every typed and scheduled turn, and a same-name job that was not the recording's own was not recorded.
+
+**Cost.** A user who stops a typed recording before the last answer arrives now gets INCOMPLETE for that question, where 0.2.0 and 0.3.0 scored what had been seen. If a Hermes build did not call `post_llm_call`, every question would be INCOMPLETE, never PASS. The plugin now declares a third hook. `leakdiff compare` is unchanged.
+
 ## Changes to results and printed lines
 
 | Release | Change | Decision |
@@ -207,4 +215,5 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 | 0.4.0 | `import-trace` reads tool call arguments as model input. The trace importer is new in 0.4.0, so no released result changes. | 21 |
 | Hermes plugin 0.2.0 | A recording that names retrieval tools but sees no result from them saves every question as an error, so a comparison with it is INCOMPLETE. With plugin 0.1.1, such a run counted every question as retrieving nothing and could PASS. `leakdiff compare` is unchanged. | 22 |
 | Unreleased | `examples/langchain` records a question with no retriever or no model call seen as an error, so a comparison with it is INCOMPLETE. The example's own chain writes the same run files as before. `leakdiff compare` is unchanged. | 23 |
+| Hermes plugin 0.3.1 | A question whose turn started but did not finish when the recording stopped is an error, so a comparison with the run is INCOMPLETE; 0.2.0 and 0.3.0 scored its partial text. `leakdiff compare` is unchanged. | 25 |
 | Hermes plugin 0.3.0 | `/leakdiff compare` refuses a pair of a typed run and a scheduled run. With `require_stages` set, a PASS or a BLOCK without a required stage is INCOMPLETE; empty, the default, changes nothing. `leakdiff compare` is unchanged. | 24 |

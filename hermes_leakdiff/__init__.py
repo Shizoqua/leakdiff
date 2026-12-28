@@ -14,7 +14,7 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 PLUGIN_ID = "leakdiff"
 NEEDS = "leakdiff>=0.3,<0.5"
@@ -102,12 +102,12 @@ def _runs_dir() -> Path:
 
 # --- hooks: observe only, never raise -------------------------------------------------------------
 
-def _cron_job_name() -> str | None:
-    """The name of the cron job whose run is executing now, or None (Hermes 1.1.0 and newer)."""
+def _cron_job_id() -> str | None:
+    """The ID of the cron job whose run is executing now, or None (Hermes 1.1.0 and newer)."""
     current = getattr(_STATE["ctx"], "current_cron_execution", None)
     execution = current() if callable(current) else None
-    name = getattr(execution, "job_name", None)
-    return name if isinstance(name, str) else None
+    job_id = getattr(execution, "job_id", None)
+    return job_id if isinstance(job_id, str) and job_id else None
 
 
 def _on_request(**kwargs: Any) -> None:
@@ -119,9 +119,20 @@ def _on_request(**kwargs: Any) -> None:
                              user_message=kwargs.get("user_message"),
                              request_messages=kwargs.get("request_messages"),
                              system_prompt=kwargs.get("system_prompt"),
-                             cron_job=_cron_job_name() if recording.jobs is not None else None)
+                             cron_job=_cron_job_id() if recording.jobs is not None else None)
     except Exception:
         logger.debug("leakdiff: request not recorded", exc_info=True)
+
+
+def _on_turn_finished(**kwargs: Any) -> None:
+    """``post_llm_call``: Hermes calls it once a turn ends with a reply and was not interrupted."""
+    recording = _STATE["recording"]
+    if recording is None:
+        return
+    try:
+        recording.on_turn_finished(session_id=kwargs.get("session_id"), turn_id=kwargs.get("turn_id"))
+    except Exception:
+        logger.debug("leakdiff: finished turn not noted", exc_info=True)
 
 
 def _on_tool_result(**kwargs: Any) -> None:
@@ -199,21 +210,57 @@ def _job_name(run_id: str, qid: str) -> str:
     return f"leakdiff-{run_id}-{qid}"
 
 
-def _remove_jobs(ctx: Any, job_ids: list[str]) -> int:
-    """Remove the given cron jobs of this plugin that have not finished. Returns how many had not run."""
+def _leftovers_path() -> Path:
+    return _runs_dir().parent / "jobs-to-remove.json"
+
+
+def _leftover_jobs() -> list[str]:
+    """IDs of this plugin's cron jobs that an earlier removal could not remove."""
+    try:
+        ids = json.loads(_leftovers_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [str(i) for i in ids] if isinstance(ids, list) else []
+
+
+def _keep_leftovers(ids: list[str]) -> None:
+    path = _leftovers_path()
+    if ids:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(sorted(set(ids))) + "\n", encoding="utf-8")
+    elif path.exists():
+        path.unlink()
+
+
+def _remove_jobs(ctx: Any, job_ids: list[str]) -> tuple[int, list[str]]:
+    """Remove these cron jobs of this plugin. Returns how many had not run yet, and the IDs that could not
+    be removed. Those IDs are kept, so the next /leakdiff stop, clear or run tries again."""
     cron = getattr(ctx, "cron", None)
-    not_run = 0
-    for job_id in job_ids:
+    not_run, failed = 0, []
+    for job_id in dict.fromkeys([*job_ids, *_leftover_jobs()]):
+        if cron is None:
+            failed.append(job_id)
+            continue
         try:
-            job = cron.get(job_id) if cron is not None else None
-            if job is None:
+            job = cron.get(job_id)
+            if job is None:  # already gone: nothing to remove
                 continue
             if job.get("state") not in ("completed", "error"):
                 not_run += 1
             cron.remove(job_id)
-        except Exception:  # a job Hermes already removed, or a store it cannot reach now
+        except Exception:
             logger.debug("leakdiff: cron job %s not removed", job_id, exc_info=True)
-    return not_run
+            failed.append(job_id)
+    _keep_leftovers(failed)
+    return not_run, failed
+
+
+def _removal_lines(not_run: int, failed: list[str]) -> list[str]:
+    lines = [f"Removed {not_run} scheduled job(s) that had not run yet."] if not_run else []
+    if failed:
+        lines.append(f"Could not remove {len(failed)} scheduled job(s): {', '.join(failed)}. Their IDs are kept, "
+                     "and /leakdiff clear, stop or run tries again. You can also remove them with hermes cron.")
+    return lines
 
 
 def _run(ctx: Any, name: str) -> str:
@@ -230,32 +277,37 @@ def _run(ctx: Any, name: str) -> str:
     settings = _settings(ctx)
     settings.load()
     questions = settings.question_text()
-    jobs = {_job_name(name, qid): qid for qid in questions}
     with _STATE_LOCK:
         if _STATE["recording"] is not None:
             return f"Already recording {_STATE['recording'].run_id}. Use /leakdiff stop first."
         if (_runs_dir() / f"{name}.jsonl").exists():
             return f"A run named {name} is saved already. Pick another name or clear it."
-        recording = Recording(name, settings, jobs=jobs)
+        recording = Recording(name, settings, by_jobs=True)
         _STATE["recording"] = recording
-    # Jobs left by an earlier run of the same name would be recorded twice: remove them first.
-    leftovers = [str(j["id"]) for j in cron.list_jobs() if j.get("name") in jobs]
-    _remove_jobs(ctx, leftovers)
+    lines = _removal_lines(*_remove_jobs(ctx, []))  # jobs an earlier removal left behind
+    # Jobs are created paused and bound to the recording by the ID scheduling returns, then started.
+    # So no job can run before the recording knows it, and a job of another name or owner never counts.
     when = (datetime.now(timezone.utc) + timedelta(seconds=JOB_DELAY_SECONDS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     try:
-        for job_name, qid in jobs.items():
-            job = cron.create(when, questions[qid], name=job_name, deliver="local", repeat=1)
-            recording.job_ids.append(str(job["id"]))
+        for qid, question in questions.items():
+            job = cron.create(when, question, name=_job_name(name, qid), deliver="local", repeat=1,
+                              paused=True, paused_reason="leakdiff: binding the job to the recording")
+            recording.add_job(str(job["id"]), qid)
+        for job_id in recording.job_ids:
+            cron.resume(job_id)
     except Exception as err:
-        _remove_jobs(ctx, recording.job_ids)
+        not_run, failed = _remove_jobs(ctx, recording.job_ids)
         with _STATE_LOCK:
             recording.drop()
             _STATE["recording"] = None
-        return f"LeakDiff plugin: the jobs could not be scheduled, so nothing is recorded: {err}"
-    return (f"Recording {name} with scheduled jobs: {len(jobs)} questions, each asked once in a new session. "
-            "Hermes's scheduler runs them about a minute from now, while Hermes's gateway is running. "
-            "/leakdiff status shows how many were seen. When all are, /leakdiff stop. "
-            "Compare this run only with another run made with /leakdiff run.")
+        return "\n".join([f"LeakDiff plugin: the jobs could not be scheduled, so nothing is recorded: {err}",
+                          *_removal_lines(0, failed)])
+    return "\n".join([*lines,
+        f"Recording {name} with scheduled jobs: {len(questions)} questions, each asked once in a new session. "
+        "Hermes's scheduler runs them about a minute from now, while Hermes's gateway is running. "
+        "/leakdiff status shows how many have finished. When all have, /leakdiff stop. A question that has "
+        "not finished by then is saved as an error, and a comparison with the run is INCOMPLETE. "
+        "Compare this run only with another run made with /leakdiff run."])
 
 
 def _stop(ctx: Any = None) -> str:
@@ -264,15 +316,19 @@ def _stop(ctx: Any = None) -> str:
         if recording is None:
             return "Not recording."
         seen, missing, not_seen = len(recording.questions), recording.missing(), recording.retrieval_not_seen()
+        unfinished = recording.unfinished()
         try:
             run_path, capture = recording.write(_runs_dir())
         finally:
             recording.drop()
             _STATE["recording"] = None
-    not_run = _remove_jobs(ctx, recording.job_ids) if recording.job_ids else 0
-    lines = [f"Wrote run {recording.run_id}: {seen} of {len(recording.by_text)} questions."]
-    if not_run:
-        lines.append(f"Removed {not_run} scheduled job(s) that had not run yet.")
+    removal = _remove_jobs(ctx, recording.job_ids) if recording.jobs is not None else (0, [])
+    lines = [f"Wrote run {recording.run_id}: {seen - len(unfinished)} of {len(recording.by_text)} questions "
+             "finished."]
+    lines += _removal_lines(*removal)
+    if unfinished:
+        lines.append(f"Started but not finished: {', '.join(unfinished)}. They are saved as errors, so a "
+                     "comparison with this run will be INCOMPLETE.")
     if missing:
         lines.append(f"Not asked: {', '.join(missing)}. A comparison with this run will be INCOMPLETE.")
     if recording.repeated:
@@ -289,8 +345,8 @@ def _stop(ctx: Any = None) -> str:
 
 def _status(ctx: Any = None) -> str:
     recording = _STATE["recording"]
-    lines = [f"Recording {recording.run_id}: {len(recording.questions)} of {len(recording.by_text)} questions "
-             "seen." if recording else "Not recording."]
+    lines = [f"Recording {recording.run_id}: {recording.finished_count()} of {len(recording.by_text)} questions "
+             f"finished, {len(recording.questions)} started." if recording else "Not recording."]
     if recording is not None and recording.job_ids and getattr(ctx, "cron", None) is not None:
         states: dict[str, int] = {}
         for job_id in recording.job_ids:
@@ -308,6 +364,9 @@ def _status(ctx: Any = None) -> str:
     captures = sorted(folder.glob("*.capture.jsonl")) if folder.is_dir() else []
     if captures:
         lines.append(f"Raw text captures: {len(captures)}. /leakdiff clear <name> deletes them with the run.")
+    leftovers = _leftover_jobs()
+    if leftovers:
+        lines.append(f"Scheduled jobs not yet removed: {', '.join(leftovers)}. /leakdiff clear tries again.")
     return "\n".join(lines)
 
 
@@ -342,8 +401,7 @@ def _clear(name: str, ctx: Any = None) -> str:
         if dropped is not None:
             dropped.drop()
             _STATE["recording"] = None
-    if dropped is not None and dropped.job_ids:
-        _remove_jobs(ctx, dropped.job_ids)
+    removal = _remove_jobs(ctx, dropped.job_ids if dropped is not None else [])
     folder = _runs_dir()
     if name == "all":
         targets = sorted([*folder.glob("*.jsonl"), *folder.glob("*.note.json")]) if folder.is_dir() else []
@@ -353,6 +411,7 @@ def _clear(name: str, ctx: Any = None) -> str:
     for path in targets:
         path.unlink()
     lines = [f"Stopped recording {dropped.run_id} without saving."] if dropped else []
+    lines += _removal_lines(*removal)
     lines.append(f"Deleted {len(targets)} file(s).")
     return "\n".join(lines)
 
@@ -445,6 +504,7 @@ def register(ctx: Any) -> None:
     _STATE["ctx"] = ctx
     ctx.register_hook("pre_api_request", _on_request)
     ctx.register_hook("post_tool_call", _on_tool_result)
+    ctx.register_hook("post_llm_call", _on_turn_finished)
     ctx.register_tool(name="leakdiff_compare", toolset="leakdiff", schema=TOOL_SCHEMA, handler=_tool(ctx),
                       description="Compare two recorded runs with LeakDiff", emoji="🔍")
     if hasattr(ctx, "register_command"):
