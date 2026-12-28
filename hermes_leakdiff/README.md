@@ -4,8 +4,8 @@ Record what a Hermes agent retrieved and sent to its model, then check a change 
 it ships. A change gets BLOCK when a record that a role must not see reaches the model, or a question
 loses the evidence it needs.
 
-This folder is the plugin. It needs Hermes Agent 0.22.0 or newer, and the `leakdiff` package,
-version 0.3 or 0.4. The plugin lists `leakdiff` in its `plugin.yaml`. Hermes Agent 0.23.6 installed
+This folder is the plugin, version 0.3.0. It needs Hermes Agent 0.22.0 or newer, and the `leakdiff`
+package, version 0.3 or 0.4. `/leakdiff run` needs Hermes Agent 1.1.0 or newer. The plugin lists `leakdiff` in its `plugin.yaml`. Hermes Agent 0.23.6 installed
 it from PyPI into its own environment when the plugin was enabled. If your Hermes does not, install it
 into the Python that runs Hermes:
 
@@ -24,10 +24,33 @@ pip install "leakdiff>=0.3,<0.5"
 4. Make the change. `/leakdiff record candidate`, ask each question, `/leakdiff stop`.
 5. `/leakdiff compare baseline candidate`, or ask the agent, which calls `leakdiff_compare`.
 
-`/leakdiff doctor` checks the package and the settings. `/leakdiff status` lists saved runs.
+### Let the plugin ask the questions
+
+On Hermes Agent 1.1.0 or newer, `/leakdiff run <name>` asks the questions for you. It schedules one
+one-time cron job for each question, so each is asked once, in a new session, about a minute later.
+The jobs run while the Hermes gateway is running.
+
+1. `/leakdiff run baseline`. `/leakdiff status` shows how many questions were seen.
+2. When all are, `/leakdiff stop`. It removes any job that has not run.
+3. Make the change. `/leakdiff run candidate`, then `/leakdiff stop`.
+4. `/leakdiff compare baseline candidate`.
+
+Hermes puts its own instructions for scheduled jobs before a job's prompt, so the model input of a
+scheduled run is not the same as that of a typed one. Compare a run made with `/leakdiff run` only
+with another made the same way. `compare` refuses a mixed pair. A turn is matched to its question by
+the job Hermes says is running, not by its text, so other turns are never recorded in a run.
+
+### Require both stages
+
+Set `require_stages` to `both`, `retrieved` or `model_input`. A comparison where a required stage was
+not observed in both runs then gives INCOMPLETE, never PASS or BLOCK, and says which stage. It is empty
+by default, which requires nothing, as in 0.2.0.
+
+`/leakdiff doctor` checks the package and the settings, and says whether `/leakdiff run` is available.
+`/leakdiff status` lists saved runs.
 `/leakdiff clear <name|all>` deletes them.
 
-- **Ask the questions in the same order in both runs, each run in a new session.** Earlier turns of a
+- **When you type the questions, ask them in the same order in both runs, each run in a new session.** Earlier turns of a
   session are sent to the model again, so a record from one answer is part of the model input of the
   questions after it.
 - **Name the tool itself in `retrieval_tools`.** Hermes can keep plugin tools behind its tool search,
@@ -46,6 +69,9 @@ pip install "leakdiff>=0.3,<0.5"
   writes a run file of identifiers, counts and hashes to the plugin's data folder. The text is then
   dropped.
 - With `keep_text` on, it also writes a capture file with the raw text. That file is private.
+- `/leakdiff run` creates one-time cron jobs named `leakdiff-<run>-<question ID>`, whose prompt is the
+  question. Their output is kept locally, not sent to a chat. `/leakdiff stop` and `/leakdiff clear`
+  remove them. A run made this way has a small note file beside it that says so.
 - It sends nothing over the network.
 
 ## What was checked
@@ -65,3 +91,12 @@ pip install "leakdiff>=0.3,<0.5"
   the agent did not use, `/leakdiff stop` said retrieval was not observed, and every question was
   saved as `retrieval_tool_not_seen`. Comparing that run with a good one gave INCOMPLETE, both ways.
   Two good runs gave PASS. The run files held no document text. No real model was used.
+- Plugin 0.3.0 was run in Hermes Agent 1.1.1, built from its release tag, with `leakdiff` 0.4.1, a
+  stand-in model and the same test search tool. `hermes plugins validate` passed. With Hermes's gateway running,
+  `/leakdiff run` scheduled three jobs, Hermes ran them within a minute, and all three questions were
+  recorded. Scheduled runs of the top 4 documents, compared with the top 2, gave BLOCK. The top 3 gave
+  PASS. Stopping before the jobs ran removed them and gave INCOMPLETE. A typed run and a scheduled run
+  were refused as a pair. No jobs were left behind, and the run files held no document text. Typed runs
+  in the same Hermes still gave BLOCK and PASS as before. No real model was used.
+- The tests in `tests/test_hermes_plugin.py` drive `/leakdiff run` with a stand-in for Hermes's cron
+  service that runs each job's turn with Hermes's cron preamble.

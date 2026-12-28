@@ -5,6 +5,12 @@ No Hermes import here, so the logic can be tested on its own. ``__init__`` wires
 While a recording is on, text is held in memory only. When it stops, LeakDiff matches the text
 against the labels and writes a run file of identifiers, counts and hashes. The text is then
 dropped. A capture file with the raw text is written only when ``keep_text`` is on.
+
+A recording is made one of two ways. With ``/leakdiff record``, a turn is recorded when its message
+matches a question. With ``/leakdiff run``, the plugin runs each question as a one-time cron job, and a
+turn is recorded when it belongs to one of those jobs. The two ways send different text to the model
+(Hermes puts a cron preamble before a job's prompt), so a run made with jobs has a note beside it
+saying so, and runs made in different ways are not compared.
 """
 
 from __future__ import annotations
@@ -20,6 +26,9 @@ from leakdiff import Recorder, load_labels, read_corpus
 
 # The error code of every question when no result of the retrieval tools was seen in a recording.
 NO_RETRIEVAL_RESULT = "retrieval_tool_not_seen"
+# How a run was recorded, kept in a note beside the run file. A run with no note was typed.
+BY_TYPING, BY_JOBS = "record", "run"
+META_FORMAT = "hermes-leakdiff.run-note/1"
 RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 # Keys of a request message or a tool result that hold text the model reads. Other keys
 # (role, type, id, name, image data) are skipped.
@@ -92,12 +101,35 @@ class Settings:
             if key in by_text:
                 raise SettingsError(f"questions: {by_text[key]} and {qid} have the same text")
             by_text[key] = qid
+        self._question_text = dict(raw)
         corpus = None
         if self.corpus is not None:
             if not self.corpus.is_dir():
                 raise SettingsError(f"corpus: not a folder: {self.corpus}")
             corpus = read_corpus(self.corpus)
         return labels, corpus, by_text
+
+    def question_text(self) -> dict[str, str]:
+        """The questions as written in the questions file, by ID, in file order. Call ``load`` first."""
+        return dict(self._question_text)
+
+
+def note_path(folder: Path, run_id: str) -> Path:
+    return folder / f"{run_id}.note.json"
+
+
+def recorded_with(folder: Path, run_id: str) -> str:
+    """How a saved run was recorded: ``record`` (typed, also every run saved before notes) or ``run``."""
+    path = note_path(folder, run_id)
+    if not path.is_file():
+        return BY_TYPING
+    try:
+        how = json.loads(path.read_text(encoding="utf-8")).get("recorded_with")
+    except (OSError, ValueError, AttributeError):
+        raise SettingsError(f"the note beside run {run_id} cannot be read") from None
+    if how not in (BY_TYPING, BY_JOBS):
+        raise SettingsError(f"the note beside run {run_id} names an unknown way of recording")
+    return how
 
 
 @dataclass
@@ -115,10 +147,15 @@ class _Question:
 class Recording:
     """One run being recorded. The hooks call ``on_request`` and ``on_tool_result``."""
 
-    def __init__(self, run_id: str, settings: Settings) -> None:
+    def __init__(self, run_id: str, settings: Settings, *, jobs: dict[str, str] | None = None) -> None:
+        """``jobs`` maps the name of each cron job this recording runs to its question ID. With it, only
+        turns of those jobs are recorded; without it, turns whose message matches a question."""
         self.run_id = check_run_id(run_id)
         self.settings = settings
         self.labels, self.corpus, self.by_text = settings.load()
+        self.jobs = dict(jobs) if jobs is not None else None
+        self.job_ids: list[str] = []  # the cron jobs created for this recording
+        self.how = BY_JOBS if jobs is not None else BY_TYPING
         self.questions: dict[str, _Question] = {}
         self.turns: dict[tuple[str, str], str | None] = {}  # None: a turn that is not recorded
         self.repeated = 0
@@ -126,13 +163,16 @@ class Recording:
         self._lock = threading.Lock()
 
     def on_request(self, *, session_id: Any, turn_id: Any, user_message: Any, request_messages: Any,
-                   system_prompt: Any = None) -> None:
+                   system_prompt: Any = None, cron_job: str | None = None) -> None:
         turn = (str(session_id or ""), str(turn_id or ""))
         with self._lock:
             if turn in self.turns:
                 qid = self.turns[turn]
             else:
-                qid = self.by_text.get(normalise_question(user_message))
+                if self.jobs is not None:
+                    qid = self.jobs.get(cron_job) if cron_job else None
+                else:
+                    qid = self.by_text.get(normalise_question(user_message))
                 if qid is not None and qid in self.questions:
                     self.repeated += 1
                     qid = None
@@ -181,6 +221,9 @@ class Recording:
         folder.mkdir(parents=True, exist_ok=True)
         run_path = folder / f"{self.run_id}.jsonl"
         rec.write(run_path)
+        if self.how == BY_JOBS:  # a typed run has no note, as every run saved by plugin 0.2.0
+            note_path(folder, self.run_id).write_text(
+                json.dumps({"format": META_FORMAT, "recorded_with": self.how}) + "\n", encoding="utf-8")
         capture = None
         if self.settings.keep_text:
             capture = folder / f"{self.run_id}.capture.jsonl"

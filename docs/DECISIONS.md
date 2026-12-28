@@ -186,6 +186,14 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 
 **Cost.** An application that searches outside LangChain gets INCOMPLETE until it records retrieval itself or wraps the search in a LangChain retriever. A question that truly needs no search, such as one a router answers directly, is INCOMPLETE too. The example's own chain is unchanged: it writes the same run files as before. `leakdiff compare` is unchanged.
 
+## 24. A scheduled Hermes run is compared only with another scheduled run
+
+**Decision.** The Hermes plugin's `/leakdiff run` asks each question as a one-time cron job and writes a note beside the run saying so. `/leakdiff compare` and `leakdiff_compare` refuse a pair where one run was typed and the other scheduled. A turn of a scheduled run is matched to its question by the cron job Hermes says is running (`ctx.current_cron_execution()`), not by the text of the message. The new `require_stages` setting turns a PASS or a BLOCK into INCOMPLETE when a required stage was not compared in both runs, as the GitHub Action's `require-stages` input does. It is empty by default.
+
+**Why.** Hermes Agent 1.1.1 puts a long preamble and the time of the run before a job's prompt, and gives scheduled runs their own system prompt. A scheduled run's model input is therefore not the same as a typed run's, so a difference between them could come from how they were recorded rather than from the change. The preamble also means the message never equals the question, so matching by text would record nothing. In the real Hermes check, matching by the job's identity recorded every question and nothing else.
+
+**Cost.** A team that recorded its baseline by typing must record it again with `/leakdiff run` before comparing a scheduled candidate. `/leakdiff run` needs Hermes Agent 1.1.0 or newer and a running gateway, because only Hermes's gateway runs cron jobs. A run saved before 0.3.0 has no note and counts as typed. With `require_stages` empty, every result is the same as with plugin 0.2.0. `leakdiff compare` is unchanged.
+
 ## Changes to results and printed lines
 
 | Release | Change | Decision |
@@ -199,3 +207,4 @@ The main choices behind LeakDiff, why each was made, and what it costs. They hol
 | 0.4.0 | `import-trace` reads tool call arguments as model input. The trace importer is new in 0.4.0, so no released result changes. | 21 |
 | Hermes plugin 0.2.0 | A recording that names retrieval tools but sees no result from them saves every question as an error, so a comparison with it is INCOMPLETE. With plugin 0.1.1, such a run counted every question as retrieving nothing and could PASS. `leakdiff compare` is unchanged. | 22 |
 | Unreleased | `examples/langchain` records a question with no retriever or no model call seen as an error, so a comparison with it is INCOMPLETE. The example's own chain writes the same run files as before. `leakdiff compare` is unchanged. | 23 |
+| Hermes plugin 0.3.0 | `/leakdiff compare` refuses a pair of a typed run and a scheduled run. With `require_stages` set, a PASS or a BLOCK without a required stage is INCOMPLETE; empty, the default, changes nothing. `leakdiff compare` is unchanged. | 24 |
