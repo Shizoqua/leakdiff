@@ -258,10 +258,11 @@ class Recording:
                                retrieved=q.retrieved if "retrieved" in observed else None)
         folder.mkdir(parents=True, exist_ok=True)
         run_path = folder / f"{self.run_id}.jsonl"
-        rec.write(run_path)
         if self.how == BY_JOBS:  # a typed run has no note, as every run saved by plugin 0.2.0
+            # The note goes first: a write that fails after it leaves no scheduled run that reads as typed.
             note_path(folder, self.run_id).write_text(
                 json.dumps({"format": META_FORMAT, "recorded_with": self.how}) + "\n", encoding="utf-8")
+        rec.write(run_path)
         capture = None
         if self.settings.keep_text:
             capture = folder / f"{self.run_id}.capture.jsonl"

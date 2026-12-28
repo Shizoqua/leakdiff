@@ -532,3 +532,19 @@ def test_require_stages_refuses_an_unknown_stage(plugin):
     _record(plugin, "baseline", 2)
     plugin.settings["require_stages"] = "answers"
     assert plugin.run("compare baseline baseline").startswith("LeakDiff plugin: require_stages must be")
+
+
+def test_a_failed_run_file_write_keeps_the_recording_and_its_job_ids(cron_plugin):
+    cron_plugin.run("run baseline")
+    _fire(cron_plugin, 2)
+    job_ids = cron_plugin.module._STATE["recording"].job_ids
+    runs = cron_plugin.data / "runs"
+    runs.parent.mkdir(parents=True, exist_ok=True)
+    runs.write_text("not a folder", encoding="utf-8")  # the run file cannot be written
+    out = cron_plugin.run("stop")
+    assert out.startswith("LeakDiff plugin: the run file could not be written, so nothing was saved")
+    assert "The recording of baseline is still on, with its scheduled jobs." in out
+    assert cron_plugin.module._STATE["recording"].job_ids == job_ids and set(job_ids) <= set(cron_plugin.cron.jobs)
+    runs.unlink()  # the problem is fixed: stop again
+    assert cron_plugin.run("stop").startswith("Wrote run baseline: 3 of 3 questions finished.")
+    assert cron_plugin.cron.jobs == {} and (runs / "baseline.note.json").is_file()
